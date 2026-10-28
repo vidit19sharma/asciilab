@@ -89,3 +89,13 @@ test("reuses a matching out and replaces a mismatched one", () => {
   const other = toneField(f, DEFAULTS, new Float32Array(3));
   expect(other.length).toBe(4);
 });
+
+test("contrast is applied before brightness", () => {
+  const t = toneField(field([[0.25, 0.25, 0.25]]), {
+    luma: "rec709",
+    contrast: 0.5,
+    brightness: 0.25,
+    gamma: 1,
+  });
+  expect(t[0]).toBeCloseTo(0, 6);
+});

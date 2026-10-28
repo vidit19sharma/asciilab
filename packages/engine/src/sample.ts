@@ -97,10 +97,12 @@ export function cellAlpha(
   sy: number,
   out?: Float32Array,
 ): Float32Array {
+  positiveInt("sx", sx);
+  positiveInt("sy", sy);
+  if (field.w % sx !== 0) throw new RangeError(`sx must divide field.w (${field.w})`);
+  if (field.h % sy !== 0) throw new RangeError(`sy must divide field.h (${field.h})`);
   const cols = field.w / sx;
   const rows = field.h / sy;
-  positiveInt("cols", cols);
-  positiveInt("rows", rows);
   const n = cols * rows;
   const result = out !== undefined && out.length === n ? out : new Float32Array(n);
   const inv = 1 / (sx * sy);

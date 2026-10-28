@@ -134,3 +134,50 @@ test("property: shapes and value ranges hold for random frames and grids", () =>
     ),
   );
 });
+
+test("sx !== sy: 1x1 frame into 3x2 cells of 2x4 subcells", () => {
+  const f = sampleFrame(frame(1, 1, K), 3, 2, 2, 4, "dark");
+  expect(f.w).toBe(6);
+  expect(f.h).toBe(8);
+  expect(f.rgb.length).toBe(6 * 8 * 3);
+  for (const v of f.rgb) expect(v).toBeCloseTo(SRGB_TO_LINEAR[0] ?? Number.NaN, 6);
+});
+
+test.each<[string, number, number]>([
+  ["sx", 1.5, 1],
+  ["sx", 2, 1],
+  ["sy", 1, 0],
+  ["sy", 1, 2],
+])("cellAlpha invalid %s (%d, %d) throws RangeError", (name, sx, sy) => {
+  const field3wide = createSubcellField(3, 1);
+  const fn = () => cellAlpha(field3wide, sx, sy);
+  expect(fn).toThrow(RangeError);
+  expect(fn).toThrow(new RegExp(`^${name}`));
+});
+
+test("property: uniform frames give the composited colour in every subcell", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 6 }),
+      fc.integer({ min: 1, max: 6 }),
+      fc.integer({ min: 1, max: 4 }),
+      fc.integer({ min: 1, max: 4 }),
+      fc.constantFrom(1, 2, 4),
+      fc.constantFrom(1, 2, 4),
+      fc.constantFrom<Background>("dark", "light", "transparent"),
+      fc.tuple(fc.nat(255), fc.nat(255), fc.nat(255), fc.nat(255)),
+      (fw, fh, cols, rows, sx, sy, bg, [r, g, b, a]) => {
+        const px: number[] = [];
+        for (let i = 0; i < fw * fh; i++) px.push(r, g, b, a);
+        const f = sampleFrame(frame(fw, fh, px), cols, rows, sx, sy, bg);
+        const pa = a / 255;
+        const base = bg === "light" ? 1 : 0;
+        const want = [r, g, b].map((c) => (SRGB_TO_LINEAR[c] ?? Number.NaN) * pa + (1 - pa) * base);
+        for (let i = 0; i < f.w * f.h; i++) {
+          for (let c = 0; c < 3; c++)
+            expect(f.rgb[i * 3 + c]).toBeCloseTo(want[c] ?? Number.NaN, 6);
+        }
+      },
+    ),
+  );
+});
