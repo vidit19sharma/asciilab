@@ -248,7 +248,27 @@ describe("render() glyph mode", () => {
     for (let x = 1; x < 32; x++) expect(cov[x]!).toBeGreaterThanOrEqual(cov[x - 1]!);
     expect(row[0]).toBe(SPACE);
     expect(cov[31]!).toBeGreaterThanOrEqual(0.9);
-    expect(new Set(row).size).toBeGreaterThanOrEqual(5);
+    expect(new Set(row).size).toBeGreaterThanOrEqual(7);
+    expect(row).toContain(0x2592);
+    expect(row).toContain(0x2593);
+    const distinct = [...new Set(cov)];
+    for (let i = 1; i < distinct.length; i++) {
+      expect(distinct[i]! - distinct[i - 1]!).toBeLessThanOrEqual(0.3);
+    }
+  });
+
+  test("real atlas: same-mask shade glyphs never beat █ on a flat bright cell", () => {
+    // fg: █, ▒, ▓ share a mask so their tone error is equal → lowest code point █ wins.
+    const bright = frame(8, 16, () => [W, W, W, 255]);
+    const fg = render(bright, { mode: "glyph", cols: 1, cellAspect: 0.5, colorMode: "fg" });
+    expect(fg.glyphs[0]).toBe(FULLB);
+  });
+
+  test("real atlas, fg+bg flat bright: space on white paper ties █/▒/▓ and wins (lowest code point)", () => {
+    const bright = frame(8, 16, () => [W, W, W, 255]);
+    const c = render(bright, { mode: "glyph", cols: 1, cellAspect: 0.5, colorMode: "fg+bg" });
+    expect(c.glyphs[0]).toBe(SPACE);
+    expect(rgbAt(c.bg, 0)).toEqual([255, 255, 255]);
   });
 
   test("real atlas, colorMode fg: gradient still ends in █", () => {

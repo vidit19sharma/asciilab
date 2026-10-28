@@ -32,22 +32,31 @@ export function popcount(v: number): number {
   return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
 }
 
-/** Candidates = code points in both the atlas and glyphSet; identical masks keep the lowest code point. */
+/**
+ * Same-mask glyphs closer than this in coverage are duplicates; farther apart (▒ 0.52, ▓ 0.80 vs
+ * █ 1.0) they stay distinct candidates for the coverage fallback.
+ */
+export const DEDUPE_COVERAGE_EPSILON = 0.05;
+
+/** Candidates = code points in both the atlas and glyphSet; identical masks within DEDUPE_COVERAGE_EPSILON keep the lowest code point. */
 export function loadAtlas(json: AtlasJson, glyphSet: string, coverage?: CoverageJson): Atlas {
   const wanted = [...new Set(Array.from(glyphSet, (c) => c.codePointAt(0)!))]
     .filter((cp) => json.glyphs[String(cp)] !== undefined)
     .sort((a, b) => a - b);
-  const seen = new Set<number>();
+  const seen = new Map<number, number[]>();
   const cps: number[] = [];
   const masks: number[] = [];
   const cov: number[] = [];
   for (const cp of wanted) {
     const mask = json.glyphs[String(cp)]! >>> 0;
-    if (seen.has(mask)) continue;
-    seen.add(mask);
+    const c = coverage?.glyphs[String(cp)] ?? popcount(mask) / 32;
+    const same = seen.get(mask);
+    if (same?.some((k) => Math.abs(c - k) < DEDUPE_COVERAGE_EPSILON)) continue;
+    if (same === undefined) seen.set(mask, [c]);
+    else same.push(c);
     cps.push(cp);
     masks.push(mask);
-    cov.push(coverage?.glyphs[String(cp)] ?? popcount(mask) / 32);
+    cov.push(c);
   }
   if (cps.length < 1) throw new RangeError("glyphSet has no glyphs present in the atlas");
   return {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   type AtlasJson,
+  DEDUPE_COVERAGE_EPSILON,
   DEFAULT_ATLAS,
   DEFAULT_ATLAS_JSON,
   DEFAULT_COVERAGE,
@@ -27,13 +28,32 @@ describe("loadAtlas", () => {
     expect(a.size).toBe(4);
   });
 
-  test("coverage stays aligned with the surviving (lowest) code point after dedupe", () => {
-    // Given: "A" (65) and █ (9608) share a mask but carry different coverage values.
-    const cov = { font: "test", glyphs: { "32": 0, "65": 0.4, "9608": 0.99, "9612": 0.5 } };
+  test("identical mask with coverage within DEDUPE_COVERAGE_EPSILON is dropped; survivor keeps its coverage", () => {
+    // Given: "A" (65) and █ (9608) share a mask; coverage differs by 0.02 < epsilon.
+    const cov = { font: "test", glyphs: { "32": 0, "65": 0.97, "9608": 0.99, "9612": 0.5 } };
     // When
     const a = loadAtlas(synthetic, " █▌▐A", cov);
-    // Then: 65 survives with ITS coverage; ▐ (absent from the json) falls back to 16/32.
-    expect(Array.from(a.coverage)).toEqual([0, 0.4000000059604645, 0.5, 0.5]);
+    // Then: 9608 dropped, 65 keeps ITS coverage; ▐ (absent from the json) falls back to 16/32.
+    expect(Array.from(a.codepoints)).toEqual([32, 65, 9612, 9616]);
+    expect(Array.from(a.coverage)).toEqual([0, Math.fround(0.97), 0.5, 0.5]);
+  });
+
+  test("identical mask with coverage differing by >= DEDUPE_COVERAGE_EPSILON keeps both", () => {
+    // Given: same mask, coverage 0.52 vs 0.99 (like ▒ vs █).
+    const cov = { font: "test", glyphs: { "32": 0, "65": 0.52, "9608": 0.99 } };
+    // When
+    const a = loadAtlas(synthetic, " █A", cov);
+    // Then
+    expect(Array.from(a.codepoints)).toEqual([32, 65, 9608]);
+    expect(Array.from(a.masks)).toEqual([0, FULL, FULL]);
+    expect(DEDUPE_COVERAGE_EPSILON).toBe(0.05);
+    expect(0.99 - 0.52).toBeGreaterThanOrEqual(DEDUPE_COVERAGE_EPSILON);
+  });
+
+  test("the epsilon boundary: a difference of exactly epsilon keeps both", () => {
+    const cov = { font: "test", glyphs: { "65": 0.5, "9608": 0.55 } };
+    const a = loadAtlas(synthetic, "█A", cov);
+    expect(Array.from(a.codepoints)).toEqual([65, 9608]);
   });
 
   test("without a coverage json, coverage = popcount(mask) / 32", () => {
@@ -78,7 +98,9 @@ describe("generated atlas data", () => {
   });
 
   test("default atlas keeps most of the default glyph set", () => {
-    expect(DEFAULT_ATLAS.size).toBeGreaterThanOrEqual(60);
+    expect(DEFAULT_ATLAS.size).toBe(112);
+    // 104 mask-unique + 8 same-mask glyphs with distinct coverage: ▒ ▓ | n ┴ ├ ┤ ┼.
+    expect(Array.from(DEFAULT_ATLAS.codepoints)).toEqual(expect.arrayContaining([0x2592, 0x2593]));
     const cps = Array.from(DEFAULT_ATLAS.codepoints);
     expect(cps).toEqual([...cps].sort((a, b) => a - b));
   });
