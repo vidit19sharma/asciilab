@@ -1,39 +1,69 @@
 export const landing = {
+  showcaseHeading: "One image, five ways",
+  showcaseBody:
+    "The same scene through every render mode. Each tile is live engine output, drawn when this page loads.",
+  showcaseRail: "Render mode examples, scrollable",
+  showcase: {
+    tone: { title: "Tone", body: "Brightness mapped onto a character ramp." },
+    edge: { title: "Edge", body: "Contours traced as line art." },
+    braille: { title: "Braille", body: "2×4 dots per cell, with Bayer 4×4 dithering." },
+    blocks: { title: "Blocks", body: "Unicode half, quadrant and sextant blocks." },
+    glyph: { title: "Glyph", body: "The best-fitting character shape, in truecolour." },
+  },
+  showcaseLabel: (mode: string): string => `The demo scene rendered in ${mode} mode`,
   featuresHeading: "What it does",
   features: [
     {
-      key: "modes",
-      title: "Five render modes",
-      sampleLabel: "A shaded sphere rendered in braille mode with Bayer 4×4 dithering",
-      body: "Classic tone ramps, edge-traced line art, braille dots at 2×4 sub-cell resolution, Unicode half/quadrant/sextant blocks, and glyph matching that picks the character whose shape best fits each cell.",
-    },
-    {
       key: "dither",
-      title: "Colour and dithering",
+      title: "Real dithering and colour",
       sampleLabel:
         "A colour-gradient sphere rendered in tone mode with truecolour foreground and Floyd–Steinberg dithering",
       body: "Six dithers from ordered Bayer to Floyd–Steinberg and Atkinson, plus 16-colour, 256-colour and truecolour foreground or foreground+background output for ANSI terminals.",
     },
     {
-      key: "blocks",
-      title: "Exports",
-      sampleLabel:
-        "A shaded sphere rendered in tone mode, exportable as .txt, .ansi, .html, .svg or .png",
-      body: "Copy plain text, ANSI or HTML, or download .txt, .ansi, .html, .svg and .png at 1×, 2× or 4× — with a transparent background if you want one. Every export matches the preview.",
+      key: "exports",
+      title: "Exports that match the preview",
+      sampleLabel: "Export formats",
+      body: "Copy plain text, ANSI or HTML, or download at 1×, 2× or 4× — with a transparent background if you want one.",
+    },
+    {
+      key: "banner",
+      title: "Text banners",
+      sampleLabel: "asciilab in the slant FIGlet font",
+      body: "Type a message, pick a bundled FIGlet font and layout, and copy the banner as text.",
     },
   ],
+  bannerLink: "Make a banner",
   howHeading: "How it works",
   howSteps: [
-    "Your image is decoded by the browser into raw pixels — it never leaves the tab.",
-    "A Web Worker samples the pixels into a grid of character cells, applying tone, dithering and colour.",
-    "The cells are drawn as text in the preview, and serialized to whichever format you export.",
+    {
+      title: "Decoded in the browser",
+      body: "Your image is decoded by the browser into raw pixels — it never leaves the tab.",
+    },
+    {
+      title: "Rendered in a Web Worker",
+      body: "A Web Worker samples the pixels into a grid of character cells, applying tone, dithering and colour.",
+    },
+    {
+      title: "Serialised to your format",
+      body: "The cells are drawn as text in the preview, and serialised to whichever format you export.",
+    },
   ],
   privacyPromise:
     "There is no server: no uploads, no accounts, no cookies. A strict Content-Security-Policy (connect-src 'self') blocks scripts from uploading your image anywhere.",
   privacyCaveat:
-    "One caveat: loading an image by URL makes your browser fetch it from that site, which sees a normal image request.",
+    "One exception: loading an image by URL makes your browser fetch it from that site, which sees a normal image request.",
   privacyLink: "Read the privacy details",
   faqHeading: "Frequently asked questions",
+  devHeading: "Also a CLI and a library",
+  devBody: "The same engine runs in your terminal and in your own code.",
+  commands: [
+    { cmd: "npx asciilab photo.jpg -w 80", pkg: "asciilab" },
+    { cmd: "npm i @asciilab/engine", pkg: "@asciilab/engine" },
+  ],
+  copyCommand: "Copy command",
+  copied: "Copied",
+  npmLink: (pkg: string): string => `${pkg} on npm`,
 } as const;
 
 export const faq: readonly { readonly q: string; readonly a: string }[] = [

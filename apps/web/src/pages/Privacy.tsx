@@ -6,21 +6,24 @@ export function Privacy(): JSX.Element {
   const s = strings.privacy;
   usePageMeta(s.title);
   return (
-    <article className="max-w-prose mx-auto px-4 py-10 space-y-4 leading-relaxed">
-      <h1 className="font-mono text-2xl font-semibold mb-6">{s.h1}</h1>
-      <p>{s.local}</p>
-      <p>{s.nothing}</p>
-      <p>{s.urlCaveat}</p>
-      <p>{s.analytics}</p>
-      <p>
+    <article className="mx-auto max-w-[68ch] px-6 py-16 text-body text-pretty">
+      <h1 className="text-h1">{s.h1}</h1>
+      <p className="mt-4 text-body-lg text-text-2">{s.lede}</p>
+      <h2 className="mt-12 text-h3">{s.sections.device}</h2>
+      <p className="mt-3">{s.local}</p>
+      <p className="mt-3">{s.nothing}</p>
+      <h2 className="mt-10 text-h3">{s.sections.url}</h2>
+      <p className="mt-3">{s.urlCaveat}</p>
+      <h2 className="mt-10 text-h3">{s.sections.analytics}</h2>
+      <p className="mt-3">{s.analytics}</p>
+      <h2 className="mt-10 text-h3">{s.sections.csp}</h2>
+      <p className="mt-3">
         {s.cspBefore}
-        <code className="font-mono text-accent">{s.cspDirective}</code>
+        <code className="rounded-6 border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.875em] text-text">
+          {s.cspDirective}
+        </code>
         {s.cspAfter}
-        <a
-          className="text-accent underline underline-offset-2"
-          href="https://github.com/vidit19sharma/asciilab"
-          rel="noreferrer"
-        >
+        <a className="prose-link" href="https://github.com/vidit19sharma/asciilab" rel="noreferrer">
           {s.cspLink}
         </a>
         {s.cspEnd}

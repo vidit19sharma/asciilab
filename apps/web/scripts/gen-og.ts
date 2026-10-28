@@ -1,84 +1,57 @@
-// Renders the app's own demo output and composites it into public/og.png (1200×630).
-// Run: pnpm gen:og  (builds to dist-og, previews on :4185, cleans up after itself)
-import { execFileSync, spawn } from "node:child_process";
-import { rmSync } from "node:fs";
+// Composites a real engine render (the landing showcase scene) into public/og.png.
+// Run: pnpm gen:og  (needs the engine built: pnpm -C packages/engine build)
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { render, toHtml } from "@asciilab/engine";
 import { chromium } from "@playwright/test";
+import { scene } from "../src/pages/samples.ts";
 
-const webRoot = fileURLToPath(new URL("..", import.meta.url));
-const outDir = "dist-og";
-const port = 4185;
-const origin = `http://127.0.0.1:${port}`;
-const env = { ...process.env, VITE_ANALYTICS: "0" };
+const font = (pkg: string, file: string): string =>
+  readFileSync(
+    new URL(`../node_modules/@fontsource-variable/${pkg}/files/${file}`, import.meta.url),
+  ).toString("base64");
 
-execFileSync("pnpm", ["exec", "vite", "build", "--outDir", outDir], {
-  cwd: webRoot,
-  env,
-  stdio: "inherit",
-});
-const server = spawn(
-  "pnpm",
-  [
-    "exec",
-    "vite",
-    "preview",
-    "--outDir",
-    outDir,
-    "--host",
-    "127.0.0.1",
-    "--port",
-    `${port}`,
-    "--strictPort",
-  ],
-  { cwd: webRoot, env, stdio: "ignore", detached: true },
-);
+const art = toHtml(
+  render(scene(96, 54), {
+    cols: 58,
+    cellAspect: 0.5,
+    mode: "tone",
+    colorMode: "fg",
+    brightness: 0.15,
+    colorDepth: "truecolor",
+    dither: "floyd-steinberg",
+  }),
+  { colorMode: "fg" },
+).replace(/^<pre[^>]*>|<\/pre>$/g, "");
 
-async function waitForServer(): Promise<void> {
-  for (let i = 0; i < 100; i++) {
-    try {
-      if ((await fetch(origin)).ok) return;
-    } catch {
-      // not listening yet
-    }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  throw new Error(`preview server did not start on ${origin}`);
-}
+const html = `<!doctype html><html><head><style>
+@font-face{font-family:Geist;src:url(data:font/woff2;base64,${font("geist", "geist-latin-wght-normal.woff2")}) format("woff2");font-weight:100 900}
+@font-face{font-family:JBM;src:url(data:font/woff2;base64,${font("jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2")}) format("woff2");font-weight:100 800}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;background:#0a0a0b;color:#ededf0;font-family:Geist;display:grid;grid-template-columns:520px 1fr;align-items:center;gap:40px;padding:0 64px;overflow:hidden}
+.mark{font-size:30px;font-weight:600;letter-spacing:-0.02em}
+.dot{color:#f0b454}
+h1{font-size:56px;font-weight:600;letter-spacing:-0.03em;line-height:1.05;margin-top:40px}
+p{font-size:22px;line-height:1.45;color:#a3a3ab;margin-top:24px;max-width:32ch}
+.stage{background:#050506;border-radius:20px;box-shadow:inset 0 0 0 1px #232327;height:400px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+pre{font-family:JBM;font-size:12.5px;line-height:1.2;white-space:pre}
+</style></head><body>
+<div><div class="mark">asciilab<span class="dot">.</span></div>
+<h1>Image to ASCII art, in your browser</h1>
+<p>Runs on your device. Nothing is uploaded.</p></div>
+<div class="stage"><pre>${art}</pre></div>
+</body></html>`;
 
 const browser = await chromium.launch();
 try {
-  await waitForServer();
-  const context = await browser.newContext({
-    colorScheme: "dark",
-    viewport: { width: 1280, height: 900 },
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
     deviceScaleFactor: 1,
   });
-  const app = await context.newPage();
-  await app.goto(`${origin}/?c=80&m=tone&col=fg&b=0.2&k=1.3`);
-  await app.waitForFunction(
-    () => Number(document.querySelector("#output")?.getAttribute("data-render-seq") ?? 0) > 0,
-  );
-  const shot = await app.locator("pre#output").screenshot();
-
-  const card = await context.newPage();
-  await card.setViewportSize({ width: 1200, height: 630 });
-  await card.setContent(`<!doctype html><html><body style="margin:0;width:1200px;height:630px;background:#0b0b0c;color:#ededed;font-family:ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;display:flex;align-items:center;overflow:hidden">
-  <div style="flex:0 0 470px;padding:0 0 0 64px;box-sizing:border-box">
-    <div style="font-size:72px;font-weight:700;letter-spacing:-2px">asciilab<span style="color:#f5b84a">.</span></div>
-    <div style="font-size:30px;line-height:1.3;margin-top:24px;color:#bdbdbd">Image to ASCII art,<br>in your browser</div>
-    <div style="font-size:20px;margin-top:40px;color:#f5b84a">Runs on your device. Nothing is uploaded.</div>
-  </div>
-  <div style="flex:1;height:630px;display:flex;align-items:center;justify-content:center;padding-right:40px">
-    <img src="data:image/png;base64,${shot.toString("base64")}" style="max-width:100%;max-height:570px;object-fit:contain">
-  </div></body></html>`);
-  await card.locator("img").evaluate((el: HTMLImageElement) => el.decode());
-  await card.screenshot({
-    path: fileURLToPath(new URL("../public/og.png", import.meta.url)),
-    clip: { x: 0, y: 0, width: 1200, height: 630 },
-  });
+  await page.setContent(html);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({ path: fileURLToPath(new URL("../public/og.png", import.meta.url)) });
   console.log("wrote public/og.png (1200×630)");
 } finally {
   await browser.close();
-  if (server.pid !== undefined) process.kill(-server.pid);
-  rmSync(new URL(`../${outDir}`, import.meta.url), { recursive: true, force: true });
 }

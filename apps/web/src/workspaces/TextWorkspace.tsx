@@ -19,8 +19,8 @@ export function TextWorkspace(): JSX.Element {
     appStore.setState({ bannerCells, bannerMs: Math.round(performance.now() - t0) });
   }, [banner]);
   return (
-    <div className="max-w-screen-2xl mx-auto p-4 grid gap-4 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex flex-col gap-2 min-w-0">
+    <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-6 pb-16 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="flex min-w-0 flex-col gap-3">
         <OutputPane />
         <StatusLine />
         <ExportBar />

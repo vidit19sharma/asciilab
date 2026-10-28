@@ -45,13 +45,20 @@ export const strings = {
     urlCaveat:
       "The one caveat: if you load an image by URL, your browser fetches it directly from that site, which sees a normal image request from you. Nothing goes to asciilab's servers, because there are none.",
     analytics:
-      "Analytics: anonymous page-view counts via Cloudflare Web Analytics (no cookies, no fingerprinting), only on the production site.",
+      "Anonymous page-view counts via Cloudflare Web Analytics (no cookies, no fingerprinting), only on the production site.",
     cspBefore: "A strict Content-Security-Policy, including ",
     cspDirective: "connect-src 'self'",
     cspAfter:
       ", prevents any code path from sending your data anywhere else. You can verify all of this in the ",
     cspLink: "source code on GitHub",
     cspEnd: ".",
+    lede: "asciilab has no backend. Here is exactly what that means.",
+    sections: {
+      device: "On your device",
+      url: "Images loaded by URL",
+      analytics: "Analytics",
+      csp: "How it's enforced",
+    },
   },
   about: {
     title: "About",
@@ -60,9 +67,10 @@ export const strings = {
     modes:
       "Five render modes: classic ASCII ramps, ANSI color, braille dots, Unicode block art, and FIGlet text banners.",
     creditsHeading: "Credits",
+    modesHeading: "What it makes",
     credits: [
       "FIGlet fonts — figlet.org contributors",
-      "JetBrains Mono — SIL Open Font License",
+      "Geist and JetBrains Mono — SIL Open Font License",
       "Inspired by chafa (hpjansson)",
     ],
   },
@@ -202,6 +210,7 @@ export const strings = {
     aligns: { left: "Left", center: "Center", right: "Right" },
     reset: "Reset",
     textHint: "Up to 500 characters",
+    fontPreview: (font: string): string => `“Ab” in ${font}`,
   },
   shortcuts: {
     open: "Open a file",

@@ -7,10 +7,13 @@ export function NotFound(): JSX.Element {
   const s = strings.notFound;
   usePageMeta(s.title, false);
   return (
-    <article className="max-w-prose mx-auto px-4 py-10 space-y-4">
-      <h1 className="font-mono text-2xl font-semibold">{s.h1}</h1>
-      <p>
-        <Link href="/" className="text-accent underline underline-offset-2">
+    <article className="mx-auto max-w-[68ch] px-6 py-16 text-body text-pretty">
+      <p aria-hidden="true" className="font-mono text-readout text-text-3">
+        404
+      </p>
+      <h1 className="mt-2 text-h1">{s.h1}</h1>
+      <p className="mt-6">
+        <Link href="/" className="prose-link text-label">
           {s.home}
         </Link>
       </p>

@@ -243,3 +243,57 @@ body {
     scroll-behavior: auto;
   }
 }
+
+/* D2 */
+/* Showcase rail: starts on the 1200px content edge, fades at both scroll edges, no scrollbar. */
+.rail {
+  --rail-pad: max(1.5rem, calc((100% - 1200px) / 2 + 1.5rem));
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--rail-pad);
+  padding-inline: var(--rail-pad);
+  padding-block: 2px 4px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 1.5rem,
+    #000 calc(100% - 1.5rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 1.5rem,
+    #000 calc(100% - 1.5rem),
+    transparent
+  );
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+@media (width >= 48rem) {
+  .rail {
+    gap: 1.5rem;
+  }
+}
+
+/* Inline prose links: accent text, soft underline that firms up on hover. */
+.prose-link {
+  color: var(--accent);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 180ms var(--ease-out);
+}
+@media (hover: hover) {
+  .prose-link:hover {
+    text-decoration-color: var(--accent);
+  }
+}
+.rail:focus-visible {
+  outline-offset: -2px;
+  border-radius: 14px;
+}

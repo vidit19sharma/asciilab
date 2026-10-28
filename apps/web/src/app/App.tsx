@@ -20,14 +20,17 @@ function Workspace(props: {
   title: string;
   h1: string;
   lede: string;
+  display?: boolean;
   children?: ReactNode;
 }): JSX.Element {
   usePageMeta(props.title);
   return (
     <>
-      <div className="mx-auto max-w-[1440px] px-4 pt-10 pb-6 md:px-6">
-        <h1 className="text-h1 text-balance">{props.h1}</h1>
-        <p className="mt-3 max-w-[48ch] text-body-lg text-text-2">{props.lede}</p>
+      <div className="mx-auto max-w-[1440px] px-6 pt-10 pb-8 md:pt-12">
+        <h1 className={`text-h1 text-balance ${props.display === true ? "md:text-display" : ""}`}>
+          {props.h1}
+        </h1>
+        <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{props.lede}</p>
       </div>
       <div data-mount={props.mount}>{props.children}</div>
     </>
@@ -45,6 +48,7 @@ function Page(props: { route: Route }): JSX.Element {
             title={strings.image.title}
             h1={strings.image.h1}
             lede={strings.image.valueProp}
+            display
           >
             <ImageWorkspace />
           </Workspace>
