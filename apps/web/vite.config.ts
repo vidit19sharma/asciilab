@@ -8,9 +8,12 @@ import { seoFilesPlugin } from "./src/build/seo.ts";
 
 const headersPath = fileURLToPath(new URL("./public/_headers", import.meta.url));
 
-// The SEO plugin only runs on `vite build`, whose mode is production.
-const siteUrl =
-  loadEnv("production", fileURLToPath(new URL(".", import.meta.url)), "VITE_").VITE_SITE_URL ?? "";
+// The SEO plugin only runs on `vite build`, whose mode is production; it throws if this is unset.
+const siteUrl = loadEnv(
+  "production",
+  fileURLToPath(new URL(".", import.meta.url)),
+  "VITE_",
+).VITE_SITE_URL;
 
 const config: ViteUserConfig = defineConfig({
   plugins: [react(), tailwindcss(), cspHeadersPlugin(headersPath), seoFilesPlugin(siteUrl)],

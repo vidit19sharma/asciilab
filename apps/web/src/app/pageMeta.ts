@@ -6,7 +6,8 @@ export function siteUrl(): string {
 
 export function usePageMeta(title: string, indexable = true): void {
   useEffect(() => {
-    document.title = title === "asciilab" ? "asciilab" : `${title} — asciilab`;
+    // Workspace titles already carry the brand (they mirror index.html for crawlers).
+    document.title = title.endsWith("asciilab") ? title : `${title} — asciilab`;
     const head = document.head;
     const canonical = head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     const robots = head.querySelector<HTMLMetaElement>('meta[name="robots"]');

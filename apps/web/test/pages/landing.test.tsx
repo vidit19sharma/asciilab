@@ -26,5 +26,10 @@ test("feature samples are non-empty engine renders", () => {
   const pres = [...container.querySelectorAll("pre")];
   expect(pres).toHaveLength(3);
   for (const pre of pres) expect((pre.textContent ?? "").trim().length).toBeGreaterThan(50);
+  // The colour sample is real truecolour output, not monochrome text.
+  const hues = new Set(
+    [...container.querySelectorAll("pre span[style]")].map((s) => s.getAttribute("style")),
+  );
+  expect(hues.size).toBeGreaterThan(10);
   act(() => root.unmount());
 });

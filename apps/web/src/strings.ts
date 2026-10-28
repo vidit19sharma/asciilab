@@ -18,8 +18,18 @@ export const strings = {
     license: "MIT licensed",
     navLabel: "Footer",
   },
-  image: { title: "asciilab", h1: "Image to ASCII art, in your browser" },
-  text: { title: "Text to ASCII", h1: "Text to ASCII banner" },
+  image: {
+    title: "Image to ASCII art, in your browser — asciilab",
+    h1: "Image to ASCII art, in your browser",
+    valueProp:
+      "Tone, edge, braille, block and glyph-match modes with real dithering and colour. Runs entirely on your device — nothing is uploaded.",
+  },
+  text: {
+    title: "Text to ASCII banner (FIGlet) — asciilab",
+    h1: "Text to ASCII banner",
+    valueProp:
+      "Type a message, pick from bundled FIGlet fonts, and copy the banner as text — rendered on your device.",
+  },
   privacy: {
     title: "Privacy",
     h1: "Privacy",

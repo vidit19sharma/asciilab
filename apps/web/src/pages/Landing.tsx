@@ -1,9 +1,11 @@
 import type { JSX } from "react";
 import { Link } from "../app/Link.tsx";
 import { faq, landing } from "./landingCopy.ts";
-import { samples } from "./samples.ts";
+import { exportFormats, samples } from "./samples.ts";
 
 const h2 = "font-mono text-xl font-semibold mb-4";
+const sampleClass =
+  "font-mono text-xs leading-[1.15] text-text bg-surface border border-line rounded p-3 overflow-x-auto";
 
 // `<` escaped so the JSON can never close the script element. type=application/ld+json is a
 // data block, never executed, so `script-src 'self'` does not apply.
@@ -31,13 +33,32 @@ export function Landing(): JSX.Element {
                 <h3 className="font-mono font-semibold mb-2">{f.title}</h3>
                 <p className="text-muted">{f.body}</p>
               </div>
-              <pre
-                role="img"
-                aria-label={f.sampleLabel}
-                className="font-mono text-[10px] leading-[1.15] text-text bg-surface border border-line rounded p-3 overflow-x-auto"
-              >
-                {samples[f.key]}
-              </pre>
+              <figure className="w-fit max-w-full mx-auto">
+                {f.key === "dither" ? (
+                  <pre
+                    role="img"
+                    aria-label={f.sampleLabel}
+                    className={sampleClass}
+                    // biome-ignore lint/security/noDangerouslySetInnerHtml: engine output, every glyph HTML-escaped
+                    dangerouslySetInnerHTML={{ __html: samples.ditherHtml }}
+                  />
+                ) : (
+                  <pre role="img" aria-label={f.sampleLabel} className={sampleClass}>
+                    {samples[f.key]}
+                  </pre>
+                )}
+                {f.key === "blocks" && (
+                  <figcaption>
+                    <ul className="flex flex-wrap justify-center gap-2 mt-2 font-mono text-xs text-muted">
+                      {exportFormats.map((x) => (
+                        <li key={x} className="border border-line rounded px-1.5">
+                          {x}
+                        </li>
+                      ))}
+                    </ul>
+                  </figcaption>
+                )}
+              </figure>
             </div>
           ))}
         </div>

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { robotsTxt, sitemapXml } from "../../src/build/seo.ts";
+import { normalizeSiteUrl, robotsTxt, sitemapXml } from "../../src/build/seo.ts";
 
 const SITE = "https://example.test";
 
@@ -20,4 +20,12 @@ test("sitemap.xml lists every indexable route with the build date", () => {
   ]);
   expect(xml.match(/<lastmod>2026-10-28<\/lastmod>/g)).toHaveLength(4);
   expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+});
+
+test.each([undefined, "", "  ", "/"])("an unset site URL (%j) fails the build loudly", (url) => {
+  expect(() => normalizeSiteUrl(url)).toThrow(/VITE_SITE_URL is empty/);
+});
+
+test("a site URL loses its trailing slashes", () => {
+  expect(normalizeSiteUrl("https://example.test//")).toBe(SITE);
 });

@@ -54,7 +54,7 @@ try {
     deviceScaleFactor: 1,
   });
   const app = await context.newPage();
-  await app.goto(`${origin}/?c=80&col=fg`);
+  await app.goto(`${origin}/?c=80&m=tone&col=fg&b=0.2&k=1.3`);
   await app.waitForFunction(
     () => Number(document.querySelector("#output")?.getAttribute("data-render-seq") ?? 0) > 0,
   );

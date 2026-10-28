@@ -1,24 +1,24 @@
 export const landing = {
-  valueProp:
-    "Tone, edge, braille, block and glyph-match modes with real dithering and colour. Runs entirely on your device — nothing is uploaded.",
   featuresHeading: "What it does",
   features: [
     {
       key: "modes",
       title: "Five render modes",
-      sampleLabel: "A shaded sphere rendered in braille mode",
+      sampleLabel: "A shaded sphere rendered in braille mode with Bayer 4×4 dithering",
       body: "Classic tone ramps, edge-traced line art, braille dots at 2×4 sub-cell resolution, Unicode half/quadrant/sextant blocks, and glyph matching that picks the character whose shape best fits each cell.",
     },
     {
       key: "dither",
       title: "Colour and dithering",
-      sampleLabel: "A shaded sphere rendered in tone mode with Floyd–Steinberg dithering",
-      body: "Seven dithers from ordered Bayer to Floyd–Steinberg and Atkinson, plus 16-colour, 256-colour and truecolour foreground or foreground+background output for ANSI terminals.",
+      sampleLabel:
+        "A colour-gradient sphere rendered in tone mode with truecolour foreground and Floyd–Steinberg dithering",
+      body: "Six dithers from ordered Bayer to Floyd–Steinberg and Atkinson, plus 16-colour, 256-colour and truecolour foreground or foreground+background output for ANSI terminals.",
     },
     {
       key: "blocks",
       title: "Exports",
-      sampleLabel: "A shaded sphere rendered with quadrant blocks",
+      sampleLabel:
+        "A shaded sphere rendered in tone mode, exportable as .txt, .ansi, .html, .svg or .png",
       body: "Copy plain text, ANSI or HTML, or download .txt, .ansi, .html, .svg and .png at 1×, 2× or 4× — with a transparent background if you want one. Every export matches the preview.",
     },
   ],
@@ -29,13 +29,11 @@ export const landing = {
     "The cells are drawn as text in the preview, and serialized to whichever format you export.",
   ],
   privacyPromise:
-    "There is no server: no uploads, no accounts, no cookies. A strict Content-Security-Policy blocks any code path from sending your image anywhere.",
+    "There is no server: no uploads, no accounts, no cookies. A strict Content-Security-Policy (connect-src 'self') blocks scripts from uploading your image anywhere.",
   privacyCaveat:
     "One caveat: loading an image by URL makes your browser fetch it from that site, which sees a normal image request.",
   privacyLink: "Read the privacy details",
   faqHeading: "Frequently asked questions",
-  textValueProp:
-    "Type a message, pick from bundled FIGlet fonts, and copy the banner as text — rendered on your device.",
 } as const;
 
 export const faq: readonly { readonly q: string; readonly a: string }[] = [

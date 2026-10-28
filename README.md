@@ -130,6 +130,10 @@ production on `main`). One-time setup: `npx wrangler pages project create asciil
 trailing slash) and `VITE_CF_BEACON_TOKEN` (optional). Lighthouse: `VITE_ANALYTICS=0 pnpm -C
 apps/web build && pnpm -C apps/web lighthouse`.
 
+Visual baselines: the first Linux CI run uploads a `visual-baselines` artifact with the
+missing screenshots; download it and commit the files into `apps/web/e2e/__screenshots__`.
+Later runs compare against them.
+
 ## License
 
 [MIT](LICENSE)

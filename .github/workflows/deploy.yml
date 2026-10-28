@@ -7,12 +7,10 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  deployments: write
-  pull-requests: write
 
 jobs:
   deploy:
@@ -20,7 +18,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: npm i -g pnpm@10
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -31,13 +29,18 @@ jobs:
         env:
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_CF_BEACON_TOKEN: ${{ vars.VITE_CF_BEACON_TOKEN }}
-      - id: deploy
-        # Fork PRs get no secrets; skip rather than fail.
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=asciilab --branch=${{ github.head_ref || 'main' }}
-      - if: steps.deploy.outcome == 'success'
-        run: echo "Deployed to ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
+      # Fork PRs get no secrets; skip rather than fail. The branch name is attacker-controlled on
+      # PRs, so it only reaches the shell via env and must match a safe charset.
+      - if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BRANCH: ${{ github.head_ref || 'main' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if ! [[ "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::unsafe branch name"
+            exit 1
+          fi
+          pnpm dlx wrangler@4 pages deploy apps/web/dist --project-name=asciilab --branch="$BRANCH" | tee deploy.log
+          url=$(grep -Eo 'https://[^ ]+\.pages\.dev' deploy.log | tail -n 1)
+          echo "Deployed to ${url:-(URL not found in wrangler output)}" >> "$GITHUB_STEP_SUMMARY"

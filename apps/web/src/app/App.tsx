@@ -1,7 +1,6 @@
 import { type JSX, lazy, type ReactNode, Suspense } from "react";
 import { About } from "../pages/About.tsx";
 import { Landing } from "../pages/Landing.tsx";
-import { landing } from "../pages/landingCopy.ts";
 import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { strings } from "../strings.ts";
@@ -45,7 +44,7 @@ function Page(props: { route: Route }): JSX.Element {
             mount="image-workspace"
             title={strings.image.title}
             h1={strings.image.h1}
-            lede={landing.valueProp}
+            lede={strings.image.valueProp}
           >
             <ImageWorkspace />
           </Workspace>
@@ -58,7 +57,7 @@ function Page(props: { route: Route }): JSX.Element {
           mount="text-workspace"
           title={strings.text.title}
           h1={strings.text.h1}
-          lede={landing.textValueProp}
+          lede={strings.text.valueProp}
         >
           <Suspense fallback={null}>
             <TextWorkspace />

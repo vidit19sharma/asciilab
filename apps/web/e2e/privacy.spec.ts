@@ -1,16 +1,32 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, type Request, test } from "@playwright/test";
 import { downloadFormat } from "./helpers.export.ts";
 import { output, renderSeq, uploadFixture, waitForRender } from "./helpers.render.ts";
 import { gotoAndSettle } from "./helpers.ts";
 
 // Spec §4.6: after the initial load, no interaction may cause a network request other than a
-// same-origin static asset (lazy route chunks). blob:/data: URLs never leave the device.
-const STATIC_ASSET = /\.(js|css|woff2)$/;
+// same-origin GET of a hashed build asset (lazy route chunks, fonts). blob:/data: never leave
+// the device. The Image URL input is excluded: it fetches a third-party URL by design.
+const ASSET_TYPES = ["script", "stylesheet", "font"];
 
-function allowed(url: string, baseURL: string): boolean {
-  const u = new URL(url);
-  return u.origin === new URL(baseURL).origin && STATIC_ASSET.test(u.pathname);
+function allowed(r: Request, baseURL: string): boolean {
+  const u = new URL(r.url());
+  if (r.method() !== "GET" || u.origin !== new URL(baseURL).origin) return false;
+  // Named exception: "Load demo image" fetches the app's own static demo.
+  if (u.pathname === "/demo.png") return true;
+  return u.pathname.startsWith("/assets/") && ASSET_TYPES.includes(r.resourceType());
 }
+
+/** Records every http(s) request in the context (incl. worker-initiated) from now on. */
+function record(context: BrowserContext): Request[] {
+  const requests: Request[] = [];
+  context.on("request", (r) => {
+    if (/^https?:/.test(r.url())) requests.push(r);
+  });
+  return requests;
+}
+
+const summarize = (rs: readonly Request[]): string[] =>
+  rs.map((r) => `${r.method()} ${new URL(r.url()).pathname} ${r.resourceType()}`);
 
 async function choose(page: Page, select: string, option: string): Promise<void> {
   await page.getByRole("combobox", { name: select }).click();
@@ -61,6 +77,53 @@ async function exerciseControls(page: Page): Promise<void> {
   await plain.click();
 }
 
+async function exerciseExtras(page: Page, clipboard: boolean): Promise<void> {
+  await choose(page, "Ramp", "Standard");
+  await radio(page, "Color", "None").click();
+  await page.getByRole("button", { name: "Reset Tone" }).click();
+  await page.getByRole("button", { name: "Reset all" }).click();
+  await page.getByRole("button", { name: /^Theme:/ }).click();
+  await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("body").press("?");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  let seq = await renderSeq(page);
+  await page.getByRole("button", { name: "Load demo image" }).click();
+  seq = await waitForRender(page, seq);
+  if (clipboard) {
+    // Put a PNG on the clipboard without touching the network, then paste it via the shortcut.
+    await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 16;
+      const g = c.getContext("2d");
+      if (g !== null) g.fillRect(0, 0, 8, 8);
+      const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
+      if (blob !== null)
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    });
+    await page.locator("body").press("ControlOrMeta+v");
+    await waitForRender(page, seq);
+  }
+}
+
+async function exerciseText(page: Page, clipboard: boolean): Promise<void> {
+  await page.getByRole("textbox", { name: "Text" }).fill("privacy");
+  await choose(page, "Font", "slant");
+  for (const l of ["Full", "Fitted", "Smushed"]) await radio(page, "Layout", l).click();
+  await nudge(page, "Width");
+  for (const a of ["Center", "Right", "Left"]) await radio(page, "Align", a).click();
+  if (clipboard) {
+    await page
+      .getByRole("toolbar", { name: "Export" })
+      .getByRole("button", { name: "Copy text" })
+      .click();
+  }
+  await downloadFormat(page, "txt");
+}
+
 async function exerciseExports(page: Page, clipboard: boolean): Promise<void> {
   const bar = page.getByRole("toolbar", { name: "Export" });
   if (clipboard) {
@@ -94,10 +157,7 @@ test("no network requests leave the device after load", async ({
   await waitForRender(page);
   await expect(page.locator('script[src*="cloudflareinsights"]')).toHaveCount(0);
 
-  const requests: string[] = [];
-  page.on("request", (r) => {
-    if (/^https?:/.test(r.url())) requests.push(r.url());
-  });
+  const requests = record(context);
 
   const seq = await renderSeq(page);
   await uploadFixture(page, "sample.png");
@@ -105,13 +165,25 @@ test("no network requests leave the device after load", async ({
   await exerciseControls(page);
   await expect(output(page)).not.toBeEmpty();
   await exerciseExports(page, clipboard);
+  await exerciseExtras(page, clipboard);
   await page.getByRole("tab", { name: "Text" }).click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/text");
+  await exerciseText(page, clipboard);
   await page.getByRole("tab", { name: "Image" }).click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/");
   await page.waitForLoadState("networkidle");
 
-  const leaked = requests.filter((u) => !allowed(u, baseURL ?? ""));
-  console.log(`PRIVACY requests=${JSON.stringify(requests)} leaked=${JSON.stringify(leaked)}`);
+  const leaked = summarize(requests.filter((r) => !allowed(r, baseURL ?? "")));
+  console.log(`PRIVACY requests=${JSON.stringify(summarize(requests))}`);
   expect(leaked).toEqual([]);
+});
+
+test("recorder flags a same-origin POST", async ({ page, context, baseURL }) => {
+  await gotoAndSettle(page, "/");
+  const requests = record(context);
+  await page.evaluate(() => fetch("/collect.js", { method: "POST", body: "x" }).catch(() => {}));
+  await page.waitForLoadState("networkidle");
+  expect(summarize(requests.filter((r) => !allowed(r, baseURL ?? "")))).toEqual([
+    "POST /collect.js fetch",
+  ]);
 });

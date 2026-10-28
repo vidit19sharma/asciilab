@@ -43,7 +43,7 @@ test("clicking the Text tab navigates to /text", async ({ page }) => {
   await page.getByRole("tab", { name: "Text" }).click();
   await expect(page).toHaveURL(/\/text$/);
   await expect(page.getByRole("tab", { name: "Text" })).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveTitle("Text to ASCII — asciilab");
+  await expect(page).toHaveTitle("Text to ASCII banner (FIGlet) — asciilab");
 });
 
 test("deep link /privacy renders the privacy page", async ({ page }) => {
