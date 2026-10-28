@@ -133,16 +133,19 @@ export function setCellColor(
   background: Background,
 ): void {
   const o = i * 3;
+  const paper = backgroundRgb(background);
   for (let c = 0; c < 3; c++) {
     cells.fg[o + c] = linearToSrgb(fgLin[c]!);
-    cells.bg[o + c] = bgLin === null ? backgroundRgb(background)[c]! : linearToSrgb(bgLin[c]!);
+    cells.bg[o + c] = bgLin === null ? paper[c]! : linearToSrgb(bgLin[c]!);
   }
 }
 
 function quantizeRgb(buf: Uint8Array, palette: Uint8Array): void {
   for (let o = 0; o < buf.length; o += 3) {
     const k = nearestIndex(palette, buf[o]!, buf[o + 1]!, buf[o + 2]!) * 3;
-    buf.set(palette.subarray(k, k + 3), o);
+    buf[o] = palette[k]!;
+    buf[o + 1] = palette[k + 1]!;
+    buf[o + 2] = palette[k + 2]!;
   }
 }
 

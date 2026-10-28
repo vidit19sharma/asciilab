@@ -84,4 +84,33 @@ describe("edge mode", () => {
     expect(Array.from(one.glyphs)).toEqual(Array.from(tone.glyphs));
     expect(tone.glyphs[0]).not.toBe(32);
   });
+
+  test("full-contrast step at edgeThreshold 1 still edges (pins /4 scale and >=)", () => {
+    const c = render(
+      frame(64, 64, (x) => (x >= 32 ? WHITE : BLACK)),
+      { mode: "edge", cols: 32, cellAspect: 1, edgeThreshold: 1, edgeBlend: 0 },
+    );
+    for (let y = 0; y < c.rows; y++) {
+      expect(c.glyphs[y * 32 + 15]).toBe(cp("|"));
+      expect(c.glyphs[y * 32 + 16]).toBe(cp("|"));
+      expect(c.glyphs[y * 32]).not.toBe(cp("|"));
+    }
+  });
+
+  describe("edgeBlend fades toward paper under flip", () => {
+    const solid = frame(64, 64, () => [128, 128, 128, 255]);
+    test("light background, edgeBlend 0 → blank", () => {
+      const c = render(solid, { ...base, background: "light", edgeBlend: 0 });
+      expect(c.glyphs.every((g) => g === 32)).toBe(true);
+    });
+    test("invert, edgeBlend 0 → blank", () => {
+      const c = render(solid, { ...base, invert: true, edgeBlend: 0 });
+      expect(c.glyphs.every((g) => g === 32)).toBe(true);
+    });
+    test("light background, edgeBlend 1 → tone mode", () => {
+      const e = render(solid, { ...base, background: "light", edgeBlend: 1 });
+      const t = render(solid, { mode: "tone", cols: 32, cellAspect: 1, background: "light" });
+      expect(Array.from(e.glyphs)).toEqual(Array.from(t.glyphs));
+    });
+  });
 });

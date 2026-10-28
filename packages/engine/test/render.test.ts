@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { CELL_FLAG_TRANSPARENT, type CellBuffer, render } from "../src/index.ts";
-import { frame } from "./helpers.ts";
+import { frame, rgbAt } from "./helpers.ts";
 
 const gray = frame(16, 16, (x, y) => [(x * 16 + y * 7) % 256, (x * 9) % 256, y * 15, 255]);
 const half = frame(4, 4, (x) => (x < 2 ? [255, 255, 255, 0] : [255, 255, 255, 255]));
@@ -59,5 +59,13 @@ describe("render", () => {
     const opts = { cols: 12, dither, colorMode: "fg", colorDepth: 256, seed: 7 } as const;
     const snap = (c: CellBuffer): number[][] => [c.glyphs, c.fg, c.bg, c.flags].map((a) => [...a]);
     expect(snap(render(gray, opts))).toEqual(snap(render(gray, opts)));
+  });
+
+  test("transparent cells zero fg and bg", () => {
+    const f = frame(2, 2, () => [255, 255, 255, 100]);
+    const c = render(f, { cols: 1, cellAspect: 1, background: "transparent", colorMode: "fg" });
+    expect(c.flags[0]! & CELL_FLAG_TRANSPARENT).toBe(CELL_FLAG_TRANSPARENT);
+    expect(rgbAt(c.fg, 0)).toEqual([0, 0, 0]);
+    expect(rgbAt(c.bg, 0)).toEqual([0, 0, 0]);
   });
 });

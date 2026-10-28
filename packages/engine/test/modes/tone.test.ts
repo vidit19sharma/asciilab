@@ -1,6 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { RAMP_STANDARD, type RenderOptions, render, rowsFor } from "../../src/index.ts";
-import { frame, rgbAt } from "../helpers.ts";
+import {
+  cellMeanColors,
+  createCellBuffer,
+  linearToSrgb,
+  RAMP_STANDARD,
+  type RenderContext,
+  type RenderOptions,
+  render,
+  resolveOptions,
+  rowsFor,
+  SRGB_TO_LINEAR,
+  sampleFrame,
+} from "../../src/index.ts";
+import { frame, type Rgba, rgbAt } from "../helpers.ts";
 
 const RAMP = Array.from(RAMP_STANDARD);
 const gradient = frame(256, 64, (x) => [x, x, x, 255]);
@@ -69,5 +81,32 @@ describe("tone mode", () => {
   test("colorMode none leaves colours zero", () => {
     const c = render(red, { ...base, cols: 4 });
     expect(c.fg.every((v) => v === 0)).toBe(true);
+  });
+
+  test("cellMeanColors averages every subcell of a multi-subcell cell", () => {
+    const quad: Rgba[] = [
+      [255, 0, 0, 255],
+      [0, 255, 0, 255],
+      [0, 0, 255, 255],
+      [255, 255, 255, 255],
+    ];
+    const f = frame(4, 4, (x, y) => (x < 2 && y < 2 ? quad[y * 2 + x]! : [0, 0, 0, 255]));
+    const field = sampleFrame(f, 2, 2, 2, 2, "dark");
+    const ctx: RenderContext = {
+      opts: resolveOptions({ colorMode: "fg" }),
+      cols: 2,
+      rows: 2,
+      grid: { sx: 2, sy: 2 },
+      field,
+      tone: new Float32Array(16),
+      flip: false,
+      ramp: [32],
+      cells: createCellBuffer(2, 2),
+    };
+    cellMeanColors(ctx);
+    const expected = [0, 1, 2].map((c) =>
+      linearToSrgb(quad.reduce((sum, px) => sum + SRGB_TO_LINEAR[px[c]!]!, 0) / 4),
+    );
+    expect(rgbAt(ctx.cells.fg, 0)).toEqual(expected);
   });
 });

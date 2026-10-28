@@ -1,4 +1,4 @@
-import { setCellColor } from "../color.ts";
+import { meanColor, setCellColor } from "../color.ts";
 import { quantize } from "../dither.ts";
 import type { RenderContext } from "../render.ts";
 
@@ -20,12 +20,15 @@ export function rampGlyphs(ctx: RenderContext, values: Float32Array): void {
   }
 }
 
-/** 1×1 colour: fg = the cell's subcell (its mean), bg = background. */
+/** fg = mean linear colour of each cell's sx*sy subcells (any grid), bg = background. */
 export function cellMeanColors(ctx: RenderContext): void {
   if (ctx.opts.colorMode === "none") return;
-  const rgb = ctx.field.rgb;
-  for (let i = 0; i < ctx.cols * ctx.rows; i++) {
-    setCellColor(ctx.cells, i, rgb.subarray(i * 3, i * 3 + 3), null, ctx.opts.background);
+  const mean = new Float32Array(3);
+  for (let cy = 0; cy < ctx.rows; cy++) {
+    for (let cx = 0; cx < ctx.cols; cx++) {
+      meanColor(ctx.field, ctx.grid, ctx.cols, cx, cy, mean);
+      setCellColor(ctx.cells, cy * ctx.cols + cx, mean, null, ctx.opts.background);
+    }
   }
 }
 

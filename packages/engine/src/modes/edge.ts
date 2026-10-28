@@ -33,6 +33,10 @@ export function sobel(
   }
 }
 
+/**
+ * Sobel line art over a tone underlay faded by edgeBlend toward paper: pre-flip tone 0,
+ * or 1 under flip (light background / invert). edgeBlend 0 = pure line art, 1 = tone mode.
+ */
 export function renderEdge(ctx: RenderContext): void {
   const { opts, cols, rows, tone, flip } = ctx;
   const n = cols * rows;
@@ -41,7 +45,9 @@ export function renderEdge(ctx: RenderContext): void {
   const gy = new Float32Array(n);
   const blended = new Float32Array(n);
   sobel(tone, cols, rows, gx, gy);
-  for (let i = 0; i < n; i++) blended[i] = tone[i]! * opts.edgeBlend;
+  for (let i = 0; i < n; i++) {
+    blended[i] = flip ? 1 - (1 - tone[i]!) * opts.edgeBlend : tone[i]! * opts.edgeBlend;
+  }
   rampGlyphs(ctx, blended);
   const glyphs = ctx.cells.glyphs;
   for (let i = 0; i < n; i++) {
