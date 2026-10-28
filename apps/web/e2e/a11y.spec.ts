@@ -57,3 +57,15 @@ test.describe("overlays on /", () => {
     await audit(page, "download menu");
   });
 });
+
+test.describe("phone layout", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("/ with the controls sheet open", async ({ page }) => {
+    await gotoAndSettle(page, "/");
+    await waitForRender(page);
+    await page.getByRole("button", { name: "Adjust" }).click();
+    await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
+    await audit(page, "controls sheet");
+  });
+});

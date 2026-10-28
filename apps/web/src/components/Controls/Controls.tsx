@@ -3,7 +3,7 @@ import { computeCalibratedRamp } from "../../lib/calibrate.ts";
 import { type DrawCtx, FONT_STACKS, getMeasureCtx } from "../../lib/measureFont.ts";
 import { appStore, useAppStore } from "../../state/store.ts";
 import { strings } from "../../strings.ts";
-import { Button, labelClass } from "../ui/Button.tsx";
+import { Button } from "../ui/Button.tsx";
 import {
   ColorSection,
   DitherSection,
@@ -25,24 +25,27 @@ export function useCalibration(getCtx: () => DrawCtx | null = getMeasureCtx): vo
   }, [calibrate, ramp, font, getCtx]);
 }
 
-export function Controls(): JSX.Element {
-  useCalibration();
+/**
+ * The render inspector: common path first (mode, size, colour), finer tuning below.
+ * `titled={false}` drops the visible heading when a surrounding sheet already shows it.
+ */
+export function Controls(props: { titled?: boolean }): JSX.Element {
   const resetAll = useAppStore((s) => s.resetAll);
+  const titled = props.titled !== false;
   return (
-    <aside
-      aria-label={strings.controls.heading}
-      className="border border-line bg-surface self-start"
-    >
-      <div className="flex items-center justify-between px-3 py-2">
-        <h2 className={`${labelClass} text-text`}>{strings.controls.heading}</h2>
-        <Button onClick={resetAll}>{strings.controls.resetAll}</Button>
+    <aside aria-label={strings.controls.heading}>
+      <div className="flex min-h-14 items-center justify-between gap-3 px-3">
+        {titled && <h2 className="text-h3">{strings.controls.heading}</h2>}
+        <Button variant="ghost" onClick={resetAll} className="ml-auto">
+          {strings.controls.resetAll}
+        </Button>
       </div>
       <ModeSection />
       <SizeSection />
+      <ColorSection />
       <CharactersSection />
       <ToneSection />
       <DitherSection />
-      <ColorSection />
       <ModeSpecificSection />
     </aside>
   );

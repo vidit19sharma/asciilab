@@ -49,6 +49,34 @@ Easing: `--ease-out: cubic-bezier(.23,1,.32,1)`; drawer `cubic-bezier(.32,.72,0,
 Press feedback: `active:scale-[.97]` on every pressable. Hover only under `@media (hover:hover)`.
 Frequent actions never animate (option changes re-render instantly, keyboard shortcuts instant). A render "develops" (rows fade in top→bottom, ~600ms total) ONLY when a NEW source is loaded. Under `prefers-reduced-motion`: positional/scale motion becomes a plain fade; nothing else changes.
 
+## Fluid interfaces (Apple WWDC "Designing Fluid Interfaces", translated for the web)
+- Response: feedback on pointer-down, never on release; nothing non-essential on the input path (no debounce on option changes, no artificial waits). During a drag or slider the UI tracks 1:1 the whole way, not only at the end.
+- Interruptibility: every transition can be grabbed and reversed mid-flight; input is never locked during a transition; new motion starts from the current on-screen value, never the target.
+- Springs ONLY where a gesture carries momentum: the mobile controls sheet (drag-to-dismiss, velocity projection `current + (v/1000)·d/(1−d)`, rubber-banding at the edge, damping ≈ 0.8). Use `vaul` for it (built on our Radix Dialog) — never hand-roll gesture physics. Everything else is critically damped: no overshoot, no bounce.
+- Spatial consistency: enter and exit along the same path; popovers/menus/sheets originate from their trigger (`transform-origin`); mirrored easing on reversible transitions.
+- Reduced motion = gentler, not none: slides/springs → short cross-fades; opacity/colour changes that aid comprehension stay; elastic/overshoot dropped. No slow full-viewport oscillation.
+- Theme switches ease (no abrupt brightness jump): `color-scheme` + 180ms colour transition on `html` only.
+
+## Materials & depth (Apple)
+- Translucent chrome is a floating layer content scrolls UNDER (header, sheet, floating toolbars), not an opaque strip. Bright 1px top edge on translucent surfaces (`border-top: 1px solid rgb(255 255 255 / .06)` dark · `/ .5` light) = light catching the material.
+- Scroll-edge effect instead of a hard divider: where floating chrome meets scrolling content, a short gradient/blur mask (`mask-image`/gradient, 16px) — no permanent 1px line under the header while at scroll-top.
+- Material weight encodes hierarchy: heavier (darker, more blur, deeper shadow) for structural regions; lighter for small interactive chips. Never stack two light translucent surfaces.
+- Modal task = scrim + background pushed back (scale .98, dimmed); non-blocking panel = translucency and offset without a scrim.
+- Vibrancy: text over blur is `--text` at weight 500 with +0.01em tracking, never flat grey.
+- Fallbacks: `prefers-reduced-transparency` → solid `--surface`, no blur; `prefers-contrast: more` → near-solid surface + `--line-strong` border on every translucent/filled control.
+
+## Typography details (Apple "The Details of UI Typography")
+- Tracking is size-specific: display/h1 negative (−0.03/−0.02em), h2/h3 slightly negative, body 0, caption/readout +0.01em. `font-optical-sizing: auto` everywhere.
+- Leading is inverse to size (1.05 display → 1.5 body). Hierarchy = weight + size + leading as a set; emphasise with weight, not size.
+- Layout spacing in rem/em so a larger user text size scales the layout rather than breaking it.
+
+## Foundations (Apple "Principles of Great Design")
+- Grouping & mapping: a control sits next to what it changes (columns next to the stage, export next to the output, dither hint under the dither select). If a label is needed to explain a control, the mapping is weak.
+- Wayfinding: every view answers "where am I / where can I go / how do I get out" (page title, active tab, visible close/back on every sheet and dialog).
+- Simplicity ≠ minimalism: common path first (Mode, Columns, Colour, Export), advanced one level deeper (collapsible groups), nothing buried.
+- Feedback kinds: status (rendering…), completion (copied ✓ in place), warning (image downscaled), error (next to the object, with the fix). A confirmation dialog only for destructive, irreversible actions — never for routine ones.
+- Agency: easy undo (Reset per group, Reset all), choices not forced paths.
+
 ## Icons
 `@phosphor-icons/react`, weight "regular" at 20px in controls/inspector, "bold" at 16px inside dense toolbars/chips. Every icon-only button has `aria-label` + `title`. One family only; no emoji; no hand-drawn SVG.
 

@@ -1,10 +1,12 @@
-import { type DragEvent, type JSX, type ReactNode, type RefObject, useState } from "react";
+import { type DragEvent, type JSX, type ReactNode, useState } from "react";
 
-/** Drop target around `children`; files arrive via drop or the hidden picker `inputRef`. */
+/**
+ * Drop target for a whole workspace: a file dropped anywhere inside loads. While a file is held
+ * over it, `data-dragover` is set so descendants can highlight with `group-data-dragover/drop:`.
+ */
 export function Dropzone(props: {
-  label: string;
   onFile: (file: File) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
+  className: string;
   children: ReactNode;
 }): JSX.Element {
   const [over, setOver] = useState(false);
@@ -14,8 +16,8 @@ export function Dropzone(props: {
     setOver(true);
   };
   return (
-    <section
-      aria-label={props.label}
+    // biome-ignore lint/a11y/noStaticElementInteractions: drag-and-drop is a pointer shortcut; the file picker and paste are the accessible paths
+    <div
       onDragOver={accept}
       onDragEnter={accept}
       onDragLeave={(e) => {
@@ -29,23 +31,9 @@ export function Dropzone(props: {
         if (file !== undefined) props.onFile(file);
       }}
       data-dragover={over || undefined}
-      className="flex flex-col gap-3 h-full p-3 border border-line bg-surface data-[dragover]:border-accent data-[dragover]:border-dashed"
+      className={`group/drop ${props.className}`}
     >
-      <input
-        ref={props.inputRef}
-        id="file-input"
-        type="file"
-        accept="image/*"
-        tabIndex={-1}
-        aria-hidden="true"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.currentTarget.files?.[0];
-          if (file !== undefined) props.onFile(file);
-          e.currentTarget.value = "";
-        }}
-      />
       {props.children}
-    </section>
+    </div>
   );
 }

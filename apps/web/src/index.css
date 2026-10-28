@@ -297,3 +297,75 @@ body {
   outline-offset: -2px;
   border-radius: 14px;
 }
+
+/* D1 — image workspace ("instrument panel"). */
+
+/* Output stage: paper/vignette surface with an inset hairline; light theme adds a soft lift. */
+.stage {
+  background-color: var(--stage);
+  background-image: radial-gradient(ellipse at center, transparent 55%, var(--vignette) 100%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:root[data-theme="light"] .stage {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 1px 2px rgb(21 21 24 / 0.06);
+}
+
+/* Empty stage: a faint grid of "·" cells, fading out toward the edges. No text — the strip speaks. */
+.stage-dots {
+  background-image: radial-gradient(circle, var(--line-strong) 1px, transparent 1.5px);
+  background-size: 14px 17px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
+/* Transparency checkerboard behind thumbnails. */
+.checker {
+  background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--line) 0 50%) 0 0 / 12px 12px;
+}
+
+/* Native range in the stage toolbar: monochrome, never the accent. */
+.range {
+  accent-color: var(--text-2);
+  height: 1.25rem;
+}
+
+/* A new source "develops": the art is revealed top → bottom. Option changes never animate. */
+@keyframes develop {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}
+@keyframes develop-fade {
+  from {
+    opacity: 0.4;
+  }
+}
+.develop {
+  animation: develop 600ms var(--ease-out);
+}
+
+/* vaul's grabber, in our tokens. */
+.sheet-handle[data-vaul-handle] {
+  width: 36px;
+  height: 4px;
+  background: var(--line-strong);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .develop {
+    animation-name: develop-fade;
+  }
+  /* vaul slides with transitions (instant here); keep a short cross-fade instead. */
+  .sheet[data-state="open"] {
+    animation: fade-in 220ms var(--ease-out);
+  }
+}

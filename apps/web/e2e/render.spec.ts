@@ -79,7 +79,10 @@ test("plain-text toggle swaps in a selectable pre with the same text", async ({ 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(output(page)).toBeHidden();
-  const plain = page.locator("pre:not([role])").filter({ hasText: /\S/ });
+  const plain = page
+    .getByRole("region", { name: "Output" })
+    .locator("pre:not([role])")
+    .filter({ hasText: /\S/ });
   await expect(plain).toBeVisible();
   expect(trimRows((await plain.textContent()) ?? "")).toBe(art);
 });
@@ -133,4 +136,31 @@ test("coloured output renders spans, not a nested pre", async ({ page }) => {
   await waitForRender(page, before);
   await expect.poll(() => page.locator("#output span").count()).toBeGreaterThan(0);
   expect(await page.locator("#output pre").count()).toBe(0);
+});
+
+test("a new source develops; a mode change re-renders without it", async ({ page }) => {
+  await page.getByRole("button", { name: "Clear" }).click();
+  const before = await renderSeq(page);
+  await page.getByRole("button", { name: "Load demo image" }).click();
+  const loaded = await waitForRender(page, before);
+  await expect(output(page)).toHaveClass(/\bdevelop\b/);
+  await page.getByRole("radiogroup", { name: "Mode" }).getByRole("radio", { name: "Edge" }).click();
+  await waitForRender(page, loaded);
+  await expect(output(page)).not.toHaveClass(/\bdevelop\b/);
+});
+
+test.describe("phone layout at 390×844", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("Adjust opens the controls sheet; closing returns focus to it", async ({ page }) => {
+    const adjust = page.getByRole("button", { name: "Adjust" });
+    // WebKit does not focus a clicked button, so open from the keyboard to have focus to return.
+    await adjust.focus();
+    await page.keyboard.press("Enter");
+    const sheet = page.getByRole("dialog", { name: "Controls" });
+    await expect(sheet.getByRole("slider", { name: "Columns" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(adjust).toBeFocused();
+  });
 });

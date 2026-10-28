@@ -80,14 +80,13 @@ export function DitherSection(): JSX.Element {
     <Section name="dither" title={t.sections.dither}>
       <Select
         label={t.dither}
-        hideLabel
         value={dither}
         options={DITHER_OPTIONS}
         onChange={(v) => setOptions({ dither: v })}
         describedBy={hinted ? hintId : undefined}
       />
       {hinted && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="-mt-2 text-caption text-text-2">
           {t.ditherHint}
         </p>
       )}
@@ -179,7 +178,7 @@ export function ModeSpecificSection(): JSX.Element | null {
             options={BLOCK_OPTIONS}
             onChange={(v) => setOptions({ blockSet: v })}
           />
-          <p className="font-mono text-[11px] text-muted">{t.sextantHint}</p>
+          <p className="-mt-2 text-caption text-text-2">{t.sextantHint}</p>
         </Section>
       );
     case "glyph":

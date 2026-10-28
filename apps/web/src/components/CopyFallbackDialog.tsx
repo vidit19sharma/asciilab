@@ -1,7 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import type { JSX } from "react";
 import { strings } from "../strings.ts";
-import { buttonClass } from "./OutputPane.tsx";
+import { Button } from "./ui/Button.tsx";
 
 export function CopyFallbackDialog(props: {
   text: string | null;
@@ -10,7 +10,7 @@ export function CopyFallbackDialog(props: {
   return (
     <Dialog.Root open={props.text !== null} onOpenChange={(open) => open || props.onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+        <Dialog.Overlay className="anim-fade fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content
           onOpenAutoFocus={(e) => {
             e.preventDefault();
@@ -18,12 +18,10 @@ export function CopyFallbackDialog(props: {
             area?.focus();
             area?.select();
           }}
-          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,48rem)] flex flex-col gap-3 p-4 bg-surface border border-line rounded-sm text-text"
+          className="anim-pop fixed top-1/2 left-1/2 z-50 flex w-[min(90vw,48rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-20 border border-line bg-surface p-5 text-text shadow-popover"
         >
-          <Dialog.Title className="font-mono text-[11px] uppercase tracking-[0.08em]">
-            {strings.export.fallbackTitle}
-          </Dialog.Title>
-          <Dialog.Description className="text-sm text-muted">
+          <Dialog.Title className="text-h3">{strings.export.fallbackTitle}</Dialog.Title>
+          <Dialog.Description className="text-body text-text-2">
             {strings.export.fallbackBody}
           </Dialog.Description>
           <textarea
@@ -31,10 +29,10 @@ export function CopyFallbackDialog(props: {
             value={props.text ?? ""}
             rows={12}
             aria-label={strings.export.fallbackTitle}
-            className="w-full font-mono text-xs leading-none whitespace-pre p-2 bg-bg border border-line rounded-sm"
+            className="w-full whitespace-pre rounded-10 border border-control bg-bg p-3 font-mono text-xs leading-[1.2] text-text"
           />
-          <Dialog.Close className={`${buttonClass} self-end`}>
-            {strings.export.fallbackClose}
+          <Dialog.Close asChild>
+            <Button className="self-end">{strings.export.fallbackClose}</Button>
           </Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>

@@ -1,9 +1,11 @@
 import { type Background, toHtml, toText } from "@asciilab/engine";
+import { TextAa } from "@phosphor-icons/react";
 import { type CSSProperties, type JSX, useLayoutEffect, useRef } from "react";
-import { loadDemo } from "../app/controller.ts";
+import { getFrameVersion } from "../app/controller.ts";
 import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
 import { activeCells, activeColorMode, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
+import { Button } from "./ui/Button.tsx";
 
 /** `<pre class="asciilab">…</pre>` → `…` (the spans only). */
 export function stripPreWrapper(html: string): string {
@@ -12,9 +14,7 @@ export function stripPreWrapper(html: string): string {
   return html.slice(start, end === -1 ? html.length : end);
 }
 
-export const buttonClass =
-  "h-8 px-3 font-mono text-[11px] uppercase tracking-[0.08em] rounded-sm border border-line text-text hover:border-line-strong disabled:opacity-50";
-
+/** The render's own background (it is part of the art and of every export), as a plate on the stage. */
 const SURFACE: Record<Background, CSSProperties> = {
   dark: { background: "#000", color: "#e8e8ea" },
   light: { background: "#fff", color: "#161618" },
@@ -25,6 +25,8 @@ const SURFACE: Record<Background, CSSProperties> = {
 };
 
 const CHUNK_ROWS = 100;
+/** One-shot class that plays the "develop" keyframes (index.css) on a newly loaded source. */
+export const DEVELOP_CLASS = "develop";
 
 /**
  * Fill `pre` with `body` (rows joined by "\n") in blocks of CHUNK_ROWS rows that the browser
@@ -50,7 +52,17 @@ function fillRows(pre: HTMLElement, body: string, cols: number, kind: "text" | "
   pre.replaceChildren(...blocks);
 }
 
-const preClass = "m-0 p-6 w-max min-w-full whitespace-pre leading-[1.2] tracking-normal";
+/** Restart the develop animation only when these cells come from a new source frame. */
+function markDevelop(out: HTMLElement, isNewSource: boolean): void {
+  out.classList.remove(DEVELOP_CLASS);
+  if (!isNewSource) return;
+  void out.offsetWidth; // reflow so a back-to-back load replays the keyframes
+  out.classList.add(DEVELOP_CLASS);
+}
+
+/** Centred plate; padding is part of the fit-to-width gutter in ImageWorkspace. */
+const preClass =
+  "mx-auto w-max p-3 lg:my-auto lg:p-4 rounded-10 whitespace-pre leading-[1.2] tracking-normal";
 
 export function OutputPane(): JSX.Element {
   const cells = useAppStore(activeCells);
@@ -66,6 +78,8 @@ export function OutputPane(): JSX.Element {
   const outRef = useRef<HTMLPreElement>(null);
   const plainRef = useRef<HTMLPreElement>(null);
   const seq = useRef(0);
+  // Frame version the current art was rendered from; a source already on screen at mount is old.
+  const shownVersion = useRef(getFrameVersion());
 
   useLayoutEffect(() => {
     const out = outRef.current;
@@ -75,19 +89,28 @@ export function OutputPane(): JSX.Element {
     if (cells === null || colorMode === "none") fillRows(out, text, cols, "text");
     else fillRows(out, stripPreWrapper(toHtml(cells, { inline: true, colorMode })), cols, "html");
     if (plainRef.current !== null) fillRows(plainRef.current, text, cols, "text");
-    if (cells !== null) out.dataset.renderSeq = String(++seq.current);
+    if (cells === null) return;
+    const version = getFrameVersion();
+    markDevelop(out, version !== shownVersion.current);
+    shownVersion.current = version;
+    out.dataset.renderSeq = String(++seq.current);
   }, [cells, colorMode]);
 
-  const fontStyle: CSSProperties = { fontFamily: FONT_STACKS[font], fontSize: `${fontSize}px` };
+  const plate: CSSProperties = {
+    ...SURFACE[background],
+    fontFamily: FONT_STACKS[font],
+    fontSize: `${fontSize}px`,
+  };
   const empty = cells === null && offerDemo;
 
   return (
-    <section aria-label="Output" className="flex flex-col min-w-0 border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-4 px-3 py-2 border-b border-line">
-        <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-          <span aria-hidden="true" className="normal-case">
-            Aa
-          </span>
+    <section
+      aria-label="Output"
+      className="stage relative min-w-0 overflow-hidden rounded-20 outline-offset-[-2px] group-data-dragover/drop:outline-2 group-data-dragover/drop:outline-accent"
+    >
+      <div className="material-bar absolute top-3 right-3 z-10 flex h-11 items-center gap-1 rounded-full border border-line pr-1 pl-3">
+        <label className="flex items-center gap-2 text-text-2">
+          <TextAa size={16} weight="bold" aria-hidden="true" />
           <input
             type="range"
             min={8}
@@ -96,24 +119,24 @@ export function OutputPane(): JSX.Element {
             value={fontSize}
             aria-label={strings.output.fontSize}
             onChange={(e) => setSettings({ fontSize: Number(e.currentTarget.value) })}
-            className="w-28 accent-accent"
+            className="range w-20 sm:w-28"
           />
-          <span className="w-8 normal-case tabular-nums">{fontSize}px</span>
+          <span className="w-9 text-readout text-text">{fontSize}px</span>
         </label>
-        <button
-          type="button"
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-line-strong" />
+        <Button
+          variant="ghost"
           aria-pressed={plainText}
           onClick={() => setRuntime({ plainText: !plainText })}
-          className={`${buttonClass} ml-auto aria-pressed:border-accent aria-pressed:text-accent`}
+          className="rounded-full aria-pressed:bg-accent-soft aria-pressed:text-text"
         >
           {strings.output.plainText}
-        </button>
+        </Button>
       </div>
       <div
         // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll wide output (WCAG 2.1.1, axe scrollable-region-focusable)
         tabIndex={0}
-        className="relative overflow-auto max-h-[70vh] min-h-64"
-        style={SURFACE[background]}
+        className="relative flex max-h-[78vh] min-h-[50vh] flex-col overflow-auto px-3 pt-17 pb-3 lg:min-h-[60vh] lg:px-8 lg:pb-8"
       >
         <pre
           id="output"
@@ -121,24 +144,17 @@ export function OutputPane(): JSX.Element {
           role="img"
           aria-label={strings.output.ariaLabel(cells?.cols ?? 0, cells?.rows ?? 0)}
           data-mode={mode}
-          hidden={plainText}
+          hidden={plainText || empty}
           className={preClass}
-          style={fontStyle}
+          style={plate}
         />
         <pre
           ref={plainRef}
-          hidden={!plainText}
+          hidden={!plainText || empty}
           className={`${preClass} select-text`}
-          style={fontStyle}
+          style={plate}
         />
-        {empty && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-bg text-muted font-mono text-sm">
-            <p>{strings.output.empty}</p>
-            <button type="button" className={buttonClass} onClick={() => void loadDemo()}>
-              {strings.output.loadDemo}
-            </button>
-          </div>
-        )}
+        {empty && <div aria-hidden="true" className="stage-dots absolute inset-0" />}
       </div>
     </section>
   );

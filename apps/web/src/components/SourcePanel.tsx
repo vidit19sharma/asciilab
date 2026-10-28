@@ -1,9 +1,9 @@
+import { ImageSquare, Link } from "@phosphor-icons/react";
 import { type JSX, useEffect, useRef, useState } from "react";
-import { clear, loadBlob, loadUrl } from "../app/controller.ts";
+import { clear, loadBlob, loadDemo, loadUrl } from "../app/controller.ts";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { Dropzone } from "./Dropzone.tsx";
-import { buttonClass } from "./OutputPane.tsx";
+import { Button, IconButton } from "./ui/Button.tsx";
 
 const TEXT_INPUTS = new Set(["text", "url", "search", "email", "password", "number"]);
 
@@ -48,83 +48,132 @@ function usePasteToLoad(): void {
   }, []);
 }
 
+/** URL loader. Inline from 1024px (wrapping to its own row below 1280px); behind a toggle on phones. */
+function UrlForm(props: { open: boolean }): JSX.Element {
+  const [url, setUrl] = useState("");
+  return (
+    <form
+      className={`${props.open ? "flex" : "hidden"} basis-full items-center gap-2 lg:flex xl:basis-auto`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (url.trim() !== "") void loadUrl(url.trim());
+      }}
+    >
+      <label className="sr-only" htmlFor="image-url">
+        {strings.source.urlLabel}
+      </label>
+      <input
+        id="image-url"
+        type="url"
+        value={url}
+        onChange={(e) => setUrl(e.currentTarget.value)}
+        placeholder={strings.source.urlPlaceholder}
+        className="h-9 min-w-0 flex-1 rounded-10 border border-control bg-bg px-3 font-mono text-[13px] text-text placeholder:text-text-3 transition-[border-color] duration-120 ease-out xl:w-60 xl:flex-none hover:border-text-2"
+      />
+      <Button type="submit">{strings.source.load}</Button>
+    </form>
+  );
+}
+
+const strip =
+  "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-14 border bg-surface p-2 transition-[border-color,background-color] duration-180 ease-out group-data-dragover/drop:border-accent group-data-dragover/drop:bg-accent-soft";
+
+/** The source strip: what is loaded, how to replace it, and every way to load another image. */
 export function SourcePanel(): JSX.Element {
   const source = useAppStore((s) => s.source);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [url, setUrl] = useState("");
+  const [urlOpen, setUrlOpen] = useState(false);
   usePasteToLoad();
   const pick = (): void => inputRef.current?.click();
   const downscaled = source !== null && source.width !== source.originalWidth;
+  // Both states keep the same footprint (64px desktop row, two rows on phones) so the demo
+  // autoload does not shift the stage.
+  const urlToggle = (
+    <Button
+      variant="ghost"
+      aria-expanded={urlOpen}
+      onClick={() => setUrlOpen(!urlOpen)}
+      className="lg:hidden"
+    >
+      <Link size={16} weight="bold" aria-hidden="true" />
+      {strings.source.fromUrl}
+    </Button>
+  );
 
   return (
-    <Dropzone
-      label={strings.source.heading}
-      onFile={(f) => void loadBlob(f, f.name)}
-      inputRef={inputRef}
+    <section
+      aria-label={strings.source.heading}
+      className={`${strip} ${source === null ? "border-dashed border-line-strong" : "border-line"}`}
     >
-      <h2 className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-        {strings.source.heading}
-      </h2>
-      {/* Both states share one height (the loaded layout: h-40 thumbnail + 3 rows) so the demo
-          load does not shift the page. */}
-      {source === null ? (
-        <button
-          type="button"
-          onClick={pick}
-          aria-label={strings.source.dropzone}
-          className="flex flex-col items-center justify-center gap-2 h-62 px-3 border border-dashed border-line-strong rounded-sm text-sm text-muted hover:text-text"
-        >
-          <span>{strings.source.dropHint}</span>
-          <span className="font-mono text-[11px]">{strings.source.formats}</span>
-        </button>
-      ) : (
-        <div className="flex flex-col gap-2 h-62">
-          {source.thumbnailUrl !== null && (
-            <img
-              src={source.thumbnailUrl}
-              alt=""
-              width={source.originalWidth}
-              height={source.originalHeight}
-              className="h-40 w-full object-contain border border-line bg-bg"
-            />
-          )}
-          <p className="font-mono text-xs text-text truncate" title={source.name}>
-            {source.name}
-          </p>
-          <p className="font-mono text-xs text-muted">
-            {strings.source.size(source.width, source.height)}
-            {downscaled &&
-              ` (${strings.source.original(source.originalWidth, source.originalHeight)})`}
-          </p>
-          <div className="flex gap-2">
-            <button type="button" className={buttonClass} onClick={pick}>
-              {strings.source.replace}
-            </button>
-            <button type="button" className={buttonClass} onClick={clear}>
-              {strings.source.clear}
-            </button>
-          </div>
-        </div>
-      )}
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (url.trim() !== "") void loadUrl(url.trim());
+      <input
+        ref={inputRef}
+        id="file-input"
+        type="file"
+        accept="image/*"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          if (file !== undefined) void loadBlob(file, file.name);
+          e.currentTarget.value = "";
         }}
-      >
-        <input
-          type="url"
-          value={url}
-          onChange={(e) => setUrl(e.currentTarget.value)}
-          aria-label={strings.source.urlLabel}
-          placeholder={strings.source.urlPlaceholder}
-          className="min-w-0 flex-1 h-8 px-2 font-mono text-xs bg-bg text-text border border-line rounded-sm hover:border-line-strong"
-        />
-        <button type="submit" className={buttonClass}>
-          {strings.source.load}
-        </button>
-      </form>
-    </Dropzone>
+      />
+      {source === null ? (
+        <>
+          <span className="grid size-12 shrink-0 place-items-center rounded-10 bg-surface-2 text-text-2">
+            <ImageSquare size={24} aria-hidden="true" />
+          </span>
+          <p className="min-w-0 flex-1 basis-40 text-label text-text">{strings.output.empty}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" onClick={() => void loadDemo()}>
+              {strings.output.loadDemo}
+            </Button>
+            <Button onClick={pick}>{strings.source.choose}</Button>
+            <IconButton
+              label={strings.source.fromUrl}
+              icon={<Link size={16} weight="bold" aria-hidden="true" />}
+              size="sm"
+              aria-expanded={urlOpen}
+              onClick={() => setUrlOpen(!urlOpen)}
+              className="lg:hidden"
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <span className="checker size-12 shrink-0 overflow-hidden rounded-10 ring-1 ring-line">
+            {source.thumbnailUrl !== null && (
+              <img
+                src={source.thumbnailUrl}
+                alt=""
+                width={source.originalWidth}
+                height={source.originalHeight}
+                className="size-full object-cover"
+              />
+            )}
+          </span>
+          <div className="flex min-w-0 flex-1 basis-32 flex-col">
+            <p className="truncate text-label text-text" title={source.name}>
+              {source.name}
+            </p>
+            <p className="truncate text-readout text-text-2">
+              {strings.source.size(source.width, source.height)}
+              {downscaled &&
+                ` (${strings.source.original(source.originalWidth, source.originalHeight)})`}
+            </p>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button onClick={pick}>{strings.source.replace}</Button>
+            <Button variant="ghost" onClick={clear}>
+              {strings.source.clear}
+            </Button>
+            {urlToggle}
+          </div>
+        </>
+      )}
+      <span aria-hidden="true" className="hidden h-8 w-px bg-line xl:block" />
+      <UrlForm open={urlOpen} />
+    </section>
   );
 }

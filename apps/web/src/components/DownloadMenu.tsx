@@ -1,4 +1,5 @@
 import { toAnsi, toHtml, toSvg, toText } from "@asciilab/engine";
+import { CaretDown, Check } from "@phosphor-icons/react";
 import { type JSX, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { downloadBlob, downloadText } from "../export/download.ts";
 import { exportBaseName, exportFileName } from "../export/filename.ts";
@@ -13,14 +14,21 @@ import {
   effectiveOptions,
 } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { buttonClass } from "./OutputPane.tsx";
+import { Button, type ButtonSize } from "./ui/Button.tsx";
 
 type Format = "txt" | "ansi" | "html" | "svg" | "png";
 const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png"];
 const SCALES: readonly PngScale[] = [1, 2, 4];
 
 const itemClass =
-  "h-8 px-3 text-left font-mono text-[11px] uppercase tracking-[0.08em] text-text rounded-sm hover:bg-line focus-visible:bg-line outline-none aria-checked:text-accent";
+  "flex h-9 items-center gap-2 rounded-10 px-2.5 text-left text-label text-text outline-none transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2 aria-checked:bg-accent-soft";
+
+/** Where the menu opens: below and right-aligned in the bar, or above a bottom-docked trigger. */
+export type MenuPlacement = "below-end" | "above-start";
+const PLACEMENT: Record<MenuPlacement, string> = {
+  "below-end": "right-0 top-full mt-2 origin-top-right",
+  "above-start": "left-0 bottom-full mb-2 origin-bottom-left",
+};
 
 async function download(
   format: Format,
@@ -105,7 +113,12 @@ async function download(
 const menuItems = (menu: HTMLElement | null): HTMLElement[] =>
   Array.from(menu?.querySelectorAll<HTMLElement>("[role^='menuitem']") ?? []);
 
-export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
+export function DownloadMenu(props: {
+  disabled: boolean;
+  placement?: MenuPlacement;
+  size?: ButtonSize;
+  className?: string;
+}): JSX.Element {
   const [open, setOpen] = useState(false);
   const [scale, setScale] = useState<PngScale>(1);
   const [transparent, setTransparent] = useState(false);
@@ -147,20 +160,21 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
   }
 
   return (
-    <div ref={rootRef} className="relative">
-      <button
+    <div ref={rootRef} className={`relative ${props.className ?? ""}`}>
+      <Button
         ref={triggerRef}
         id="download-trigger"
-        type="button"
         disabled={props.disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? "download-menu" : undefined}
-        className={buttonClass}
+        size={props.size ?? "sm"}
+        className="w-full"
         onClick={() => setOpen(!open)}
       >
-        {strings.export.download} <span aria-hidden="true">▾</span>
-      </button>
+        {strings.export.download}
+        <CaretDown size={16} weight="bold" aria-hidden="true" />
+      </Button>
       {open && (
         <div
           ref={menuRef}
@@ -168,7 +182,7 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
           role="menu"
           aria-label={strings.export.downloadMenu}
           onKeyDown={onKeyDown}
-          className="absolute left-0 top-full mt-1 z-20 flex flex-col min-w-48 p-1 bg-surface border border-line rounded-sm"
+          className={`anim-pop absolute z-30 flex min-w-52 flex-col rounded-14 border border-line bg-surface p-1 shadow-popover ${PLACEMENT[props.placement ?? "below-end"]}`}
         >
           {FORMATS.map((f) => (
             <button
@@ -176,7 +190,7 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
               type="button"
               role="menuitem"
               tabIndex={-1}
-              className={itemClass}
+              className={`${itemClass} font-mono`}
               onClick={() => {
                 close();
                 download(f, { scale, transparent }).catch((err: unknown) => {
@@ -189,7 +203,7 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
           ))}
           <fieldset
             aria-label={strings.export.pngScale}
-            className="flex gap-1 mx-0 mb-0 mt-1 px-0 pb-0 pt-1 min-w-0 border-0 border-t border-line"
+            className="mx-0 mt-1 mb-0 flex min-w-0 gap-1 border-0 border-t border-line px-0 pt-1 pb-0"
           >
             {SCALES.map((n) => (
               <button
@@ -198,7 +212,7 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
                 role="menuitemradio"
                 aria-checked={scale === n}
                 tabIndex={-1}
-                className={`${itemClass} flex-1 text-center`}
+                className={`${itemClass} flex-1 justify-center text-readout`}
                 onClick={() => setScale(n)}
               >
                 {n}×
@@ -210,10 +224,15 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
             role="menuitemcheckbox"
             aria-checked={transparent}
             tabIndex={-1}
-            className={`${itemClass} normal-case tracking-normal`}
+            className={`${itemClass} aria-checked:bg-transparent`}
             onClick={() => setTransparent(!transparent)}
           >
-            <span aria-hidden="true">{transparent ? "☑" : "☐"} </span>
+            <span
+              aria-hidden="true"
+              className={`grid size-5 place-items-center rounded-6 border ${transparent ? "border-accent bg-accent text-accent-ink" : "border-control"}`}
+            >
+              {transparent && <Check size={14} weight="bold" />}
+            </span>
             {strings.export.transparent}
           </button>
         </div>

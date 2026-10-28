@@ -105,8 +105,8 @@ export const strings = {
   status: {
     line: (cols: number, rows: number, mode: string, ms: number): string =>
       `${cols} × ${rows} cells · ${mode} · ${ms} ms`,
-    rendering: "rendering…",
-    loading: "loading…",
+    rendering: "Rendering…",
+    loading: "Loading…",
   },
   source: {
     heading: "Source",
@@ -120,6 +120,8 @@ export const strings = {
     clear: "Clear",
     size: (w: number, h: number): string => `${w} × ${h}`,
     original: (w: number, h: number): string => `from ${w} × ${h}`,
+    choose: "Choose file",
+    fromUrl: "Load from URL",
   },
   controls: {
     heading: "Controls",
@@ -182,6 +184,7 @@ export const strings = {
     blockSets: { half: "Half", quadrant: "Quadrant", sextant: "Sextant" },
     sextantHint: "Sextants need a font with Legacy Computing symbols",
     workFactor: "Work factor",
+    adjust: "Adjust",
   },
   export: {
     label: "Export",

@@ -115,10 +115,10 @@ function CustomRamp(): JSX.Element {
           const { settings, setSettings } = appStore.getState();
           setSettings({ rampPreset: "custom", options: { ...settings.options, ramp: v } });
         }}
-        className="h-8 px-2 rounded-sm border border-line bg-bg font-mono text-xs text-text whitespace-pre hover:border-line-strong aria-invalid:border-accent"
+        className="h-11 rounded-10 border border-control bg-bg px-3 font-mono text-[13px] whitespace-pre text-text transition-[border-color] duration-120 ease-out hover:border-text-2 aria-invalid:border-danger"
       />
       {!valid && (
-        <p id={`${id}-err`} className="font-mono text-[11px] text-accent">
+        <p id={`${id}-err`} className="text-caption text-danger">
           {t.customRampInvalid}
         </p>
       )}
