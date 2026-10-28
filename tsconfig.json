@@ -2,6 +2,8 @@
   "files": [],
   "references": [
     { "path": "./packages/engine" },
+    { "path": "./packages/engine/tsconfig.test.json" },
+    { "path": "./packages/engine/scripts" },
     { "path": "./packages/cli" },
     { "path": "./apps/web" }
   ]
