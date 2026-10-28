@@ -27,6 +27,20 @@ describe("loadAtlas", () => {
     expect(a.size).toBe(4);
   });
 
+  test("coverage stays aligned with the surviving (lowest) code point after dedupe", () => {
+    // Given: "A" (65) and █ (9608) share a mask but carry different coverage values.
+    const cov = { font: "test", glyphs: { "32": 0, "65": 0.4, "9608": 0.99, "9612": 0.5 } };
+    // When
+    const a = loadAtlas(synthetic, " █▌▐A", cov);
+    // Then: 65 survives with ITS coverage; ▐ (absent from the json) falls back to 16/32.
+    expect(Array.from(a.coverage)).toEqual([0, 0.4000000059604645, 0.5, 0.5]);
+  });
+
+  test("without a coverage json, coverage = popcount(mask) / 32", () => {
+    const a = loadAtlas({ ...synthetic, glyphs: { "32": 0, "65": 0xf, "9608": FULL } }, " A█");
+    expect(Array.from(a.coverage)).toEqual([0, 0.125, 1]);
+  });
+
   test("code points absent from glyphSet are excluded", () => {
     const a = loadAtlas(synthetic, " ▌");
     expect(Array.from(a.codepoints)).toEqual([32, 9612]);

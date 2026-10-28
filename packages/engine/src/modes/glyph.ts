@@ -1,16 +1,10 @@
-import type { Atlas } from "../atlas.ts";
+import { type Atlas, popcount } from "../atlas.ts";
 import { setCellColor } from "../color.ts";
 import type { RenderContext } from "../render.ts";
 
 const SX = 4;
 const SY = 8;
 const N = SX * SY;
-
-function popcount(v: number): number {
-  let x = v - ((v >>> 1) & 0x55555555);
-  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
-  return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
-}
 
 /** Field index of subcell bit k (= y*4 + x) of cell (cx, cy). */
 function subcellIndex(ctx: RenderContext, cx: number, cy: number, k: number): number {
@@ -21,7 +15,7 @@ function subcellIndex(ctx: RenderContext, cx: number, cy: number, k: number): nu
  * Below this tone range a cell is flat: thresholding at its mean would only amplify noise (a
  * smooth gradient would become a half block everywhere), so the target is 0 like all-equal.
  */
-const MIN_CONTRAST = 0.1;
+export const MIN_CONTRAST = 0.1;
 
 /** 32-bit target: subcell tone above the cell mean (s → 1 - s when flipped); flat cells → 0. */
 export function cellTargetMask(ctx: RenderContext, cx: number, cy: number): number {
@@ -34,8 +28,11 @@ export function cellTargetMask(ctx: RenderContext, cx: number, cy: number): numb
     lo = Math.min(lo, s);
     hi = Math.max(hi, s);
   }
-  if (hi - lo < MIN_CONTRAST) return 0;
-  const mean = sum / N;
+  return hi - lo < MIN_CONTRAST ? 0 : maskAboveMean(ctx, cx, cy, sum / N);
+}
+
+/** Bits of subcells above `mean` (below it when flipped). */
+function maskAboveMean(ctx: RenderContext, cx: number, cy: number, mean: number): number {
   let mask = 0;
   for (let k = 0; k < N; k++) {
     const s = ctx.tone[subcellIndex(ctx, cx, cy, k)]!;
@@ -101,14 +98,30 @@ export function renderGlyph(ctx: RenderContext, atlas: Atlas): void {
   const fixedInk = opts.colorMode === "none";
   for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < cols; cx++) {
+      let sum = 0;
+      let lo = Number.POSITIVE_INFINITY;
+      let hi = Number.NEGATIVE_INFINITY;
       for (let k = 0; k < N; k++) {
         const j = subcellIndex(ctx, cx, cy, k);
         rgb[k * 3] = field.rgb[j * 3]!;
         rgb[k * 3 + 1] = field.rgb[j * 3 + 1]!;
         rgb[k * 3 + 2] = field.rgb[j * 3 + 2]!;
-        sig[k] = flip ? 1 - tone[j]! : tone[j]!;
+        const t = tone[j]!;
+        sig[k] = flip ? 1 - t : t;
+        sum += t;
+        lo = Math.min(lo, t);
+        hi = Math.max(hi, t);
       }
-      const n = hammingShortlist(cellTargetMask(ctx, cx, cy), atlas, budget, idx, invs);
+      const cell = cy * cols + cx;
+      const flat = hi - lo < MIN_CONTRAST;
+      if (flat && fixedInk) {
+        // Flat cell, full-strength ink: match the cell's (flipped) mean tone by glyph coverage.
+        cells.glyphs[cell] =
+          atlas.codepoints[nearestCoverage(atlas, flip ? 1 - sum / N : sum / N)]!;
+        continue;
+      }
+      const target = flat ? 0 : maskAboveMean(ctx, cx, cy, sum / N);
+      const n = hammingShortlist(target, atlas, budget, idx, invs);
       let bestI = -1;
       let bestInv = 0;
       let bestErr = Number.POSITIVE_INFINITY;
@@ -124,7 +137,6 @@ export function renderGlyph(ctx: RenderContext, atlas: Atlas): void {
           bestInv = inv;
         }
       }
-      const cell = cy * cols + cx;
       cells.glyphs[cell] = atlas.codepoints[bestI]!;
       if (opts.colorMode === "none") continue;
       if (freePaper) {
@@ -191,4 +203,18 @@ function toneError(sig: Float32Array, g: number, fixedInk: boolean): number {
     err += d * d;
   }
   return err;
+}
+
+/** Candidate whose ink coverage is nearest to `target`; ties → lowest index. */
+function nearestCoverage(atlas: Atlas, target: number): number {
+  let best = 0;
+  let bestD = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < atlas.size; i++) {
+    const d = Math.abs(atlas.coverage[i]! - target);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
 }

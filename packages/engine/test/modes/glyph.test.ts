@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type Atlas, type AtlasJson, loadAtlas } from "../../src/atlas.ts";
+import { type Atlas, type AtlasJson, DEFAULT_ATLAS, loadAtlas } from "../../src/atlas.ts";
 import {
   createCellBuffer,
   type Frame,
@@ -166,15 +166,15 @@ describe("renderGlyph (synthetic atlas)", () => {
 
   test("workFactor 0 keeps a budget of 1: the Hamming-nearest entry wins", () => {
     // Uniform bright: target 0 → the only shortlisted entry is space (d = 0, index 0),
-    // although █ would fit the fixed black paper better with a larger budget.
-    expect(run(bright, { colorMode: "none", workFactor: 0 }).cells.glyphs[0]).toBe(SPACE);
-    expect(run(bright, { colorMode: "none", workFactor: 1 }).cells.glyphs[0]).toBe(FULLB);
+    // although █ (free ink) would fit with zero error with a larger budget.
+    expect(run(bright, { colorMode: "fg", workFactor: 0 }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(bright, { colorMode: "fg", workFactor: 1 }).cells.glyphs[0]).toBe(FULLB);
   });
 
   test("budget = max(1, round(workFactor * size)): 0.25 * 4 = 1 entry, 0.5 * 4 = 2", () => {
     // Uniform bright target 0 shortlist: (space, 0), (█, inv), ... → 2 entries reach █.
-    expect(run(bright, { colorMode: "none", workFactor: 0.25 }).cells.glyphs[0]).toBe(SPACE);
-    expect(run(bright, { colorMode: "none", workFactor: 0.5 }).cells.glyphs[0]).toBe(FULLB);
+    expect(run(bright, { colorMode: "fg", workFactor: 0.25 }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(bright, { colorMode: "fg", workFactor: 0.5 }).cells.glyphs[0]).toBe(FULLB);
   });
 
   test("flip with a fixed paper inverts the shape: left half white + invert → ▐", () => {
@@ -203,12 +203,23 @@ describe("renderGlyph (synthetic atlas)", () => {
     expect(rgbAt(light.bg, 0)).toEqual([255, 255, 255]);
   });
 
-  test("colorMode none draws ink at full strength: flat cells threshold at tone 0.5", () => {
+  test("colorMode none: a flat cell picks the glyph whose coverage is nearest its mean tone", () => {
+    // Synthetic coverage: space 0, █ 1, ▌/▐ 0.5 (popcount). sRGB 188 → linear tone ≈ 0.5.
     const grey = (v: number): Frame => frame(8, 16, () => [v, v, v, 255]);
-    // sRGB 180 → linear ≈ 0.46, 196 → ≈ 0.55. With a free ink ('fg') both are a tinted █.
-    expect(run(grey(180), { colorMode: "none" }).cells.glyphs[0]).toBe(SPACE);
-    expect(run(grey(196), { colorMode: "none" }).cells.glyphs[0]).toBe(FULLB);
-    expect(run(grey(180), { colorMode: "fg" }).cells.glyphs[0]).toBe(FULLB);
+    expect(run(grey(188), { colorMode: "none" }).cells.glyphs[0]).toBe(LHALF);
+    expect(run(grey(60), { colorMode: "none" }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(grey(240), { colorMode: "none" }).cells.glyphs[0]).toBe(FULLB);
+    // flip targets 1 - mean: bright → space.
+    expect(run(grey(240), { colorMode: "none", invert: true }).cells.glyphs[0]).toBe(SPACE);
+  });
+
+  test("colorMode fg: a flat cell is still a tinted █ (ink colour is free)", () => {
+    const grey = frame(8, 16, () => [188, 188, 188, 255]);
+    expect(run(grey, { colorMode: "fg" }).cells.glyphs[0]).toBe(FULLB);
+  });
+
+  test("the coverage fallback leaves high-contrast cells to shape matching", () => {
+    expect(run(leftWhite, { colorMode: "none" }).cells.glyphs[0]).toBe(LHALF);
   });
 
   test("deterministic across runs", () => {
@@ -227,6 +238,23 @@ describe("render() glyph mode", () => {
     const c = render(f, { mode: "glyph", cols: 2, cellAspect: 0.5, colorMode: "none" });
     expect([c.cols, c.rows, c.glyphs.length]).toEqual([2, 2, 4]);
     expect(Array.from(c.glyphs)).toEqual([SPACE, FULLB, FULLB, SPACE]);
+  });
+
+  test("real atlas, colorMode none: gradient row is a smooth coverage ramp", () => {
+    const gradient = frame(256, 64, (x) => [x, x, x, 255]);
+    const c = render(gradient, { mode: "glyph", cols: 32, cellAspect: 0.5, colorMode: "none" });
+    const row = Array.from(c.glyphs.subarray(0, 32));
+    const cov = row.map((g) => DEFAULT_ATLAS.coverage[DEFAULT_ATLAS.codepoints.indexOf(g)]!);
+    for (let x = 1; x < 32; x++) expect(cov[x]!).toBeGreaterThanOrEqual(cov[x - 1]!);
+    expect(row[0]).toBe(SPACE);
+    expect(cov[31]!).toBeGreaterThanOrEqual(0.9);
+    expect(new Set(row).size).toBeGreaterThanOrEqual(5);
+  });
+
+  test("real atlas, colorMode fg: gradient still ends in █", () => {
+    const gradient = frame(256, 64, (x) => [x, x, x, 255]);
+    const c = render(gradient, { mode: "glyph", cols: 32, cellAspect: 0.5, colorMode: "fg" });
+    expect(c.glyphs[31]).toBe(FULLB);
   });
 
   test("real atlas: gradient runs from space to a dense glyph", () => {
