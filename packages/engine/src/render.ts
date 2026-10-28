@@ -1,6 +1,8 @@
 import { createCellBuffer } from "./cellbuffer.ts";
 import { finalizeColors } from "./color.ts";
 import { rowsFor, type SubcellGrid, subcellGrid } from "./geometry.ts";
+import { renderBlocks } from "./modes/blocks.ts";
+import { renderBraille } from "./modes/braille.ts";
 import { renderEdge } from "./modes/edge.ts";
 import { renderTone } from "./modes/tone.ts";
 import { resolveOptions } from "./options.ts";
@@ -65,7 +67,11 @@ export function render(
       renderEdge(ctx);
       break;
     case "braille":
+      renderBraille(ctx);
+      break;
     case "blocks":
+      renderBlocks(ctx);
+      break;
     case "glyph":
       throw new Error(`mode "${opts.mode}" is not implemented yet`);
     default: {

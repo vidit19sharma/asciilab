@@ -32,7 +32,7 @@ describe("render", () => {
   });
 
   test("unimplemented modes throw", () => {
-    expect(() => render(gray, { mode: "braille" })).toThrow(/not implemented/);
+    expect(() => render(gray, { mode: "glyph" })).toThrow(/not implemented/);
   });
 
   test("transparent background blanks and flags low-alpha cells", () => {
