@@ -174,4 +174,15 @@ export const strings = {
     fallbackBody: "Copying was blocked. Select the text below and press Ctrl/Cmd+C.",
     fallbackClose: "Close",
   },
+  banner: {
+    heading: "Banner",
+    text: "Text",
+    font: "Font",
+    layout: "Layout",
+    layouts: { full: "Full", fitted: "Fitted", smushed: "Smushed" },
+    width: "Width",
+    align: "Align",
+    aligns: { left: "Left", center: "Center", right: "Right" },
+    reset: "Reset",
+  },
 } as const;

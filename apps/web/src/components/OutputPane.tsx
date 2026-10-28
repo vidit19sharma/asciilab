@@ -2,7 +2,7 @@ import { type Background, toHtml, toText } from "@asciilab/engine";
 import { type CSSProperties, type JSX, useLayoutEffect, useRef } from "react";
 import { loadDemo } from "../app/controller.ts";
 import { FONT_STACKS } from "../lib/measureFont.ts";
-import { effectiveOptions, useAppStore } from "../state/store.ts";
+import { activeCells, activeColorMode, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 
 /** `<pre class="asciilab">…</pre>` → `…` (the spans only). */
@@ -27,10 +27,10 @@ const SURFACE: Record<Background, CSSProperties> = {
 const preClass = "m-0 p-6 w-max min-w-full whitespace-pre leading-[1.2] tracking-normal";
 
 export function OutputPane(): JSX.Element {
-  const cells = useAppStore((s) => s.cells);
-  const hasSource = useAppStore((s) => s.source !== null);
+  const cells = useAppStore(activeCells);
+  const offerDemo = useAppStore((s) => s.tab === "image" && s.source === null);
   const plainText = useAppStore((s) => s.plainText);
-  const colorMode = useAppStore((s) => effectiveOptions(s).colorMode);
+  const colorMode = useAppStore(activeColorMode);
   const mode = useAppStore((s) => s.settings.options.mode);
   const background = useAppStore((s) => s.settings.options.background);
   const font = useAppStore((s) => s.settings.font);
@@ -52,7 +52,7 @@ export function OutputPane(): JSX.Element {
   }, [cells, colorMode]);
 
   const fontStyle: CSSProperties = { fontFamily: FONT_STACKS[font], fontSize: `${fontSize}px` };
-  const empty = cells === null && !hasSource;
+  const empty = cells === null && offerDemo;
 
   return (
     <section aria-label="Output" className="flex flex-col min-w-0 border border-line bg-surface">

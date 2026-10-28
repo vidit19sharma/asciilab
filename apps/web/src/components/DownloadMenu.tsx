@@ -5,7 +5,13 @@ import { exportBaseName, exportFileName } from "../export/filename.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
 import { decidePngExport, type PngScale, planRaster, rasterizePng } from "../export/rasterize.ts";
 import { FONT_STACKS, getMeasureCtx, measureCell } from "../lib/measureFont.ts";
-import { appStore, effectiveOptions } from "../state/store.ts";
+import {
+  activeBaseName,
+  activeCells,
+  activeColorMode,
+  appStore,
+  effectiveOptions,
+} from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { buttonClass } from "./OutputPane.tsx";
 
@@ -21,23 +27,20 @@ async function download(
   png: { scale: PngScale; transparent: boolean },
 ): Promise<void> {
   const s = appStore.getState();
-  const cells = s.cells;
+  const cells = activeCells(s);
   if (cells === null) return;
   const eff = effectiveOptions(s);
+  const colorMode = activeColorMode(s);
   const fontFamily = FONT_STACKS[s.settings.font];
   const { fontSize } = s.settings;
-  const name = exportFileName(exportBaseName(s.source?.name ?? null), format);
+  const name = exportFileName(exportBaseName(activeBaseName(s)), format);
   switch (format) {
     case "txt":
       return downloadText(toText(cells), name, "text/plain");
     case "ansi":
-      return downloadText(
-        toAnsi(cells, { depth: eff.colorDepth, colorMode: eff.colorMode }),
-        name,
-        "text/plain",
-      );
+      return downloadText(toAnsi(cells, { depth: eff.colorDepth, colorMode }), name, "text/plain");
     case "html": {
-      const inner = toHtml(cells, { inline: true, colorMode: eff.colorMode });
+      const inner = toHtml(cells, { inline: true, colorMode });
       return downloadText(
         wrapHtmlDocument(inner, documentStyle(eff.background, fontFamily)),
         name,
@@ -54,7 +57,7 @@ async function download(
         cellW: m.w,
         cellH: m.h,
         background: eff.background,
-        colorMode: eff.colorMode,
+        colorMode,
       });
       return downloadText(svg, name, "image/svg+xml");
     }
@@ -84,7 +87,7 @@ async function download(
           scale: png.scale,
           background: eff.background,
           transparent: png.transparent,
-          colorMode: eff.colorMode,
+          colorMode,
         });
         return downloadBlob(blob, name);
       } catch (err) {

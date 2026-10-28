@@ -4,6 +4,7 @@ import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { strings } from "../strings.ts";
 import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
+import { TextWorkspace } from "../workspaces/TextWorkspace.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
@@ -34,7 +35,11 @@ function Page(props: { route: Route }): JSX.Element {
         </Workspace>
       );
     case "text":
-      return <Workspace mount="text-workspace" title={strings.text.title} h1={strings.text.h1} />;
+      return (
+        <Workspace mount="text-workspace" title={strings.text.title} h1={strings.text.h1}>
+          <TextWorkspace />
+        </Workspace>
+      );
     case "privacy":
       return <Privacy />;
     case "about":

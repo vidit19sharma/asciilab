@@ -1,6 +1,7 @@
 import {
   type CellBuffer,
   DEFAULT_OPTIONS,
+  type FontName,
   RAMPS,
   type RampPreset,
   type RenderOptions,
@@ -14,7 +15,7 @@ export type FontChoice = "jetbrains" | "system" | "courier";
 
 export interface BannerSettings {
   text: string;
-  font: string;
+  font: FontName;
   layout: "full" | "fitted" | "smushed";
   width: number;
   align: "left" | "center" | "right";
@@ -153,4 +154,25 @@ export function effectiveOptions(
   const glyphOnly = out.mode === "tone" || out.mode === "edge";
   if (glyphOnly && out.colorMode === "fg+bg") out.colorMode = "fg";
   return out;
+}
+
+/** The buffer the output pane and exports show: the banner on `/text`, the image render on `/`. */
+export function activeCells(s: Pick<AppState, "tab" | "cells" | "bannerCells">): CellBuffer | null {
+  return s.tab === "text" ? s.bannerCells : s.cells;
+}
+
+/** Banners carry no colour, so they always export as plain glyphs. */
+export function activeColorMode(
+  s: Pick<AppState, "tab" | "settings" | "measuredAspect" | "calibratedRamp">,
+): RenderOptions["colorMode"] {
+  return s.tab === "text" ? "none" : effectiveOptions(s).colorMode;
+}
+
+export function activeBaseName(s: Pick<AppState, "tab" | "source">): string | null {
+  return s.tab === "text" ? "banner" : (s.source?.name ?? null);
+}
+
+/** The middle segment of the status line: render mode on `/`, FIGlet font on `/text`. */
+export function activeStatusLabel(s: Pick<AppState, "tab" | "settings">): string {
+  return s.tab === "text" ? s.settings.banner.font : s.settings.options.mode;
 }

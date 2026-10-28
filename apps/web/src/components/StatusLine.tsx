@@ -1,16 +1,16 @@
 import type { JSX } from "react";
-import { useAppStore } from "../state/store.ts";
+import { activeCells, activeStatusLabel, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 
 export function StatusLine(): JSX.Element {
-  const cells = useAppStore((s) => s.cells);
-  const mode = useAppStore((s) => s.settings.options.mode);
+  const cells = useAppStore(activeCells);
+  const label = useAppStore(activeStatusLabel);
   const renderMs = useAppStore((s) => s.renderMs);
   const status = useAppStore((s) => s.status);
   const notice = useAppStore((s) => s.notice);
   const error = useAppStore((s) => s.error);
   const parts: string[] = [];
-  if (cells !== null) parts.push(strings.status.line(cells.cols, cells.rows, mode, renderMs ?? 0));
+  if (cells !== null) parts.push(strings.status.line(cells.cols, cells.rows, label, renderMs ?? 0));
   if (status === "loading") parts.push(strings.status.loading);
   if (status === "rendering") parts.push(strings.status.rendering);
   if (notice !== null) parts.push(notice);

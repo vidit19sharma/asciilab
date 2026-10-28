@@ -1,0 +1,99 @@
+import {
+  type FigletOptions,
+  FONTS,
+  type FontName,
+  figletToCells,
+  parseFlf,
+  renderFiglet,
+  toText,
+} from "@asciilab/engine";
+import { expect, type Page, test } from "@playwright/test";
+import { downloadBytes, downloadFormat } from "./helpers.export.ts";
+import { output, waitForRender } from "./helpers.render.ts";
+import { gotoAndSettle } from "./helpers.ts";
+
+const DEFAULTS = { layout: "smushed", width: 80, align: "left" } as const;
+
+function banner(text: string, font: FontName = "standard", opts: FigletOptions = {}): string {
+  return toText(figletToCells(renderFiglet(text, parseFlf(FONTS[font]), { ...DEFAULTS, ...opts })));
+}
+
+const outText = (page: Page): Promise<string> =>
+  output(page).evaluate((el) => el.textContent ?? "");
+
+async function typeText(page: Page, text: string): Promise<void> {
+  await page.getByRole("textbox", { name: "Text" }).fill(text);
+}
+
+test("/text renders the default FIGlet banner", async ({ page }) => {
+  await page.goto("/text");
+  const first = banner("asciilab").split("\n")[0] ?? "";
+  await expect.poll(() => outText(page), { timeout: 2000 }).toContain(first);
+  expect(await outText(page)).toBe(banner("asciilab"));
+});
+
+test("typing in the textarea changes the output", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  await typeText(page, "Hi");
+  await expect.poll(() => outText(page)).toBe(banner("Hi"));
+});
+
+test("choosing the slant font renders with slant", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  await typeText(page, "Hi");
+  await page.getByRole("combobox", { name: "Font" }).click();
+  await page.getByRole("option", { name: "slant", exact: true }).click();
+  await expect.poll(() => outText(page)).toBe(banner("Hi", "slant"));
+  expect(banner("Hi", "slant")).not.toBe(banner("Hi"));
+});
+
+test("width 20 wraps a long text onto more rows than width 400", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  await typeText(page, "asciilab wraps");
+  const thumb = page.getByRole("slider", { name: "Width" });
+  await thumb.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => outText(page)).toBe(banner("asciilab wraps", "standard", { width: 400 }));
+  const wide = (await outText(page)).split("\n").length;
+  await page.keyboard.press("Home");
+  await expect.poll(() => outText(page)).toBe(banner("asciilab wraps", "standard", { width: 20 }));
+  expect((await outText(page)).split("\n").length).toBeGreaterThan(wide);
+});
+
+test("align center shifts the art right of align left", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  await typeText(page, "Hi");
+  const indent = (s: string): number =>
+    Math.min(
+      ...s
+        .split("\n")
+        .filter((l) => l.trim() !== "")
+        .map((l) => l.search(/\S/)),
+    );
+  const left = indent(await outText(page));
+  await page.getByRole("radio", { name: "Center" }).click();
+  await expect.poll(() => outText(page)).toBe(banner("Hi", "standard", { align: "center" }));
+  expect(indent(await outText(page))).toBeGreaterThan(left);
+});
+
+test("Download .txt saves the current banner", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  await typeText(page, "Hi");
+  await expect.poll(() => outText(page)).toBe(banner("Hi"));
+  await expect(page.getByRole("button", { name: "Share link" })).toHaveCount(0);
+  const download = await downloadFormat(page, "txt");
+  expect(download.suggestedFilename()).toBe("banner-asciilab.txt");
+  expect((await downloadBytes(download)).toString("utf8")).toBe(banner("Hi"));
+});
+
+test("header tabs switch between the image render and the banner", async ({ page }) => {
+  await gotoAndSettle(page, "/");
+  await waitForRender(page);
+  const image = await outText(page);
+  await page.getByRole("tab", { name: "Text" }).click();
+  await expect(page).toHaveURL(/\/text$/);
+  await expect.poll(() => outText(page)).toBe(banner("asciilab"));
+  await page.getByRole("tab", { name: "Image" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => outText(page)).toBe(image);
+});
