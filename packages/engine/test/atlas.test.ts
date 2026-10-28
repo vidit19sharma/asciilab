@@ -98,8 +98,8 @@ describe("generated atlas data", () => {
   });
 
   test("default atlas keeps most of the default glyph set", () => {
-    expect(DEFAULT_ATLAS.size).toBe(112);
-    // 104 mask-unique + 8 same-mask glyphs with distinct coverage: ▒ ▓ | n ┴ ├ ┤ ┼.
+    expect(DEFAULT_ATLAS.size).toBe(56);
+    // The default set is mask-unique enough that nothing is deduped; ▒ ▓ stay (distinct coverage).
     expect(Array.from(DEFAULT_ATLAS.codepoints)).toEqual(expect.arrayContaining([0x2592, 0x2593]));
     const cps = Array.from(DEFAULT_ATLAS.codepoints);
     expect(cps).toEqual([...cps].sort((a, b) => a - b));

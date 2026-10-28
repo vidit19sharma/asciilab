@@ -1,4 +1,10 @@
-import { DEFAULT_ATLAS } from "./atlas.ts";
+import {
+  type Atlas,
+  DEFAULT_ATLAS,
+  DEFAULT_ATLAS_JSON,
+  DEFAULT_COVERAGE,
+  loadAtlas,
+} from "./atlas.ts";
 import { createCellBuffer } from "./cellbuffer.ts";
 import { finalizeColors } from "./color.ts";
 import { rowsFor, type SubcellGrid, subcellGrid } from "./geometry.ts";
@@ -7,7 +13,7 @@ import { renderBraille } from "./modes/braille.ts";
 import { renderEdge } from "./modes/edge.ts";
 import { renderGlyph } from "./modes/glyph.ts";
 import { renderTone } from "./modes/tone.ts";
-import { resolveOptions } from "./options.ts";
+import { DEFAULT_GLYPH_SET, resolveOptions } from "./options.ts";
 import { cellAlpha, type SubcellField, sampleFrame } from "./sample.ts";
 import { toneField } from "./tone.ts";
 import { CELL_FLAG_TRANSPARENT, type CellBuffer, type Frame, type RenderOptions } from "./types.ts";
@@ -75,7 +81,7 @@ export function render(
       renderBlocks(ctx);
       break;
     case "glyph":
-      renderGlyph(ctx, DEFAULT_ATLAS);
+      renderGlyph(ctx, atlasFor(opts.glyphSet));
       break;
     default: {
       const unreachable: never = opts.mode;
@@ -95,4 +101,19 @@ export function render(
     }
   }
   return cells;
+}
+
+// ponytail: LRU-ish map, enough for a settings UI
+const ATLAS_CACHE = new Map<string, Atlas>();
+const ATLAS_CACHE_MAX = 8;
+
+/** Atlas for a glyph set: the prebuilt default, else a small bounded cache (oldest evicted). */
+function atlasFor(glyphSet: string): Atlas {
+  if (glyphSet === DEFAULT_GLYPH_SET) return DEFAULT_ATLAS;
+  const hit = ATLAS_CACHE.get(glyphSet);
+  if (hit !== undefined) return hit;
+  const atlas = loadAtlas(DEFAULT_ATLAS_JSON, glyphSet, DEFAULT_COVERAGE);
+  if (ATLAS_CACHE.size >= ATLAS_CACHE_MAX) ATLAS_CACHE.delete(ATLAS_CACHE.keys().next().value!);
+  ATLAS_CACHE.set(glyphSet, atlas);
+  return atlas;
 }

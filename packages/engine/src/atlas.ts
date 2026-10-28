@@ -18,10 +18,10 @@ export interface CoverageJson {
 
 /** Glyph-match candidates; inverses are formed at match time (mask ^ 0xFFFFFFFF). */
 export interface Atlas {
-  readonly codepoints: Uint32Array;
-  readonly masks: Uint32Array;
+  readonly codepoints: Readonly<Uint32Array>;
+  readonly masks: Readonly<Uint32Array>;
   /** Ink fraction 0..1 per candidate (coverage json, else popcount(mask) / 32). */
-  readonly coverage: Float32Array;
+  readonly coverage: Readonly<Float32Array>;
   readonly size: number;
 }
 

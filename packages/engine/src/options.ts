@@ -11,10 +11,11 @@ import {
 
 export const RAMP_STANDARD = " .:-=+*#%@";
 
-const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) => String.fromCodePoint(32 + i)).join("");
-
-/** Printable ASCII 32..126, then block elements, then box drawing. */
-export const DEFAULT_GLYPH_SET: string = `${PRINTABLE_ASCII}▀▄█▌▐░▒▓─│┌┐└┘├┤┬┴┼╱╲╳`;
+/**
+ * Glyph-match candidates (spec §3.1): the standard ramp, all block elements U+2580–U+259F, then
+ * box drawing. No letters: a thresholded 4×8 mask of a letter does not read as that letter.
+ */
+export const DEFAULT_GLYPH_SET: string = `${RAMP_STANDARD}▀▁▂▃▄▅▆▇█▉▊▋▌▍▎▏▐░▒▓▔▕▖▗▘▙▚▛▜▝▞▟─│┌┐└┘├┤┬┴┼╱╲╳`;
 
 export const DEFAULT_OPTIONS: Readonly<RenderOptions> = Object.freeze({
   mode: "tone",

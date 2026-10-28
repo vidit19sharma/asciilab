@@ -41,71 +41,87 @@ function maskAboveMean(ctx: RenderContext, cx: number, cy: number, mean: number)
   return mask >>> 0;
 }
 
-const counts = new Int32Array(N + 2);
+const HALF = N / 2;
+const counts = new Int32Array(HALF + 2);
+
+/** Stage-1 size: max(1, round(workFactor * size)); workFactor 1 visits every glyph. */
+export function shortlistBudget(workFactor: number, size: number): number {
+  return Math.max(1, Math.round(workFactor * size));
+}
 
 /**
- * Stage 1: the `budget` atlas entries (candidate, inverted?) nearest to `target` by Hamming
- * distance, ordered by distance, then candidate index, then non-inverted first (counting sort).
+ * Stage 1: the `budget` glyphs nearest to `target` by min(d, 32 - d) Hamming distance (a glyph
+ * and its inverse are one entry: stage 2 can swap fg/bg), ties → lower index (counting sort).
  */
 export function hammingShortlist(
   target: number,
   atlas: Atlas,
   budget: number,
   outIdx: Int32Array,
-  outInv: Uint8Array,
 ): number {
-  const n = Math.min(budget, atlas.size * 2);
+  const n = Math.min(budget, atlas.size);
   counts.fill(0);
   for (let i = 0; i < atlas.size; i++) {
     const d = popcount(target ^ atlas.masks[i]!);
-    counts[d + 1]!++;
-    counts[N - d + 1]!++;
+    counts[Math.min(d, N - d) + 1]!++;
   }
-  for (let d = 1; d <= N; d++) counts[d] = counts[d]! + counts[d - 1]!;
+  for (let d = 1; d <= HALF; d++) counts[d] = counts[d]! + counts[d - 1]!;
   for (let i = 0; i < atlas.size; i++) {
     const d = popcount(target ^ atlas.masks[i]!);
-    for (let inv = 0; inv < 2; inv++) {
-      const dist = inv === 0 ? d : N - d;
-      const pos = counts[dist]!;
-      counts[dist] = pos + 1;
-      if (pos < n) {
-        outIdx[pos] = i;
-        outInv[pos] = inv;
-      }
-    }
+    const dist = Math.min(d, N - d);
+    const pos = counts[dist]!;
+    counts[dist] = pos + 1;
+    if (pos < n) outIdx[pos] = i;
   }
   return n;
 }
 
+const UNSTRUCTURED = " ░▒▓█";
+
+/** Flat-cell fallback candidates: ramp ∪ " ░▒▓█" present in the atlas; all glyphs if none are. */
+function flatCandidates(atlas: Atlas, ramp: readonly number[]): Int32Array {
+  const wanted = new Set([...ramp, ...Array.from(UNSTRUCTURED, (c) => c.codePointAt(0)!)]);
+  const out: number[] = [];
+  for (let i = 0; i < atlas.size; i++) if (wanted.has(atlas.codepoints[i]!)) out.push(i);
+  return out.length > 0 ? Int32Array.from(out) : Int32Array.from(atlas.codepoints.keys());
+}
+
 /**
- * Glyph-match mode. Stage 2 with a free paper (colorMode 'fg+bg'): colour-exact search over the
- * shortlist incl. inverses; an inverted winner keeps its glyph with fg/bg swapped. With a fixed
- * paper ('none'/'fg') the paper cannot take the ink colour, so each entry is scored as the glyph
- * actually displayed (its real mask) in tone space: flipped tone vs paper = 0 and ink = 1 ('none')
- * or the free ink mean ('fg').
+ * Glyph-match mode. Each shortlisted glyph is scored once, as drawn. Free paper ('fg+bg'): fg/bg
+ * are the means under ink/paper, so an inverse is the same glyph with colours swapped. Fixed
+ * paper ('none'/'fg'): tone space, paper = 0, ink = 1 ('none') or its free mean ('fg').
  */
 export function renderGlyph(ctx: RenderContext, atlas: Atlas): void {
   const { opts, cols, rows, cells, field, tone, flip } = ctx;
-  const budget = Math.max(1, Math.round(opts.workFactor * atlas.size));
+  const budget = shortlistBudget(opts.workFactor, atlas.size);
   const idx = new Int32Array(budget);
-  const invs = new Uint8Array(budget);
   const rgb = new Float32Array(N * 3);
   const sig = new Float32Array(N);
   const fg = new Float32Array(3);
   const bg = new Float32Array(3);
+  const sums = new Float64Array(4);
   const freePaper = opts.colorMode === "fg+bg";
   // 'none': the terminal draws ink at full strength, so ink is fixed too; 'fg': ink is the fg.
   const fixedInk = opts.colorMode === "none";
+  const flatSet = fixedInk ? flatCandidates(atlas, ctx.ramp) : idx;
   for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < cols; cx++) {
       let sum = 0;
       let lo = Number.POSITIVE_INFINITY;
       let hi = Number.NEGATIVE_INFINITY;
+      sums.fill(0);
       for (let k = 0; k < N; k++) {
         const j = subcellIndex(ctx, cx, cy, k);
-        rgb[k * 3] = field.rgb[j * 3]!;
-        rgb[k * 3 + 1] = field.rgb[j * 3 + 1]!;
-        rgb[k * 3 + 2] = field.rgb[j * 3 + 2]!;
+        const r = field.rgb[j * 3]!;
+        const g = field.rgb[j * 3 + 1]!;
+        const b = field.rgb[j * 3 + 2]!;
+        rgb[k * 3] = r;
+        rgb[k * 3 + 1] = g;
+        rgb[k * 3 + 2] = b;
+        sums[0] = sums[0]! + r;
+        sums[1] = sums[1]! + g;
+        sums[2] = sums[2]! + b;
+        sums[3] = sums[3]! + r * r + g * g + b * b;
         const t = tone[j]!;
         sig[k] = flip ? 1 - t : t;
         sum += t;
@@ -116,49 +132,60 @@ export function renderGlyph(ctx: RenderContext, atlas: Atlas): void {
       const flat = hi - lo < MIN_CONTRAST;
       if (flat && fixedInk) {
         // Flat cell, full-strength ink: match the cell's (flipped) mean tone by glyph coverage.
-        cells.glyphs[cell] =
-          atlas.codepoints[nearestCoverage(atlas, flip ? 1 - sum / N : sum / N)]!;
+        const i = nearestCoverage(atlas, flatSet, flip ? 1 - sum / N : sum / N);
+        cells.glyphs[cell] = atlas.codepoints[i]!;
         continue;
       }
       const target = flat ? 0 : maskAboveMean(ctx, cx, cy, sum / N);
-      const n = hammingShortlist(target, atlas, budget, idx, invs);
+      const n = hammingShortlist(target, atlas, budget, idx);
       let bestI = -1;
-      let bestInv = 0;
       let bestErr = Number.POSITIVE_INFINITY;
       for (let s = 0; s < n; s++) {
         const i = idx[s]!;
-        const inv = freePaper ? invs[s]! : 0;
         const err = freePaper
-          ? rgbError(rgb, inv === 1 ? ~atlas.masks[i]! : atlas.masks[i]!, fg, bg)
+          ? rgbError(rgb, sums, atlas.masks[i]!)
           : toneError(sig, atlas.masks[i]!, fixedInk);
-        if (err < bestErr || (err === bestErr && (i < bestI || (i === bestI && inv < bestInv)))) {
+        if (err < bestErr || (err === bestErr && i < bestI)) {
           bestErr = err;
           bestI = i;
-          bestInv = inv;
         }
       }
       cells.glyphs[cell] = atlas.codepoints[bestI]!;
       if (opts.colorMode === "none") continue;
-      if (freePaper) {
-        // Inverted winner: g's ink is the glyph's paper, so the colours swap.
-        rgbError(rgb, bestInv === 1 ? ~atlas.masks[bestI]! : atlas.masks[bestI]!, fg, bg);
-        setCellColor(
-          cells,
-          cell,
-          bestInv === 1 ? bg : fg,
-          bestInv === 1 ? fg : bg,
-          opts.background,
-        );
-      } else {
-        rgbError(rgb, atlas.masks[bestI]!, fg, bg);
-        setCellColor(cells, cell, fg, null, opts.background);
-      }
+      sideMeans(rgb, atlas.masks[bestI]!, fg, bg);
+      setCellColor(cells, cell, fg, freePaper ? bg : null, opts.background);
     }
   }
 }
 
-/** Means under set (fg) / unset (bg) bits of g — cell mean for an empty side — and Σ squared error. */
-function rgbError(rgb: Float32Array, g: number, fg: Float32Array, bg: Float32Array): number {
+/**
+ * Σ squared error with free side means, closed form: Σ|x|² − (|S_on|²/n_on + |S_off|²/n_off).
+ * One pass over set bits; an empty side contributes nothing (its mean is undefined, error unchanged).
+ */
+function rgbError(rgb: Float32Array, sums: Float64Array, g: number): number {
+  let r = 0;
+  let gr = 0;
+  let b = 0;
+  let nOn = 0;
+  for (let m = g >>> 0; m !== 0; m &= m - 1) {
+    const k = 31 - Math.clz32(m & -m);
+    r += rgb[k * 3]!;
+    gr += rgb[k * 3 + 1]!;
+    b += rgb[k * 3 + 2]!;
+    nOn++;
+  }
+  const nOff = N - nOn;
+  const offR = sums[0]! - r;
+  const offG = sums[1]! - gr;
+  const offB = sums[2]! - b;
+  const on = nOn > 0 ? (r * r + gr * gr + b * b) / nOn : 0;
+  const off = nOff > 0 ? (offR * offR + offG * offG + offB * offB) / nOff : 0;
+  // on + off is commutative, so a glyph and its inverse score bit-identically.
+  return sums[3]! - (on + off);
+}
+
+/** fg/bg = mean linear RGB under set/unset bits of g; an empty side takes the cell mean. */
+function sideMeans(rgb: Float32Array, g: number, fg: Float32Array, bg: Float32Array): void {
   let nOn = 0;
   fg.fill(0);
   bg.fill(0);
@@ -175,15 +202,6 @@ function rgbError(rgb: Float32Array, g: number, fg: Float32Array, bg: Float32Arr
     fg[c] = nOn > 0 ? fg[c]! / nOn : total / N;
     bg[c] = nOff > 0 ? bg[c]! / nOff : total / N;
   }
-  let err = 0;
-  for (let k = 0; k < N; k++) {
-    const m = (g >>> k) & 1 ? fg : bg;
-    for (let c = 0; c < 3; c++) {
-      const d = rgb[k * 3 + c]! - m[c]!;
-      err += d * d;
-    }
-  }
-  return err;
 }
 
 /** Tone-space error of glyph mask g on paper 0; ink = 1 when fixed, else its free mean. */
@@ -205,11 +223,11 @@ function toneError(sig: Float32Array, g: number, fixedInk: boolean): number {
   return err;
 }
 
-/** Candidate whose ink coverage is nearest to `target`; ties → lowest index. */
-function nearestCoverage(atlas: Atlas, target: number): number {
-  let best = 0;
+/** Candidate in `set` whose coverage is nearest `target`; ties → lowest index (set is ascending). */
+function nearestCoverage(atlas: Atlas, set: Int32Array, target: number): number {
+  let best = set[0]!;
   let bestD = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < atlas.size; i++) {
+  for (const i of set) {
     const d = Math.abs(atlas.coverage[i]! - target);
     if (d < bestD) {
       bestD = d;

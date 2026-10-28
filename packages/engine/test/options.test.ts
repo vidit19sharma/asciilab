@@ -7,8 +7,7 @@ import {
   resolveOptions,
 } from "./internal.ts";
 
-const ASCII_PRINTABLE = Array.from({ length: 95 }, (_, i) => String.fromCodePoint(32 + i)).join("");
-const BLOCKS = "▀▄█▌▐░▒▓";
+const BLOCKS = Array.from({ length: 32 }, (_, i) => String.fromCodePoint(0x2580 + i)).join("");
 const BOX = "─│┌┐└┘├┤┬┴┼╱╲╳";
 
 /** Simulates a plain-JS caller: sets a key the type system would reject. */
@@ -39,7 +38,7 @@ describe("DEFAULT_OPTIONS", () => {
       blockSet: "quadrant",
       edgeThreshold: 0.25,
       edgeBlend: 0.6,
-      glyphSet: ASCII_PRINTABLE + BLOCKS + BOX,
+      glyphSet: RAMP_STANDARD + BLOCKS + BOX,
       workFactor: 0.5,
       seed: 0,
     });
@@ -50,10 +49,12 @@ describe("DEFAULT_OPTIONS", () => {
 
 describe("DEFAULT_GLYPH_SET", () => {
   const cps = Array.from(DEFAULT_GLYPH_SET);
-  test("is ASCII printable, then blocks, then box drawing", () => {
-    expect(DEFAULT_GLYPH_SET.startsWith(" !")).toBe(true);
-    expect(DEFAULT_GLYPH_SET.endsWith("╳")).toBe(true);
-    expect(cps).toHaveLength(95 + Array.from(BLOCKS).length + Array.from(BOX).length);
+  test("is the standard ramp, then U+2580–U+259F blocks, then box drawing (spec §3.1)", () => {
+    expect(DEFAULT_GLYPH_SET).toBe(`${RAMP_STANDARD}${BLOCKS}${BOX}`);
+    expect(cps).toHaveLength(10 + 32 + 14);
+  });
+  test("contains no letters or digits", () => {
+    expect(DEFAULT_GLYPH_SET).not.toMatch(/[A-Za-z0-9]/);
   });
   test("has no duplicate code points", () => {
     expect(new Set(cps).size).toBe(cps.length);

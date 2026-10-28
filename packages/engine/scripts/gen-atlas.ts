@@ -10,7 +10,6 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
-import { DEFAULT_OPTIONS } from "../src/options.ts";
 
 const ZIP_URL =
   "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip";
@@ -39,14 +38,14 @@ if (GlobalFonts.registerFromPath(ttf, FONT) === null) throw new Error(`cannot re
 
 const range = (a: number, b: number): number[] =>
   Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const codepoints = [
-  ...new Set([
-    ...Array.from(DEFAULT_OPTIONS.glyphSet, (c) => c.codePointAt(0)!),
-    ...range(0x2500, 0x257f),
-    ...range(0x2580, 0x259f),
-    ...range(0x2800, 0x28ff),
-  ]),
-].sort((a, b) => a - b);
+/** Rasterised set (fixed, independent of DEFAULT_GLYPH_SET): printable ASCII, box drawing, blocks, braille. */
+const ATLAS_GLYPHS: readonly number[] = [
+  ...range(0x20, 0x7e),
+  ...range(0x2500, 0x257f),
+  ...range(0x2580, 0x259f),
+  ...range(0x2800, 0x28ff),
+];
+const codepoints = [...ATLAS_GLYPHS];
 
 const canvas = createCanvas(W, H);
 const ctx = canvas.getContext("2d");
