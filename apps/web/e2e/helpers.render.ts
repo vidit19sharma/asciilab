@@ -11,8 +11,8 @@ export async function renderSeq(page: Page): Promise<number> {
 }
 
 /** Wait until #output has rendered more times than `after`. */
-export async function waitForRender(page: Page, after = 0): Promise<number> {
-  await expect.poll(() => renderSeq(page), { timeout: 5000 }).toBeGreaterThan(after);
+export async function waitForRender(page: Page, after = 0, timeout = 5000): Promise<number> {
+  await expect.poll(() => renderSeq(page), { timeout }).toBeGreaterThan(after);
   return renderSeq(page);
 }
 

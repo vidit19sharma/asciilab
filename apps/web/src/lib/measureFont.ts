@@ -12,7 +12,7 @@ export const FONT_STACKS: Readonly<Record<FontChoice, string>> = {
   courier: '"Courier New", Courier, monospace',
 };
 
-const LINE_HEIGHT = 1.2;
+export const LINE_HEIGHT = 1.2;
 
 export interface MeasureCtx {
   font: string;

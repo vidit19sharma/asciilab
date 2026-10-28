@@ -143,7 +143,9 @@ test("a PNG too tall for the canvas shows a notice instead of failing silently",
   await gotoAndSettle(page, "/?c=400");
   const seq = await waitForRender(page);
   await page.locator('input[type="file"]').setInputFiles(path);
-  await waitForRender(page, seq);
+  // The app paints this 400×9990 output in ~60 ms, but with tracing on, WebKit's first DOM
+  // snapshot of its 4M characters takes ~2.5 s alone and well past 5 s under parallel load.
+  await waitForRender(page, seq, 15_000);
 
   await page.getByRole("button", { name: "Download" }).click();
   const menu = page.getByRole("menu");

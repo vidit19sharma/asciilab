@@ -1,7 +1,7 @@
 import { type Background, toHtml, toText } from "@asciilab/engine";
 import { type CSSProperties, type JSX, useLayoutEffect, useRef } from "react";
 import { loadDemo } from "../app/controller.ts";
-import { FONT_STACKS } from "../lib/measureFont.ts";
+import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
 import { activeCells, activeColorMode, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 
@@ -24,6 +24,32 @@ const SURFACE: Record<Background, CSSProperties> = {
   },
 };
 
+const CHUNK_ROWS = 100;
+
+/**
+ * Fill `pre` with `body` (rows joined by "\n") in blocks of CHUNK_ROWS rows that the browser
+ * lays out only when scrolled into view: one 400×10 000 text node costs ~2 s of layout in
+ * Chromium and ~4 s in WebKit, a few visible blocks cost milliseconds. textContent is unchanged.
+ */
+function fillRows(pre: HTMLElement, body: string, cols: number, kind: "text" | "html"): void {
+  const rows = body === "" ? [] : body.split("\n");
+  const blocks: HTMLDivElement[] = [];
+  for (let i = 0; i < rows.length; i += CHUNK_ROWS) {
+    const part = rows.slice(i, i + CHUNK_ROWS);
+    const block = document.createElement("div");
+    block.style.setProperty("content-visibility", "auto");
+    block.style.setProperty(
+      "contain-intrinsic-size",
+      `auto ${cols}ch auto ${part.length * LINE_HEIGHT}em`,
+    );
+    const chunk = part.join("\n") + (i + CHUNK_ROWS < rows.length ? "\n" : "");
+    if (kind === "html") block.innerHTML = chunk;
+    else block.textContent = chunk;
+    blocks.push(block);
+  }
+  pre.replaceChildren(...blocks);
+}
+
 const preClass = "m-0 p-6 w-max min-w-full whitespace-pre leading-[1.2] tracking-normal";
 
 export function OutputPane(): JSX.Element {
@@ -44,10 +70,11 @@ export function OutputPane(): JSX.Element {
   useLayoutEffect(() => {
     const out = outRef.current;
     if (out === null) return;
-    if (cells === null) out.textContent = "";
-    else if (colorMode === "none") out.textContent = toText(cells);
-    else out.innerHTML = stripPreWrapper(toHtml(cells, { inline: true, colorMode }));
-    if (plainRef.current !== null) plainRef.current.textContent = cells ? toText(cells) : "";
+    const text = cells === null ? "" : toText(cells);
+    const cols = cells?.cols ?? 0;
+    if (cells === null || colorMode === "none") fillRows(out, text, cols, "text");
+    else fillRows(out, stripPreWrapper(toHtml(cells, { inline: true, colorMode })), cols, "html");
+    if (plainRef.current !== null) fillRows(plainRef.current, text, cols, "text");
     if (cells !== null) out.dataset.renderSeq = String(++seq.current);
   }, [cells, colorMode]);
 

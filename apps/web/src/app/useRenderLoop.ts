@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { FONT_STACKS, getMeasureCtx, measureCell } from "../lib/measureFont.ts";
-import { type AppState, appStore, effectiveOptions } from "../state/store.ts";
+import { appStore, effectiveOptions, type FontChoice } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { RenderError, WorkerCrashError } from "../worker/client.ts";
 import {
@@ -17,8 +17,17 @@ const GLYPH_BUDGET_MS = 500;
 const MIN_WORK_FACTOR = 0.05;
 const MEASURE_PX = 100;
 
-/** Seam replaced in tests: cell aspect (w/h) of `family` at `px`, or null without a canvas. */
-export const measureDeps: { measure: (family: string, px: number) => number | null } = {
+/** Seams replaced in tests. */
+export const measureDeps: {
+  /** Resolves once `family` can be drawn. WebKit loads @font-face lazily and resolves
+   * `document.fonts.ready` before that load even starts, so ask for the face explicitly. */
+  ready: (family: string, px: number) => Promise<unknown>;
+  /** Cell aspect (w/h) of `family` at `px`, or null without a canvas. */
+  measure: (family: string, px: number) => number | null;
+} = {
+  ready: async (family, px) => {
+    if (typeof document !== "undefined") await document.fonts?.load(`${px}px ${family}`, "M");
+  },
   measure: (family, px) => {
     const ctx = getMeasureCtx();
     return ctx === null ? null : measureCell(ctx, family, px).aspect;
@@ -36,20 +45,28 @@ export function startRenderLoop(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sentKey = "";
   let sentVersion = -1;
+  // Font whose aspect is in the store; renders wait for it so the first one is final.
   let measuredFor = "";
+  let pendingFor = "";
+  let live = true;
 
   /** Aspect is size-invariant for a monospace font, so measure at a fixed reference size. */
-  const measure = (s: AppState, force = false): void => {
-    if (!force && s.settings.font === measuredFor) return;
-    measuredFor = s.settings.font;
-    const aspect = measureDeps.measure(FONT_STACKS[s.settings.font], MEASURE_PX);
-    if (aspect !== null) s.setRuntime({ measuredAspect: aspect });
+  const measure = (font: FontChoice): void => {
+    if (font === measuredFor || font === pendingFor) return;
+    pendingFor = font;
+    const family = FONT_STACKS[font];
+    void measureDeps
+      .ready(family, MEASURE_PX)
+      .catch(() => undefined) // unavailable face: measure whatever the browser falls back to
+      .then(() => {
+        if (!live || appStore.getState().settings.font !== font) return;
+        pendingFor = "";
+        measuredFor = font;
+        const aspect = measureDeps.measure(family, MEASURE_PX);
+        if (aspect !== null) appStore.getState().setRuntime({ measuredAspect: aspect });
+        onChange();
+      });
   };
-  let live = true;
-  // The webfont may finish loading after the first measure.
-  void (typeof document === "undefined" ? undefined : document.fonts?.ready)?.then(() => {
-    if (live) measure(appStore.getState(), true);
-  });
 
   const run = async (): Promise<void> => {
     const state = appStore.getState();
@@ -63,7 +80,7 @@ export function startRenderLoop(): () => void {
     const t0 = deps.now();
     // Cleared or replaced while in flight: the result belongs to a frame that is gone.
     const stale = (): boolean =>
-      getFrameVersion() !== version || appStore.getState().source === null;
+      !live || getFrameVersion() !== version || appStore.getState().source === null;
     try {
       const cells = await getClient().render(frameChanged ? getFrame() : null, options);
       if (cells === null || stale()) return; // superseded by a newer request
@@ -84,8 +101,8 @@ export function startRenderLoop(): () => void {
 
   const onChange = (): void => {
     const s = appStore.getState();
-    measure(s);
-    if (!hasFrame()) return;
+    measure(s.settings.font);
+    if (!hasFrame() || measuredFor !== s.settings.font) return;
     const key = JSON.stringify(effectiveOptions(s));
     if (key === sentKey && getFrameVersion() === sentVersion) return;
     clearTimeout(timer);

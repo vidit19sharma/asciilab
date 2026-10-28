@@ -55,6 +55,7 @@ beforeEach(async () => {
   });
   deps.now = () => clock;
   measured = [];
+  measureDeps.ready = () => Promise.resolve();
   measureDeps.measure = (family, px) => {
     measured.push(`${family}@${px}`);
     return 0.6;
@@ -155,4 +156,27 @@ test("font size changes do not re-measure; font changes do", async () => {
   await settle();
   expect(measured).toHaveLength(n + 1);
   expect(measured.at(-1)).toMatch(/@100$/);
+});
+
+test("the first render waits for the font and uses the aspect measured after it loads", async () => {
+  stop();
+  clear();
+  calls = [];
+  let loaded = (): void => undefined;
+  measureDeps.ready = () =>
+    new Promise<void>((resolve) => {
+      loaded = resolve;
+    });
+  let aspect = 0.515; // fallback face metrics before the webfont arrives
+  measureDeps.measure = () => aspect;
+  appStore.getState().setSettings({ aspectAuto: true });
+  stop = startRenderLoop();
+  await loadBlob(new Blob(), "a.png");
+  await settle();
+  expect(calls).toHaveLength(0);
+  aspect = 0.5;
+  loaded();
+  await settle();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.options.cellAspect).toBe(0.5);
 });
