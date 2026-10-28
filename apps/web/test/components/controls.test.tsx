@@ -6,6 +6,7 @@ import { ColorSection } from "../../src/components/Controls/RenderSections.tsx";
 import { Segmented } from "../../src/components/ui/Segmented.tsx";
 import type { DrawCtx } from "../../src/lib/measureFont.ts";
 import { appStore } from "../../src/state/store.ts";
+import { strings } from "../../src/strings.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -110,6 +111,20 @@ test("dither strength is hidden for none and shown for floyd-steinberg", () => {
   expect(strength()).toBeNull();
   act(() => appStore.getState().setOptions({ dither: "floyd-steinberg" }));
   expect(strength()).not.toBeNull();
+});
+
+test("dither hint shows only for braille/blocks with dither none, wired via aria-describedby", () => {
+  mount();
+  const trigger = (): Element => q('[data-section="dither"] [role="combobox"]');
+  const hint = (): Element | null =>
+    document.getElementById(trigger().getAttribute("aria-describedby") ?? "");
+  act(() => appStore.getState().setOptions({ mode: "tone", dither: "none" }));
+  expect(trigger().hasAttribute("aria-describedby")).toBe(false);
+  act(() => appStore.getState().setOptions({ mode: "braille", dither: "none" }));
+  expect(hint()?.textContent).toBe(strings.controls.ditherHint);
+  act(() => appStore.getState().setOptions({ mode: "braille", dither: "bayer4" }));
+  expect(trigger().hasAttribute("aria-describedby")).toBe(false);
+  expect(container.textContent).not.toContain(strings.controls.ditherHint);
 });
 
 test("Segmented: a disabled checked value leaves the first enabled option tabbable", () => {

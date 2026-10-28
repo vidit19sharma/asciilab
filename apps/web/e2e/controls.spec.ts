@@ -100,6 +100,20 @@ test("Tone reset keeps columns; Reset all reverts both", async ({ page }) => {
   await expect(statusLine(page)).not.toContainText("400 ×");
 });
 
+test("braille with dither None shows the 1-bit hint; choosing a dither hides it", async ({
+  page,
+}) => {
+  const hint = page.getByText("Braille and blocks are 1-bit: pick a dither for shading.");
+  await expect(hint).toHaveCount(0);
+  await modeRadio(page, "Braille").click();
+  await expect(hint).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Dither" })).toHaveAccessibleDescription(
+    "Braille and blocks are 1-bit: pick a dither for shading.",
+  );
+  await choose(page, "Dither", "Floyd–Steinberg");
+  await expect(hint).toHaveCount(0);
+});
+
 test("dither strength shows for Floyd–Steinberg and hides for None", async ({ page }) => {
   const strength = page.getByRole("slider", { name: "Strength" });
   await expect(strength).toHaveCount(0);

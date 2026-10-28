@@ -49,7 +49,7 @@ allocate once. Invalid options throw `RangeError`.
 | `CELL_FLAG_TRANSPARENT` | `flags` bit set for transparent cells |
 | `VERSION` | Engine version string |
 | `MODES` | `tone`, `edge`, `braille`, `blocks`, `glyph` |
-| `DITHERS` | Dither algorithm names |
+| `DITHERS` | Dither algorithm names (default `none`; braille and blocks are 1-bit, so pick a dither such as `floyd-steinberg` for shading) |
 | `COLOR_MODES` | `none`, `fg`, `fg+bg` |
 | `COLOR_DEPTHS` | `16`, `256`, `truecolor` |
 | `BACKGROUNDS` | `dark`, `light`, `transparent` |

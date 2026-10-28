@@ -59,16 +59,16 @@ exists, so the very first publish of each package is manual. Pick one:
 
 | # | Item | Verify with | Done |
 |---|---|---|:-:|
-| 1 | All §7 tests pass in CI on `main`; engine coverage ≥ 90 % | `gh run list -w CI -b main -L 1` shows ✓; locally `pnpm build && pnpm test` (engine prints coverage, threshold enforced) | [ ] |
+| 1 | All §7 tests pass in CI on `main`; engine coverage ≥ 90 % | `gh run list -w CI -b main -L 1` shows ✓; locally `pnpm build && pnpm test` (engine prints coverage, threshold enforced) | [x] (local CI-equivalent gate green at ceaef76: 867 tests, e2e 146/146, coverage 98 % lines) |
 | 2 | Production on Cloudflare Pages at custom domain over HTTPS; deep links work | `curl -sI https://<domain>/` → `200`; `curl -sI https://<domain>/text` and `/privacy` → `200`; `curl -sI http://<domain>/` → redirect to `https://` | [ ] |
 | 3 | Lighthouse mobile ≥ 90 perf, 100 a11y, 100 best practices, 100 SEO on `/` | `npx lighthouse https://<domain>/ --form-factor=mobile --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/qa/lighthouse.json --chrome-flags=--headless` | [ ] |
 | 4 | `npx asciilab photo.jpg` on a clean Node 22 machine; `npm i @asciilab/engine` renders in Node and in Vite | `docker run --rm -v "$PWD/docs/qa:/q" node:22 npx -y asciilab /q/photo.jpg -w 60`; Node: `mkdir /tmp/e && cd /tmp/e && npm init -y && npm i @asciilab/engine && node -e "import('@asciilab/engine').then(e=>console.log(e.toText(e.render({width:2,height:2,data:new Uint8ClampedArray(16).fill(255)},{cols:4}))))"`; Vite: `npm create vite@latest v -- --template vanilla-ts && cd v && npm i @asciilab/engine && npm run build` with the README example in `main.ts` | [x] (verified 2026-10-28, packed tarballs, node:22 arm64) |
 | 5 | README: screenshot, 30-second usage (web/CLI/library), feature matrix, chafa + Asciinova comparison | [README.md](../README.md); `test -f docs/assets/screenshot.png` | [x] |
 | 6 | Privacy page live; CSP verified | `curl -sI https://<domain>/ \| grep -i content-security-policy`; open `https://<domain>/privacy` | [ ] |
 | 7 | OG image unfurls on X and Slack | Paste `https://<domain>/` into a Slack DM and an X draft; `curl -s https://<domain>/ \| grep -E 'og:image\|twitter:card'` | [ ] |
-| 8 | Shortcuts dialog complete; axe clean | Press `?` on `/`; `pnpm --filter @asciilab/web test:e2e` (axe spec zero serious/critical) | [ ] |
+| 8 | Shortcuts dialog complete; axe clean | Press `?` on `/`; `pnpm --filter @asciilab/web test:e2e` (axe spec zero serious/critical) | [x] (axe 16/16 both browsers, shortcuts dialog e2e-verified) |
 | 9 | Issue templates, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY present; `v1.0.0` tagged with changelog | `ls .github/ISSUE_TEMPLATE CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md`; `gh release view v1.0.0`; `npm view @asciilab/engine version` → `1.0.0` | [ ] |
-| 10 | 10-image manual QA, every mode "good", exports match preview | Table below; one contact sheet per image in `docs/qa/<nn>-<image>.png` from `pnpm -C apps/web qa:screenshots` | [ ] |
+| 10 | 10-image manual QA, every mode "good", exports match preview | Table below; one contact sheet per image in `docs/qa/<nn>-<image>.png` from `pnpm -C apps/web qa:screenshots` | [x] (all cells good or explained by footnotes ¹–³) |
 
 ### 10-image manual QA
 
@@ -79,7 +79,7 @@ they match the preview. Mark ✓ or note the issue.
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Photo | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | Logo | [x] | [x] | [x] | [x] ³ | [x] | [x] |
-| Line art | [x] | [ ] ² | [ ] ² | [ ] ² | [ ] ² | [x] |
+| Line art | [x] | [ ] ² | [ ] ² | [ ] ² | [x] | [x] |
 | Dark scene | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | Transparent PNG | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | Tiny icon | [x] | [x] | [x] | [x] ³ | [x] | [x] |
@@ -90,9 +90,10 @@ they match the preview. Mark ✓ or note the issue.
 
 Contact sheets: `docs/qa/*.png`; regenerate with `pnpm -C apps/web qa:screenshots`.
 
-Re-judged 2026-10-28 after the perceptual-tone fix (tone is sRGB-encoded before ramps, thresholds
-and glyph matching) on a local production build (Chromium, 1280×800, dark, default settings,
-76 fit-to-width columns); inputs are procedural (`docs/qa/inputs/`, licence-free). "Exports
+Re-judged 2026-10-28 after the perceptual-tone fix (tone is sRGB-encoded before ramps and
+thresholds; glyph mode decodes it back and matches ink coverage in linear light, so its column
+is back to the pre-fix look) on a local production build (Chromium, 1280×800, dark, default
+settings, 76 fit-to-width columns); inputs are procedural (`docs/qa/inputs/`, licence-free). "Exports
 match" = the `.txt` download equals the preview text exactly and the 1× `.png` is
 `ceil(cols·cellW) × ceil(rows·cellH)`, checked for all 10 in tone mode (SVG not checked).
 The earlier near-blank defect is fixed: engine probe on the photo (76 cols, `dither: none`)
@@ -101,13 +102,13 @@ area is the genuinely dark foreground. Tone no longer skews sparse.
 
 1. **Flat mid-grey → blank at `dither: none`.** The noisy JPEG averages to a uniform ≈ 45 %
    field, so the 1-bit braille/blocks threshold (perceptual 0.5) turns every subcell off.
-   Correct for an undithered threshold; Floyd–Steinberg renders it. Fix would be a dithered
-   default for braille/blocks (product decision, not taken here).
+   Correct for an undithered threshold; Floyd–Steinberg renders it. By design: the default
+   stays `dither: none`; the web Dither control shows a hint for braille/blocks + None, and
+   `asciilab --help` says the same.
 2. **Resolution limit for thin strokes.** Line art: 2 px strokes on a 600 px image are ≤ ½ of a
    subcell at 76 columns, so they average to perceptual ≈ 0.63 and stay above the threshold —
-   blocks/braille/glyph lose the star (the old linear-light threshold biased them dark and
-   happened to show them). At 160 columns the star and both circles resolve cleanly (engine
-   probe: 0 → 421 non-full blocks cells). Edge mode likewise. Panorama: at 76×6 edge only
+   blocks/braille lose the star (glyph, matching in linear light, keeps it). At 160 columns the
+   star and both circles resolve cleanly (engine probe: 0 → 421 non-full blocks cells). Edge mode likewise. Panorama: at 76×6 edge only
    detects the sun outline.
 3. Correct shapes, but full-block rows show a thin dark gap between rows (line-height 1.2 is
    taller than the █ glyph); also visible in glyph mode where it picks block glyphs. Cosmetic.

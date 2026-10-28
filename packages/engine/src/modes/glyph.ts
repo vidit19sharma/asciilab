@@ -1,6 +1,7 @@
 import { type Atlas, popcount } from "../atlas.ts";
 import { setCellColor } from "../color.ts";
 import type { RenderContext } from "../render.ts";
+import { decodeSrgb } from "../srgb.ts";
 
 const SX = 4;
 const SY = 8;
@@ -17,8 +18,17 @@ function subcellIndex(ctx: RenderContext, cx: number, cy: number, k: number): nu
  */
 export const MIN_CONTRAST = 0.1;
 
-/** 32-bit target: subcell tone above the cell mean (s → 1 - s when flipped); flat cells → 0. */
-export function cellTargetMask(ctx: RenderContext, cx: number, cy: number): number {
+/**
+ * Glyph matching works in linear light: measured ink coverage is a linear quantity, so the
+ * perceptual tone is decoded back before comparison.
+ */
+function linearContext(ctx: RenderContext): RenderContext {
+  return { ...ctx, tone: ctx.tone.map(decodeSrgb) };
+}
+
+/** 32-bit target: linear subcell tone above the cell mean (s → 1 - s when flipped); flat → 0. */
+export function cellTargetMask(perceptual: RenderContext, cx: number, cy: number): number {
+  const ctx = linearContext(perceptual);
   let sum = 0;
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
@@ -89,9 +99,10 @@ function flatCandidates(atlas: Atlas, ramp: readonly number[]): Int32Array {
 /**
  * Glyph-match mode. Each shortlisted glyph is scored once, as drawn. Free paper ('fg+bg'): fg/bg
  * are the means under ink/paper, so an inverse is the same glyph with colours swapped. Fixed
- * paper ('none'/'fg'): tone space, paper = 0, ink = 1 ('none') or its free mean ('fg').
+ * paper ('none'/'fg'): linear tone space, paper = 0, ink = 1 ('none') or its free mean ('fg').
  */
-export function renderGlyph(ctx: RenderContext, atlas: Atlas): void {
+export function renderGlyph(perceptual: RenderContext, atlas: Atlas): void {
+  const ctx = linearContext(perceptual);
   const { opts, cols, rows, cells, field, tone, flip } = ctx;
   const budget = shortlistBudget(opts.workFactor, atlas.size);
   const idx = new Int32Array(budget);

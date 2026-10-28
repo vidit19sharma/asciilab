@@ -155,6 +155,7 @@ export const strings = {
       atkinson: "Atkinson",
     },
     ditherStrength: "Strength",
+    ditherHint: "Braille and blocks are 1-bit: pick a dither for shading.",
     colorMode: "Color",
     colorModes: { none: "None", fg: "FG", "fg+bg": "FG+BG" },
     fgBgUnavailable: "Not available in Tone or Edge mode",

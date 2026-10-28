@@ -60,6 +60,7 @@ Options (image):
   -i, --invert
       --brightness/--contrast/--gamma <n>
   -d, --dither <none|bayer2|bayer4|bayer8|noise|floyd-steinberg|atkinson>
+        braille/blocks are 1-bit without a dither; try floyd-steinberg
   -c, --color <none|fg|fg+bg>                    default: fg when stdout is a TTY, none when piped
       --depth <16|256|truecolor>                 default: detected from $COLORTERM / $TERM
       --bg <dark|light|transparent>

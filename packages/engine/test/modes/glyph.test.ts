@@ -8,6 +8,7 @@ import {
   rgbError,
   shortlistBudget,
 } from "../../src/modes/glyph.ts";
+import { encodeSrgb } from "../../src/srgb.ts";
 import { circle } from "../fixtures.ts";
 import { frame, rgbAt } from "../helpers.ts";
 import {
@@ -100,9 +101,12 @@ describe("cellTargetMask", () => {
   });
 
   test("flip is 1 - s, not a bit XOR: a subcell exactly at the mean stays off", () => {
-    // Given: three levels — bits 0..7 = 0, bits 8..23 = 0.25 (== mean), bits 24..31 = 0.5.
+    // Given: three linear levels — bits 0..7 = 0, bits 8..23 = 0.1 (== mean), bits 24..31 = 0.2,
+    // stored sRGB-encoded (glyph mode decodes back; 0.1/0.2 keep the tie exact through f32).
     const ctx = ctxFor(dark, { cols: 1, invert: true });
-    for (let k = 0; k < 32; k++) ctx.tone[k] = k < 8 ? 0 : k < 24 ? 0.25 : 0.5;
+    const mid = encodeSrgb(0.1);
+    const top = encodeSrgb(0.2);
+    for (let k = 0; k < 32; k++) ctx.tone[k] = k < 8 ? 0 : k < 24 ? mid : top;
     // Then: only the darkest subcells (1 - s above 1 - mean) are on; XOR would give 0x00ffffff.
     expect(cellTargetMask(ctx, 0, 0)).toBe(0xff);
   });
@@ -275,8 +279,7 @@ describe("render() glyph mode", () => {
     const row = Array.from(c.glyphs.subarray(0, 32));
     const cov = row.map((g) => DEFAULT_ATLAS.coverage[DEFAULT_ATLAS.codepoints.indexOf(g)]!);
     for (let x = 1; x < 32; x++) expect(cov[x]!).toBeGreaterThanOrEqual(cov[x - 1]!);
-    // Cell 0 averages sRGB 0..7 (perceptual tone ≈ 0.014): on the space/'.' boundary.
-    expect(cov[0]!).toBeLessThan(0.03);
+    expect(row[0]).toBe(SPACE);
     expect(cov[31]!).toBeGreaterThanOrEqual(0.9);
     expect(new Set(row).size).toBeGreaterThanOrEqual(7);
     // Unstructured fallback: no half/partial blocks (other than █) and no box drawing.
@@ -326,12 +329,11 @@ describe("render() glyph mode", () => {
     expect(c.glyphs[31]).toBe(FULLB);
   });
 
-  test("real atlas: gradient runs from space-or-dot to █", () => {
+  test("real atlas: gradient runs from space to a dense glyph", () => {
     const gradient = frame(256, 64, (x) => [x, x, x, 255]);
     const c = render(gradient, { mode: "glyph", cols: 32, cellAspect: 0.5, colorMode: "none" });
-    const faint = new Set([SPACE, 0x2e]);
     for (let y = 0; y < c.rows; y++) {
-      expect(faint.has(c.glyphs[y * 32]!)).toBe(true);
+      expect(c.glyphs[y * 32]).toBe(SPACE);
       expect(c.glyphs[y * 32 + 31]).toBe(FULLB);
     }
   });

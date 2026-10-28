@@ -74,6 +74,8 @@ the [engine README](packages/engine/README.md).
 ² Dark saturated colours threshold to "off"; use `fg+bg` for colour-faithful blocks.
 
 - **Dithering (7):** none, Bayer 2×2 / 4×4 / 8×8, seeded noise, Floyd-Steinberg, Atkinson.
+  Braille and blocks are 1-bit: without a dither (the default) flat mid-tones go blank, so pick
+  one such as Floyd-Steinberg for shading.
 - **Colour depths:** 16 (VGA), 256 (xterm), truecolor.
 - **Tone controls:** brightness, contrast, gamma, invert, Rec. 709 / 601 luma, dark / light /
   transparent background.

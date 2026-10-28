@@ -6,7 +6,7 @@ import {
   DITHERS,
   type RenderOptions,
 } from "@asciilab/engine";
-import type { JSX } from "react";
+import { type JSX, useId } from "react";
 import { useAppStore } from "../../state/store.ts";
 import { strings } from "../../strings.ts";
 import { Checkbox } from "../ui/Checkbox.tsx";
@@ -69,9 +69,13 @@ export function ToneSection(): JSX.Element {
 }
 
 export function DitherSection(): JSX.Element {
+  const mode = useAppStore((s) => s.settings.options.mode);
   const dither = useAppStore((s) => s.settings.options.dither);
   const strength = useAppStore((s) => s.settings.options.ditherStrength);
   const setOptions = useAppStore((s) => s.setOptions);
+  const hintId = useId();
+  // 1-bit modes render flat mid-tones blank without a dither; point the user at one.
+  const hinted = (mode === "braille" || mode === "blocks") && dither === "none";
   return (
     <Section name="dither" title={t.sections.dither}>
       <Select
@@ -80,7 +84,13 @@ export function DitherSection(): JSX.Element {
         value={dither}
         options={DITHER_OPTIONS}
         onChange={(v) => setOptions({ dither: v })}
+        describedBy={hinted ? hintId : undefined}
       />
+      {hinted && (
+        <p id={hintId} className="text-xs text-muted">
+          {t.ditherHint}
+        </p>
+      )}
       {dither !== "none" && (
         <Slider
           label={t.ditherStrength}
