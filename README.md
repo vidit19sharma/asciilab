@@ -7,7 +7,7 @@
 [![npm asciilab](https://img.shields.io/npm/v/asciilab?label=asciilab)](https://www.npmjs.com/package/asciilab)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![asciilab web app](docs/assets/screenshot.png)
+![asciilab — image to ASCII art in the browser](docs/assets/screenshot.png)
 
 **Runs on your device. Nothing is uploaded.** The web app is a static site that converts
 images in your browser; the CLI and library run locally too.

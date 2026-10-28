@@ -62,13 +62,13 @@ exists, so the very first publish of each package is manual. Pick one:
 | 1 | All §7 tests pass in CI on `main`; engine coverage ≥ 90 % | `gh run list -w CI -b main -L 1` shows ✓; locally `pnpm build && pnpm test` (engine prints coverage, threshold enforced) | [ ] |
 | 2 | Production on Cloudflare Pages at custom domain over HTTPS; deep links work | `curl -sI https://<domain>/` → `200`; `curl -sI https://<domain>/text` and `/privacy` → `200`; `curl -sI http://<domain>/` → redirect to `https://` | [ ] |
 | 3 | Lighthouse mobile ≥ 90 perf, 100 a11y, 100 best practices, 100 SEO on `/` | `npx lighthouse https://<domain>/ --form-factor=mobile --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/qa/lighthouse.json --chrome-flags=--headless` | [ ] |
-| 4 | `npx asciilab photo.jpg` on a clean Node 22 machine; `npm i @asciilab/engine` renders in Node and in Vite | `docker run --rm -v "$PWD/docs/qa:/q" node:22 npx -y asciilab /q/photo.jpg -w 60`; Node: `mkdir /tmp/e && cd /tmp/e && npm init -y && npm i @asciilab/engine && node -e "import('@asciilab/engine').then(e=>console.log(e.toText(e.render({width:2,height:2,data:new Uint8ClampedArray(16).fill(255)},{cols:4}))))"`; Vite: `npm create vite@latest v -- --template vanilla-ts && cd v && npm i @asciilab/engine && npm run build` with the README example in `main.ts` | [ ] |
-| 5 | README: screenshot, 30-second usage (web/CLI/library), feature matrix, chafa + Asciinova comparison | [README.md](../README.md); `test -f docs/assets/screenshot.png` | [ ] |
+| 4 | `npx asciilab photo.jpg` on a clean Node 22 machine; `npm i @asciilab/engine` renders in Node and in Vite | `docker run --rm -v "$PWD/docs/qa:/q" node:22 npx -y asciilab /q/photo.jpg -w 60`; Node: `mkdir /tmp/e && cd /tmp/e && npm init -y && npm i @asciilab/engine && node -e "import('@asciilab/engine').then(e=>console.log(e.toText(e.render({width:2,height:2,data:new Uint8ClampedArray(16).fill(255)},{cols:4}))))"`; Vite: `npm create vite@latest v -- --template vanilla-ts && cd v && npm i @asciilab/engine && npm run build` with the README example in `main.ts` | [x] (verified 2026-10-28, packed tarballs, node:22 arm64) |
+| 5 | README: screenshot, 30-second usage (web/CLI/library), feature matrix, chafa + Asciinova comparison | [README.md](../README.md); `test -f docs/assets/screenshot.png` | [x] |
 | 6 | Privacy page live; CSP verified | `curl -sI https://<domain>/ \| grep -i content-security-policy`; open `https://<domain>/privacy` | [ ] |
 | 7 | OG image unfurls on X and Slack | Paste `https://<domain>/` into a Slack DM and an X draft; `curl -s https://<domain>/ \| grep -E 'og:image\|twitter:card'` | [ ] |
 | 8 | Shortcuts dialog complete; axe clean | Press `?` on `/`; `pnpm --filter @asciilab/web test:e2e` (axe spec zero serious/critical) | [ ] |
 | 9 | Issue templates, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY present; `v1.0.0` tagged with changelog | `ls .github/ISSUE_TEMPLATE CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md`; `gh release view v1.0.0`; `npm view @asciilab/engine version` → `1.0.0` | [ ] |
-| 10 | 10-image manual QA, every mode "good", exports match preview | Table below; screenshots in `docs/qa/<image>-<mode>.png` produced by T4's Playwright script | [ ] |
+| 10 | 10-image manual QA, every mode "good", exports match preview | Table below; one contact sheet per image in `docs/qa/<nn>-<image>.png` from `pnpm -C apps/web qa:screenshots` | [ ] |
 
 ### 10-image manual QA
 
@@ -77,27 +77,38 @@ they match the preview. Mark ✓ or note the issue.
 
 | Image | tone | edge | braille | blocks | glyph | Exports match |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Photo | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Logo | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Line art | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Dark scene | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Transparent PNG | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Tiny icon | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Panorama | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Portrait | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| High-contrast text screenshot | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
-| Noisy JPEG | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Photo | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| Logo | [x] | [x] | [x] | [x] ³ | [x] | [x] |
+| Line art | [x] | [ ] ² | [ ] ² | [x] ³ | [x] | [x] |
+| Dark scene | [x] | [x] | [x] | [x] ³ | [x] | [x] |
+| Transparent PNG | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| Tiny icon | [x] | [x] | [x] | [x] ³ | [x] | [x] |
+| Panorama | [x] | [ ] ² | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| Portrait | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| High-contrast text screenshot | [x] | [x] | [x] | [x] ³ | [x] | [x] |
+| Noisy JPEG | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+
+Contact sheets: `docs/qa/*.png`; regenerate with `pnpm -C apps/web qa:screenshots`.
+
+Judged 2026-10-28 on a local production build (Chromium, 1280×800, dark, default settings,
+76 fit-to-width columns); inputs are procedural (`docs/qa/inputs/`, licence-free). "Exports
+match" = the `.txt` download equals the preview text exactly and the 1× `.png` is
+`ceil(cols·cellW) × ceil(rows·cellH)`, checked for all 10 in tone mode (SVG not checked).
+
+1. **Near-blank at defaults.** Braille and blocks threshold the linear-light tone field at 0.5
+   (≈ sRGB 188) with `dither: none`, so mid-tone images keep only their highlights (photo: sun +
+   window; transparent ring, noisy gradient: nothing). Engine probe on the photo: braille 98.8 %
+   blank, blocks 92.6 % — 27.9 % / 43.3 % with Floyd–Steinberg. Needs a perceptual threshold or
+   a dithered default for these two modes.
+2. **Edge misses thin/soft lines.** Line art: 2 px strokes are sub-cell at 76 columns, so the
+   star is lost in `+`/`=` fill (braille likewise almost uniform). Panorama: at 76×6 only the sun
+   outline is detected.
+3. Correct shapes, but full-block rows show a thin dark gap between rows (line-height 1.2 is
+   taller than the █ glyph); also visible in glyph mode where it picks block glyphs. Cosmetic.
 
 ## (c) README screenshot
 
-Builds and serves the web app, then captures `/` at 1280×800 in dark mode:
-
-```sh
-pnpm build
-pnpm --filter @asciilab/web preview --host 127.0.0.1 --port 4173 --strictPort &
-mkdir -p docs/assets
-pnpm --filter @asciilab/web exec playwright screenshot \
-  --viewport-size=1280,800 --color-scheme=dark --wait-for-timeout=2000 \
-  http://127.0.0.1:4173/ "$PWD/docs/assets/screenshot.png"
-kill %1
-```
+`pnpm -C apps/web qa:screenshots` builds the app to `apps/web/dist-qa`, serves it on
+`127.0.0.1:4197`, and captures `/` with the demo at 1280×800 in dark mode to
+`docs/assets/screenshot.png` (same run as the QA contact sheets; pass
+`--base-url <url>` to reuse a running server).

@@ -17,3 +17,4 @@ packages/cli/LICENSE
 apps/web/lhci/
 apps/web/dist-og/
 apps/web/.lighthouseci/
+apps/web/dist-qa/
