@@ -27,7 +27,8 @@ jobs:
       - run: pnpm -C packages/engine build
       - run: pnpm -C apps/web build
         env:
-          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          # An unset repo variable arrives as "", which would override apps/web/.env and fail the build.
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://asciilab.pages.dev' }}
           VITE_CF_BEACON_TOKEN: ${{ vars.VITE_CF_BEACON_TOKEN }}
       # Fork PRs get no secrets; skip rather than fail. The branch name is attacker-controlled on
       # PRs, so it only reaches the shell via env and must match a safe charset.

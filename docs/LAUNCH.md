@@ -15,6 +15,10 @@ Definition-of-Done checklist from [spec §8](superpowers/specs/2026-10-28-asciil
       and approve pull requests" (the Changesets bot opens the version PR).
 - [ ] Replace `[INSERT CONTACT EMAIL]` in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) with a real address.
 
+- [ ] After the first push, download the `visual-baselines` artifact from the CI run (Linux
+      screenshots), commit its files into `apps/web/e2e/__screenshots__`, and push; later runs
+      compare against them.
+
 ### npm
 
 - [ ] Create (or confirm you own) the npm org/scope **`@asciilab`**: npmjs.com → avatar →
@@ -62,7 +66,7 @@ exists, so the very first publish of each package is manual. Pick one:
 | 1 | All §7 tests pass in CI on `main`; engine coverage ≥ 90 % | `gh run list -w CI -b main -L 1` shows ✓; locally `pnpm build && pnpm test` (engine prints coverage, threshold enforced) | [x] (local CI-equivalent gate green at ceaef76: 867 tests, e2e 146/146, coverage 98 % lines) |
 | 2 | Production on Cloudflare Pages at custom domain over HTTPS; deep links work | `curl -sI https://<domain>/` → `200`; `curl -sI https://<domain>/text` and `/privacy` → `200`; `curl -sI http://<domain>/` → redirect to `https://` | [ ] |
 | 3 | Lighthouse mobile ≥ 90 perf, 100 a11y, 100 best practices, 100 SEO on `/` | `npx lighthouse https://<domain>/ --form-factor=mobile --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/qa/lighthouse.json --chrome-flags=--headless` | [ ] |
-| 4 | `npx asciilab photo.jpg` on a clean Node 22 machine; `npm i @asciilab/engine` renders in Node and in Vite | `docker run --rm -v "$PWD/docs/qa:/q" node:22 npx -y asciilab /q/photo.jpg -w 60`; Node: `mkdir /tmp/e && cd /tmp/e && npm init -y && npm i @asciilab/engine && node -e "import('@asciilab/engine').then(e=>console.log(e.toText(e.render({width:2,height:2,data:new Uint8ClampedArray(16).fill(255)},{cols:4}))))"`; Vite: `npm create vite@latest v -- --template vanilla-ts && cd v && npm i @asciilab/engine && npm run build` with the README example in `main.ts` | [x] (verified 2026-10-28, packed tarballs, node:22 arm64) |
+| 4 | `npx asciilab photo.jpg` on a clean Node 22 machine; `npm i @asciilab/engine` renders in Node and in Vite | `docker run --rm -v "$PWD/docs/qa:/q" node:22 npx -y asciilab /q/inputs/01-photo.png -w 60`; Node: `mkdir /tmp/e && cd /tmp/e && npm init -y && npm i @asciilab/engine && node -e "import('@asciilab/engine').then(e=>console.log(e.toText(e.render({width:2,height:2,data:new Uint8ClampedArray(16).fill(255)},{cols:4}))))"`; Vite: `npm create vite@latest v -- --template vanilla-ts && cd v && npm i @asciilab/engine && npm run build` with the README example in `main.ts` | [x] (verified 2026-10-28, packed tarballs, node:22 arm64) |
 | 5 | README: screenshot, 30-second usage (web/CLI/library), feature matrix, chafa + Asciinova comparison | [README.md](../README.md); `test -f docs/assets/screenshot.png` | [x] |
 | 6 | Privacy page live; CSP verified | `curl -sI https://<domain>/ \| grep -i content-security-policy`; open `https://<domain>/privacy` | [ ] |
 | 7 | OG image unfurls on X and Slack | Paste `https://<domain>/` into a Slack DM and an X draft; `curl -s https://<domain>/ \| grep -E 'og:image\|twitter:card'` | [ ] |

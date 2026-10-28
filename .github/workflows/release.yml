@@ -10,6 +10,8 @@ concurrency:
 
 jobs:
   release:
+    # Forks have no npm trusted publisher; never version or publish from them.
+    if: github.repository == 'vidit19sharma/asciilab'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
