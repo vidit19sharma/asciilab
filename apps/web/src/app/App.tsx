@@ -1,8 +1,17 @@
-import { type JSX, lazy, type ReactNode, Suspense } from "react";
+import {
+  type JSX,
+  lazy,
+  type ReactNode,
+  type Ref,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { About } from "../pages/About.tsx";
-import { Landing } from "../pages/Landing.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
+import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
 import { Footer } from "./Footer.tsx";
@@ -14,6 +23,51 @@ import { type Route, useRoute } from "./router.ts";
 const TextWorkspace = lazy(() =>
   import("../workspaces/TextWorkspace.tsx").then((m) => ({ default: m.TextWorkspace })),
 );
+
+// The landing sits below the fold and renders its engine samples (5 modes + dither) on the main
+// thread. Its chunk is prefetched once the demo render (the LCP) has landed and the browser is
+// idle; it mounts only when the user scrolls or it enters the viewport, so neither the download
+// nor the sample renders compete with the demo render.
+const loadLanding = () => import("../pages/Landing.tsx");
+const Landing = lazy(() => loadLanding().then((m) => ({ default: m.Landing })));
+
+/** Reserves space (same top rule as the landing) so the swap-in causes no layout shift above it. */
+function LandingPlaceholder(props: { ref?: Ref<HTMLDivElement> }): JSX.Element {
+  return <div ref={props.ref} className="min-h-[640px] border-t border-line" />;
+}
+
+function DeferredLanding(): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const rendered = useAppStore((s) => s.cells !== null);
+  useEffect(() => {
+    if (mounted || ref.current === null) return;
+    const mount = (): void => setMounted(true);
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) mount();
+    });
+    io.observe(ref.current);
+    window.addEventListener("scroll", mount, { once: true, passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", mount);
+    };
+  }, [mounted]);
+  useEffect(() => {
+    if (!rendered) return;
+    const prefetch = (): void => void loadLanding();
+    // WebKit has no requestIdleCallback.
+    const idle = "requestIdleCallback" in window;
+    const id = idle ? requestIdleCallback(prefetch) : window.setTimeout(prefetch, 1);
+    return () => (idle ? cancelIdleCallback(id) : window.clearTimeout(id));
+  }, [rendered]);
+  if (!mounted) return <LandingPlaceholder ref={ref} />;
+  return (
+    <Suspense fallback={<LandingPlaceholder />}>
+      <Landing />
+    </Suspense>
+  );
+}
 
 function Workspace(props: {
   mount: string;
@@ -52,7 +106,7 @@ function Page(props: { route: Route }): JSX.Element {
           >
             <ImageWorkspace />
           </Workspace>
-          <Landing />
+          <DeferredLanding />
         </>
       );
     case "text":
