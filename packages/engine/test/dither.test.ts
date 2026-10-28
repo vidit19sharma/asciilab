@@ -30,6 +30,10 @@ describe("bayerMatrix", () => {
     expect([...bayerMatrix(4)]).toEqual([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]);
   });
 
+  test("8x8 first row is pinned", () => {
+    expect([...bayerMatrix(8).subarray(0, 8)]).toEqual([0, 32, 8, 40, 2, 34, 10, 42]);
+  });
+
   test("8x8 is a permutation of 0..63", () => {
     expect([...bayerMatrix(8)].sort((a, b) => a - b)).toEqual(
       Array.from({ length: 64 }, (_, i) => i),
@@ -50,8 +54,11 @@ describe("hashNoise", () => {
     expect(sum / 1000).toBeLessThan(0.55);
   });
 
-  test("is deterministic", () => {
-    expect(hashNoise(3, 7, 42)).toBe(hashNoise(3, 7, 42));
+  test("matches pinned values", () => {
+    expect(hashNoise(0, 0, 0)).toBe(0);
+    expect(hashNoise(1, 0, 0)).toBe(0.5081244609318674);
+    expect(hashNoise(3, 7, 42)).toBe(0.5960668816696852);
+    expect(hashNoise(-5, 9, -123)).toBe(0.4675776644144207);
   });
 });
 
@@ -75,6 +82,11 @@ describe("quantize bayer", () => {
     expect([...quantize(uniform(2, 2, 0.25), 2, 2, 2, "bayer2", 1, 0)]).toEqual([0, 0, 1, 0]);
   });
 
+  test("uniform 0.125 2x2 bayer2 needs the +0.5 centring to fire M=3", () => {
+    // t(M=3) = (3+0.5)/4-0.5 = 0.375 -> 0.125+0.375 = 0.5 rounds to 1; without +0.5 every cell is 0.
+    expect([...quantize(uniform(2, 2, 0.125), 2, 2, 2, "bayer2", 1, 0)]).toEqual([0, 0, 1, 0]);
+  });
+
   test("clamps to levels-1 on a white field", () => {
     const out = quantize(uniform(8, 8, 1), 8, 8, 4, "bayer8", 1, 0);
     expect(out.every((v) => v === 3)).toBe(true);
@@ -89,6 +101,12 @@ describe("quantize noise", () => {
     const c = quantize(field, 16, 16, 2, "noise", 1, 8);
     expect([...a]).toEqual([...b]);
     expect([...a]).not.toEqual([...c]);
+  });
+
+  test("samples hashNoise(x, y, seed) with x fast, y slow", () => {
+    // seed 1: (0,0)=0.4915 (1,0)=0.9173 (2,0)=0.0623 (0,1)=0.2533 (1,1)=0.3242 (2,1)=0.0526
+    // 0.5 + h - 0.5 = h rounds to [0,1,0,0,0,0]; swapped hashNoise(y,x) would give [0,0,0,1,0,1].
+    expect([...quantize(uniform(3, 2, 0.5), 3, 2, 2, "noise", 1, 1)]).toEqual([0, 1, 0, 0, 0, 0]);
   });
 });
 
@@ -109,6 +127,27 @@ describe("quantize error diffusion", () => {
     field[12] = 1;
     const out = quantize(field, 5, 5, 2, "floyd-steinberg", 1, 0);
     expect([...out]).toEqual(Array.from({ length: 25 }, (_, i) => (i === 12 ? 1 : 0)));
+  });
+
+  test("floyd-steinberg kernel pin distinguishes 3/16 (down-left) from 5/16 (down)", () => {
+    // 3x2, 0.4 at (1,0) and (0,1). (1,0): err 0.4 -> (0,1) += 0.4*3/16 = 0.075 -> 0.475 -> 0.
+    // With 3/16 and 5/16 swapped, (0,1) would get 0.125 -> 0.525 -> 1, i.e. [0,0,0,1,0,0].
+    const field = new Float32Array(6);
+    field[1] = 0.4;
+    field[3] = 0.4;
+    expect([...quantize(field, 3, 2, 2, "floyd-steinberg", 1, 0)]).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  test("atkinson kernel pin requires the right+2 and down+2 taps", () => {
+    // 5x3, 0.45 at (1,0): err 0.45 -> each tap += 0.05625. 0.46 at (3,0) and (1,2) cross 0.5
+    // only via the right+2 tap (3,0) and down+2 tap (1,2) respectively; dropping either zeroes it.
+    const field = new Float32Array(15);
+    field[1] = 0.45;
+    field[3] = 0.46;
+    field[11] = 0.46;
+    expect([...quantize(field, 5, 3, 2, "atkinson", 1, 0)]).toEqual([
+      0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    ]);
   });
 
   test("does not mutate the input", () => {
