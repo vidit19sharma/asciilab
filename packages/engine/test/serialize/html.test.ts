@@ -84,3 +84,8 @@ test("inline:false emits a style block and reuses classes", () => {
       '<span class="c0">cd</span></pre>',
   );
 });
+
+test("astral glyphs survive", () => {
+  const out = toHtml(buffer([[{ ch: "\u{1FB00}" }, { ch: "\u{1FB3B}" }]]), { colorMode: "none" });
+  expect(out).toContain("\u{1FB00}\u{1FB3B}");
+});

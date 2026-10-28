@@ -89,3 +89,24 @@ test("stripAnsi(toAnsi) equals toText keepTrailing", () => {
     expect(stripAnsi(toAnsi(b, { depth }))).toBe(toText(b, { keepTrailing: true }));
   }
 });
+
+test("row without SGR gets no reset", () => {
+  const out = toAnsi(buffer([[{ ch: "a", fg: RED }], [{ ch: " ", transparent: true }]]), {
+    depth: "truecolor",
+  });
+  expect(out.split("\n")[1]).toBe(" ");
+});
+
+test("leading transparent cell emits no 49", () => {
+  const out = toAnsi(
+    buffer([
+      [
+        { ch: " ", transparent: true },
+        { ch: "a", fg: RED, bg: BLUE },
+      ],
+    ]),
+    { depth: "truecolor" },
+  );
+  expect(out.startsWith(" \x1b[38;2;255;0;0;48;2;0;0;255m")).toBe(true);
+  expect(out.includes("49m")).toBe(false);
+});

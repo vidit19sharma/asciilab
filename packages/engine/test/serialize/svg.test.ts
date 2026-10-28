@@ -96,3 +96,8 @@ test("escapes quotes in fontFamily and markup in glyphs; tags balance", () => {
   expect(count(out, "<text")).toBe(count(out, "</text>"));
   expect(count(out, "<svg")).toBe(count(out, "</svg>"));
 });
+
+test("astral glyphs survive in <text>", () => {
+  const out = toSvg(buffer([[{ ch: "\u{1FB00}" }, { ch: "\u{1FB3B}" }]]), OPTS);
+  expect(out).toContain("\u{1FB00}\u{1FB3B}");
+});

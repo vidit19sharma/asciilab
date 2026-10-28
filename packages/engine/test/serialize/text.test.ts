@@ -21,3 +21,7 @@ test("line count equals rows", () => {
 test("transparent cell renders as a trimmable space", () => {
   expect(toText(buffer([[{ ch: "x" }, { ch: "y", transparent: true }]]))).toBe("x");
 });
+
+test("astral glyphs round-trip", () => {
+  expect(toText(buffer([[{ ch: "\u{1FB00}" }, { ch: "\u{1FB3B}" }]]))).toBe("\u{1FB00}\u{1FB3B}");
+});
