@@ -88,7 +88,7 @@ test("first render sends the frame, option-only renders send null", async () => 
   expect(calls[1]?.options.cols).toBe(50);
 });
 
-test("two option changes inside the debounce window coalesce into one render", async () => {
+test("two option changes inside one frame coalesce into one render", async () => {
   appStore.getState().setOptions({ cols: 50 });
   appStore.getState().setOptions({ invert: true });
   await settle();
@@ -179,4 +179,18 @@ test("the first render waits for the font and uses the aspect measured after it 
   await settle();
   expect(calls).toHaveLength(1);
   expect(calls[0]?.options.cellAspect).toBe(0.5);
+});
+
+test("a continuous drag renders every frame (no reset), ending on the latest options", async () => {
+  const before = calls.length;
+  // 10 changes spread over ~5 frames (8 ms apart): a resetting debounce would render once at the end.
+  for (let i = 1; i <= 10; i++) {
+    appStore.getState().setOptions({ cols: 40 + i });
+    await vi.advanceTimersByTimeAsync(8);
+  }
+  await settle();
+  const renders = calls.length - before;
+  expect(renders).toBeGreaterThanOrEqual(2);
+  expect(renders).toBeLessThanOrEqual(5);
+  expect(calls.at(-1)?.options.cols).toBe(50);
 });

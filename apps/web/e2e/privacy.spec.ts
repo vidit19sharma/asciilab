@@ -62,10 +62,10 @@ async function exerciseControls(page: Page): Promise<void> {
   for (const depth of ["16 colors", "256 colors", "Truecolor"]) await choose(page, "Depth", depth);
   for (const bg of ["Light", "Transparent", "Dark"]) await radio(page, "Background", bg).click();
   for (const s of ["Columns", "Brightness", "Contrast", "Gamma"]) await nudge(page, s);
-  await page.getByRole("checkbox", { name: "Auto aspect" }).uncheck();
+  await page.getByLabel("Auto aspect", { exact: true }).uncheck();
   await nudge(page, "Cell aspect");
-  await page.getByRole("checkbox", { name: "Invert" }).check();
-  await page.getByRole("checkbox", { name: "Calibrate to font" }).check();
+  await page.getByLabel("Invert", { exact: true }).check();
+  await page.getByLabel("Calibrate to font", { exact: true }).check();
   for (const r of ["Long (70)", "Blocks", "Minimal", "Binary", "Custom"])
     await choose(page, "Ramp", r);
   await page.getByLabel("Custom ramp").fill(" .:-=+*#%@");
@@ -127,7 +127,7 @@ async function exerciseText(page: Page, clipboard: boolean): Promise<void> {
 async function exerciseExports(page: Page, clipboard: boolean): Promise<void> {
   const bar = page.getByRole("toolbar", { name: "Export" });
   if (clipboard) {
-    for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Share link"]) {
+    for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Copy link"]) {
       await bar.getByRole("button", { name }).click();
     }
   }

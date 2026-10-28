@@ -2,6 +2,7 @@ import { DEFAULT_OPTIONS, RAMPS } from "@asciilab/engine";
 import { beforeEach, expect, test } from "vitest";
 import {
   appStore,
+  BANNER_FONT_SIZE,
   DEFAULT_SETTINGS,
   effectiveOptions,
   type Settings,
@@ -83,4 +84,15 @@ test("effectiveOptions applies calibrated ramp only when calibrate", () => {
   expect(effectiveOptions(withSettings({ calibrate: false }, { calibratedRamp: " .#" })).ramp).toBe(
     DEFAULT_OPTIONS.ramp,
   );
+});
+
+test("banner preview font size: defaults to 20 within 12–40, banner Reset restores it, image size untouched", () => {
+  const { setSettings } = appStore.getState();
+  expect(DEFAULT_SETTINGS.banner.fontSize).toBe(20);
+  expect(BANNER_FONT_SIZE).toEqual({ min: 12, max: 40 });
+  const imageSize = appStore.getState().settings.fontSize;
+  setSettings({ banner: { ...appStore.getState().settings.banner, fontSize: 36 } });
+  expect(appStore.getState().settings.fontSize).toBe(imageSize);
+  setSettings({ banner: { ...DEFAULT_SETTINGS.banner } });
+  expect(appStore.getState().settings.banner.fontSize).toBe(20);
 });

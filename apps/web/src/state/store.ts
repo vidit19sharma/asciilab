@@ -19,7 +19,15 @@ export interface BannerSettings {
   layout: "full" | "fitted" | "smushed";
   width: number;
   align: "left" | "center" | "right";
+  /** Preview-only px size of the banner stage; not in the URL, not read by the FIGlet render. */
+  fontSize: number;
 }
+
+/** Banner preview font-size bounds (the image tab keeps its own 8–24). */
+export const BANNER_FONT_SIZE: Readonly<{ min: number; max: number }> = Object.freeze({
+  min: 12,
+  max: 40,
+});
 
 export interface Settings {
   options: RenderOptions;
@@ -44,6 +52,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     layout: "smushed",
     width: 80,
     align: "left",
+    fontSize: 20,
   }),
 });
 

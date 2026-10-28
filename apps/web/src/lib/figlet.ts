@@ -22,7 +22,7 @@ export function getFont(name: FontName): FigFont {
   return font;
 }
 
-export function renderBanner(b: BannerSettings): CellBuffer {
+export function renderBanner(b: Omit<BannerSettings, "fontSize">): CellBuffer {
   // An empty textarea still shows one blank cell rather than an empty pane.
   const lines = b.text === "" ? [] : renderFiglet(b.text, getFont(b.font), b);
   return figletToCells(lines);

@@ -80,7 +80,7 @@ test("Download .txt saves the current banner", async ({ page }) => {
   await gotoAndSettle(page, "/text");
   await typeText(page, "Hi");
   await expect.poll(() => outText(page)).toBe(banner("Hi"));
-  await expect(page.getByRole("button", { name: "Share link" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy link" })).toHaveCount(0);
   const download = await downloadFormat(page, "txt");
   expect(download.suggestedFilename()).toBe("banner-asciilab.txt");
   expect((await downloadBytes(download)).toString("utf8")).toBe(banner("Hi"));
@@ -104,4 +104,16 @@ test("the textarea accepts up to 500 characters and says so", async ({ page }) =
   await expect(box).toHaveAccessibleDescription("Up to 500 characters");
   await box.fill("a".repeat(600));
   await expect(box).toHaveValue("a".repeat(500));
+});
+
+test("the banner stage is short and its preview size slider scales the art", async ({ page }) => {
+  await page.goto("/text");
+  await expect(output(page)).toContainText("_");
+  const stage = page.locator('[data-variant="banner"]');
+  await expect(stage).toHaveClass(/min-h-\[18rem\]/);
+  await expect(output(page)).toHaveCSS("font-size", "20px");
+  const slider = page.getByRole("slider", { name: "Preview font size" });
+  await expect(slider).toHaveAttribute("max", "40");
+  await slider.fill("32");
+  await expect(output(page)).toHaveCSS("font-size", "32px");
 });

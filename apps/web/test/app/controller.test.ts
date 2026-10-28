@@ -7,6 +7,7 @@ import {
   hasFrame,
   loadBlob,
   loadDemo,
+  loadUrl,
 } from "../../src/app/controller.ts";
 import { type FrameSource, SourceError, type SourceInfo } from "../../src/sources/FrameSource.ts";
 import { appStore } from "../../src/state/store.ts";
@@ -106,4 +107,28 @@ test("loadDemo fetches /demo.png and decodes it as demo.png", async () => {
   await loadDemo();
   expect(fetchSpy).toHaveBeenCalledWith("/demo.png");
   expect(names).toEqual(["demo.png"]);
+});
+
+test("a demo fetch that rejects while offline reports the offline copy", async () => {
+  const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  deps.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+  await loadDemo();
+  expect(appStore.getState().error).toBe(strings.errors.offline);
+  onLine.mockRestore();
+});
+
+test("a demo fetch that rejects while online keeps the decode copy", async () => {
+  const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  deps.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+  await loadDemo();
+  expect(appStore.getState().error).toBe(strings.errors.decode("demo.png"));
+  onLine.mockRestore();
+});
+
+test("a URL load that fails while offline reports the offline copy, not the CORS copy", async () => {
+  const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  deps.fromUrl = () => Promise.reject(new SourceError("url", strings.errors.url));
+  await loadUrl("https://example.com/a.png");
+  expect(appStore.getState().error).toBe(strings.errors.offline);
+  onLine.mockRestore();
 });

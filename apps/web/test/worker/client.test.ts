@@ -62,6 +62,12 @@ const cells = (id: number): FromWorker => ({
   ms: 1,
 });
 
+test("the worker is spawned when the client is constructed, before any render", () => {
+  const { workers } = setup();
+  expect(workers).toHaveLength(1);
+  expect(workers[0]?.posted).toHaveLength(0);
+});
+
 test("first render transfers a copy of the frame and leaves the caller's data intact", () => {
   const { client, current } = setup();
   const input = frame();

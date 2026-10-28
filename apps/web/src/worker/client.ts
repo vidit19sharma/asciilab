@@ -36,7 +36,8 @@ const defaultFactory = (): WorkerLike =>
 
 /**
  * Latest-wins client: a new render() resolves the superseded promise with `null` immediately;
- * the stale reply is then dropped by id. The worker is created lazily on first render.
+ * the stale reply is then dropped by id. The worker is created up front so its script downloads
+ * while the first frame decodes; a crashed worker is recreated on the next send.
  */
 export class EngineClient {
   readonly #factory: () => WorkerLike;
@@ -49,6 +50,7 @@ export class EngineClient {
 
   constructor(factory: () => WorkerLike = defaultFactory) {
     this.#factory = factory;
+    this.#ensureWorker();
   }
 
   render(frame: Frame | null, options: RenderOptions): Promise<CellBuffer | null> {

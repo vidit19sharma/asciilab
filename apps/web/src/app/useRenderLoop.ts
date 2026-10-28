@@ -12,7 +12,8 @@ import {
   subscribeFrame,
 } from "./controller.ts";
 
-const DEBOUNCE_MS = 16;
+/** Fallback frame length where requestAnimationFrame is absent. */
+const FRAME_MS = 16;
 const GLYPH_BUDGET_MS = 500;
 const MIN_WORK_FACTOR = 0.05;
 const MEASURE_PX = 100;
@@ -40,9 +41,20 @@ function errorMessage(err: unknown): string {
   return strings.errors.workerCrash;
 }
 
+/** Schedules `cb` for the next frame; returns a cancel function. */
+function nextFrame(cb: () => void): () => void {
+  if (typeof requestAnimationFrame === "function") {
+    const id = requestAnimationFrame(cb);
+    return () => cancelAnimationFrame(id);
+  }
+  const id = setTimeout(cb, FRAME_MS);
+  return () => clearTimeout(id);
+}
+
 /** Wires store + frame changes to the worker. Returns a stop function. */
 export function startRenderLoop(): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Non-resetting coalescer: at most one frame pending; it renders the latest state.
+  let cancelFrame: (() => void) | null = null;
   let sentKey = "";
   let sentVersion = -1;
   // Font whose aspect is in the store; renders wait for it so the first one is final.
@@ -105,16 +117,21 @@ export function startRenderLoop(): () => void {
     if (!hasFrame() || measuredFor !== s.settings.font) return;
     const key = JSON.stringify(effectiveOptions(s));
     if (key === sentKey && getFrameVersion() === sentVersion) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => void run(), DEBOUNCE_MS);
+    cancelFrame ??= nextFrame(() => {
+      cancelFrame = null;
+      void run();
+    });
   };
 
+  // Warm: spawn the worker now so its script downloads in parallel with the first decode.
+  // Environments without workers (happy-dom) create the client on first render as before.
+  if (typeof Worker === "function") getClient();
   const unsubStore = appStore.subscribe(onChange);
   const unsubFrame = subscribeFrame(onChange);
   onChange();
   return () => {
     live = false;
-    clearTimeout(timer);
+    cancelFrame?.();
     unsubStore();
     unsubFrame();
   };

@@ -14,15 +14,41 @@ import { Privacy } from "../pages/Privacy.tsx";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
+import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
 import { type Route, useRoute } from "./router.ts";
 
 // The FIGlet fonts are the bulk of the bundle; keep them off the `/` critical path.
-const TextWorkspace = lazy(() =>
-  import("../workspaces/TextWorkspace.tsx").then((m) => ({ default: m.TextWorkspace })),
-);
+const loadText = () =>
+  import("../workspaces/TextWorkspace.tsx").then((m) => ({ default: m.TextWorkspace }));
+const TextWorkspace = lazy(loadText);
+
+/** Same grid and stage height as TextWorkspace, so the chunk swaps in without a layout shift. */
+export function TextWorkspaceSkeleton(): JSX.Element {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      data-testid="text-skeleton"
+      className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 pb-16 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+    >
+      <span className="sr-only">{strings.status.loading}</span>
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="stage relative min-h-[18rem] overflow-hidden rounded-20 lg:min-h-[24rem]">
+          <div aria-hidden="true" className="stage-dots absolute inset-0" />
+        </div>
+        <div className="min-h-5" />
+        <div aria-hidden="true" className="h-14 rounded-14 border border-line" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="h-[40rem] self-start rounded-14 border border-line bg-surface shadow-hairline"
+      />
+    </div>
+  );
+}
 
 // The landing sits below the fold and renders its engine samples (5 modes + dither) on the main
 // thread. Its chunk is prefetched once the demo render (the LCP) has landed and the browser is
@@ -30,6 +56,12 @@ const TextWorkspace = lazy(() =>
 // nor the sample renders compete with the demo render.
 const loadLanding = () => import("../pages/Landing.tsx");
 const Landing = lazy(() => loadLanding().then((m) => ({ default: m.Landing })));
+
+/**
+ * Chromium and WebKit cache a failed dynamic import in the module map, so re-running `import()`
+ * in-page fails again without a request. A reload refetches the chunk; all state is in the URL.
+ */
+const reload = (): void => window.location.reload();
 
 /** Reserves space (same top rule as the landing) so the swap-in causes no layout shift above it. */
 function LandingPlaceholder(props: { ref?: Ref<HTMLDivElement> }): JSX.Element {
@@ -63,9 +95,11 @@ function DeferredLanding(): JSX.Element {
   }, [rendered]);
   if (!mounted) return <LandingPlaceholder ref={ref} />;
   return (
-    <Suspense fallback={<LandingPlaceholder />}>
-      <Landing />
-    </Suspense>
+    <ErrorBoundary onRetry={reload}>
+      <Suspense fallback={<LandingPlaceholder />}>
+        <Landing />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -80,7 +114,7 @@ function Workspace(props: {
   usePageMeta(props.title);
   return (
     <>
-      <div className="mx-auto max-w-[1440px] px-6 pt-10 pb-8 md:pt-12">
+      <div className="mx-auto max-w-[1440px] px-4 pt-10 md:px-6 pb-8 md:pt-12">
         <h1 className={`text-h1 text-balance ${props.display === true ? "md:text-display" : ""}`}>
           {props.h1}
         </h1>
@@ -117,9 +151,11 @@ function Page(props: { route: Route }): JSX.Element {
           h1={strings.text.h1}
           lede={strings.text.valueProp}
         >
-          <Suspense fallback={null}>
-            <TextWorkspace />
-          </Suspense>
+          <ErrorBoundary onRetry={reload}>
+            <Suspense fallback={<TextWorkspaceSkeleton />}>
+              <TextWorkspace />
+            </Suspense>
+          </ErrorBoundary>
         </Workspace>
       );
     case "privacy":

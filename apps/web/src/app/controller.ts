@@ -63,7 +63,12 @@ function replace(next: FrameSource | null): void {
   bump();
 }
 
-async function load(make: () => Promise<FrameSource>, name: string): Promise<void> {
+/** `remote` loads (demo, URL) fail as decode/CORS errors when offline; say what actually happened. */
+async function load(
+  make: () => Promise<FrameSource>,
+  name: string,
+  remote: boolean,
+): Promise<void> {
   const token = ++loadToken;
   const { setRuntime } = appStore.getState();
   setRuntime({ status: "loading", error: null });
@@ -85,22 +90,31 @@ async function load(make: () => Promise<FrameSource>, name: string): Promise<voi
     replace(next);
   } catch (err) {
     if (token !== loadToken) return;
-    const error = err instanceof SourceError ? err.message : strings.errors.decode(name);
+    const offline = remote && typeof navigator !== "undefined" && !navigator.onLine;
+    const error = offline
+      ? strings.errors.offline
+      : err instanceof SourceError
+        ? err.message
+        : strings.errors.decode(name);
     setRuntime({ status: "error", error });
   }
 }
 
 export const loadBlob = (blob: Blob, name: string): Promise<void> =>
-  load(() => deps.fromBlob(blob, name), name);
+  load(() => deps.fromBlob(blob, name), name, false);
 
-export const loadUrl = (url: string): Promise<void> => load(() => deps.fromUrl(url), url);
+export const loadUrl = (url: string): Promise<void> => load(() => deps.fromUrl(url), url, true);
 
 export function loadDemo(): Promise<void> {
-  return load(async () => {
-    const res = await deps.fetch("/demo.png");
-    if (!res.ok) throw new Error(`demo fetch ${res.status}`);
-    return deps.fromBlob(await res.blob(), "demo.png");
-  }, "demo.png");
+  return load(
+    async () => {
+      const res = await deps.fetch("/demo.png");
+      if (!res.ok) throw new Error(`demo fetch ${res.status}`);
+      return deps.fromBlob(await res.blob(), "demo.png");
+    },
+    "demo.png",
+    true,
+  );
 }
 
 export function clear(): void {

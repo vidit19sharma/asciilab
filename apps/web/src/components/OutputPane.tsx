@@ -3,7 +3,13 @@ import { TextAa } from "@phosphor-icons/react";
 import { type CSSProperties, type JSX, useLayoutEffect, useRef } from "react";
 import { getFrameVersion } from "../app/controller.ts";
 import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
-import { activeCells, activeColorMode, useAppStore } from "../state/store.ts";
+import {
+  activeCells,
+  activeColorMode,
+  appStore,
+  BANNER_FONT_SIZE,
+  useAppStore,
+} from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { Button } from "./ui/Button.tsx";
 
@@ -52,19 +58,34 @@ function fillRows(pre: HTMLElement, body: string, cols: number, kind: "text" | "
   pre.replaceChildren(...blocks);
 }
 
-/** Restart the develop animation only when these cells come from a new source frame. */
-function markDevelop(out: HTMLElement, isNewSource: boolean): void {
+/**
+ * Replay the develop animation only for a genuinely new source frame; re-renders of the frame
+ * already on screen (option changes, same-source re-renders) leave a running animation alone.
+ */
+export function markDevelop(out: HTMLElement, version: number, shown: number): void {
+  if (version === shown) return;
   out.classList.remove(DEVELOP_CLASS);
-  if (!isNewSource) return;
   void out.offsetWidth; // reflow so a back-to-back load replays the keyframes
   out.classList.add(DEVELOP_CLASS);
+  // Drop the class once played so later same-source renders find a plain plate.
+  out.addEventListener("animationend", () => out.classList.remove(DEVELOP_CLASS), { once: true });
 }
 
 /** Centred plate; padding is part of the fit-to-width gutter in ImageWorkspace. */
 const preClass =
   "mx-auto w-max p-3 lg:my-auto lg:p-4 rounded-10 whitespace-pre leading-[1.2] tracking-normal";
 
-export function OutputPane(): JSX.Element {
+/** `banner` (/text): a short stage sized for a few rows, with its own preview font size. */
+export type OutputVariant = "image" | "banner";
+
+const SCROLLER: Record<OutputVariant, string> = {
+  image: "max-h-[78vh] min-h-[50vh] lg:min-h-[60vh]",
+  banner: "max-h-none min-h-[18rem] lg:min-h-[24rem]",
+};
+
+export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
+  const variant = props.variant ?? "image";
+  const isBanner = variant === "banner";
   const cells = useAppStore(activeCells);
   const offerDemo = useAppStore((s) => s.tab === "image" && s.source === null);
   const plainText = useAppStore((s) => s.plainText);
@@ -72,7 +93,9 @@ export function OutputPane(): JSX.Element {
   const mode = useAppStore((s) => s.settings.options.mode);
   const background = useAppStore((s) => s.settings.options.background);
   const font = useAppStore((s) => s.settings.font);
-  const fontSize = useAppStore((s) => s.settings.fontSize);
+  const fontSize = useAppStore((s) =>
+    isBanner ? s.settings.banner.fontSize : s.settings.fontSize,
+  );
   const setSettings = useAppStore((s) => s.setSettings);
   const setRuntime = useAppStore((s) => s.setRuntime);
   const outRef = useRef<HTMLPreElement>(null);
@@ -91,7 +114,7 @@ export function OutputPane(): JSX.Element {
     if (plainRef.current !== null) fillRows(plainRef.current, text, cols, "text");
     if (cells === null) return;
     const version = getFrameVersion();
-    markDevelop(out, version !== shownVersion.current);
+    markDevelop(out, version, shownVersion.current);
     shownVersion.current = version;
     out.dataset.renderSeq = String(++seq.current);
   }, [cells, colorMode]);
@@ -113,12 +136,18 @@ export function OutputPane(): JSX.Element {
           <TextAa size={16} weight="bold" aria-hidden="true" />
           <input
             type="range"
-            min={8}
-            max={24}
+            min={isBanner ? BANNER_FONT_SIZE.min : 8}
+            max={isBanner ? BANNER_FONT_SIZE.max : 24}
             step={1}
             value={fontSize}
             aria-label={strings.output.fontSize}
-            onChange={(e) => setSettings({ fontSize: Number(e.currentTarget.value) })}
+            onChange={(e) => {
+              const size = Number(e.currentTarget.value);
+              const { banner } = appStore.getState().settings;
+              setSettings(
+                isBanner ? { banner: { ...banner, fontSize: size } } : { fontSize: size },
+              );
+            }}
             className="range w-20 sm:w-28"
           />
           <span className="w-9 text-readout text-text">{fontSize}px</span>
@@ -136,7 +165,8 @@ export function OutputPane(): JSX.Element {
       <div
         // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll wide output (WCAG 2.1.1, axe scrollable-region-focusable)
         tabIndex={0}
-        className="relative flex max-h-[78vh] min-h-[50vh] flex-col overflow-auto px-3 pt-17 pb-3 lg:min-h-[60vh] lg:px-8 lg:pb-8"
+        data-variant={variant}
+        className={`relative flex ${SCROLLER[variant]} flex-col overflow-auto px-3 pt-17 pb-3 lg:px-8 lg:pb-8`}
       >
         <pre
           id="output"
