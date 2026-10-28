@@ -16,6 +16,9 @@ import {
 } from "../src/index.ts";
 
 const RUNS = { numRuns: 200 };
+// Render properties run 200 fast-check cases under coverage; ~3 s quiet, >5 s on a loaded
+// 2-core runner.
+const RENDER_TIMEOUT = { timeout: 30_000 };
 
 /** Deterministic xorshift fill — "random pixels" without 256 KB fast-check arrays. */
 function noiseFrame(width: number, height: number, seed: number): Frame {
@@ -74,7 +77,7 @@ const cellsArb = fc
     return cells;
   });
 
-test("output dims are cols × max(1, round(cols · h/w · aspect))", () => {
+test("output dims are cols × max(1, round(cols · h/w · aspect))", RENDER_TIMEOUT, () => {
   fc.assert(
     fc.property(
       frameArb,
@@ -92,7 +95,7 @@ test("output dims are cols × max(1, round(cols · h/w · aspect))", () => {
   );
 });
 
-test("invert is an exact involution on the ramp index (tone, dither none)", () => {
+test("invert is an exact involution on the ramp index (tone, dither none)", RENDER_TIMEOUT, () => {
   const n = [...RAMP_STANDARD].length;
   fc.assert(
     fc.property(frameArb, fc.integer({ min: 8, max: 120 }), (frame, cols) => {
@@ -121,7 +124,7 @@ const grayPairArb = fc
   .tuple(fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }))
   .map(([x, y]): readonly [number, number] => (x <= y ? [x, y] : [y, x]));
 
-test("ramp index is monotonic in gray level (reversed under invert)", () => {
+test("ramp index is monotonic in gray level (reversed under invert)", RENDER_TIMEOUT, () => {
   fc.assert(
     fc.property(grayPairArb, toneArb, ([a, b], tone) => {
       const frame: Frame = {
