@@ -27,7 +27,7 @@ const smooth = (e0: number, e1: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-function write(rel: string, width: number, height: number, px: Pixel): void {
+function raster(width: number, height: number, px: Pixel): PNG {
   const png = new PNG({ width, height });
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -39,9 +39,17 @@ function write(rel: string, width: number, height: number, px: Pixel): void {
       png.data[i + 3] = clamp(a);
     }
   }
+  return png;
+}
+
+function save(rel: string, bytes: Buffer): void {
   const path = `${root}${rel}`;
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, PNG.sync.write(png));
+  writeFileSync(path, bytes);
+}
+
+function write(rel: string, width: number, height: number, px: Pixel): void {
+  save(rel, PNG.sync.write(raster(width, height, px)));
 }
 
 /** Ridge line: y of a mountain silhouette at column x (sum of seeded sines). */
@@ -66,14 +74,12 @@ function demo(): void {
     { y: ridge(23, horizon + 45, 70), shade: [122, 118, 130] },
     { y: ridge(37, horizon + 95, 50), shade: [74, 72, 78] },
   ] as const;
-  write("public/demo.png", W, H, (x, y) => {
+  const png = raster(W, H, (x, y) => {
     if (y >= ground) {
-      // Foreground: ordered 4×4 Bayer texture over a vertical darkening ramp.
-      const bayer =
-        [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y % 4) * 4 + (x % 4)] ?? 0;
+      // Foreground: rolling swell over a vertical darkening ramp.
       const t = (y - ground) / (H - ground);
       const swell = Math.sin(x * 0.021 + Math.sin(y * 0.09) * 2) * 10;
-      const v = mix(150, 60, t) + (bayer / 16 - 0.5) * 26 + swell;
+      const v = mix(150, 60, t) + swell;
       return [v * 0.95, v, v * 0.85, 255];
     }
     for (let i = layers.length - 1; i >= 0; i--) {
@@ -98,6 +104,13 @@ function demo(): void {
     b = mix(b, 214, Math.max(disc, glow * 0.6));
     return [r, g, b, 255];
   });
+  // Posterize to 64 levels/channel, then opaque RGB at max deflate: this file is fetched on every
+  // first visit (LCP path), and smooth 8-bit gradients defeat PNG compression (~295 KB → ~73 KB).
+  for (let i = 0; i < png.data.length; i++) png.data[i] = (png.data[i] ?? 0) & 0xfc;
+  save(
+    "public/demo.png",
+    PNG.sync.write(png, { colorType: 2, inputHasAlpha: true, deflateLevel: 9 }),
+  );
 }
 
 function sample(): void {

@@ -34,7 +34,22 @@
       content="Convert images and text to ASCII, ANSI, braille and block art — entirely in your browser. Nothing is uploaded."
     />
     <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
-    <script src="/theme-init.js"></script>
+    <!-- Theme before first paint (no flash). Inline so it is not render-blocking; its sha256 is
+         allow-listed in public/_headers script-src (test/build/headers.test.ts keeps them in sync). -->
+    <script>
+      (() => {
+        let pref = "system";
+        try {
+          const v = localStorage.getItem("asciilab.theme");
+          if (v === "dark" || v === "light" || v === "system") pref = v;
+        } catch {
+          // storage unavailable: fall back to system
+        }
+        const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme =
+          pref === "system" ? (dark ? "dark" : "light") : pref;
+      })();
+    </script>
   </head>
   <body>
     <noscript>asciilab needs JavaScript to convert images locally in your browser.</noscript>

@@ -81,6 +81,8 @@ export function SourcePanel(): JSX.Element {
             <img
               src={source.thumbnailUrl}
               alt=""
+              width={source.originalWidth}
+              height={source.originalHeight}
               className="max-h-40 w-full object-contain border border-line bg-bg"
             />
           )}
