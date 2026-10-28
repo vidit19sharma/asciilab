@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { calibrateRamp, RAMP_STANDARD, RAMPS } from "../src/index.ts";
+import { calibrateRamp, RAMP_STANDARD, RAMPS } from "./internal.ts";
 
 const BOURKE = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'. ";
 

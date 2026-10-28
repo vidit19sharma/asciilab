@@ -1,12 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-  BRAILLE_BASE,
-  brailleBits,
-  popcount32,
-  type RenderOptions,
-  render,
-} from "../../src/index.ts";
 import { frame } from "../helpers.ts";
+import { BRAILLE_BASE, brailleBits, popcount32, type RenderOptions, render } from "../internal.ts";
 
 const base: Partial<RenderOptions> = { mode: "braille", cols: 1, cellAspect: 0.5, dither: "none" };
 const white = frame(8, 16, () => [255, 255, 255, 255]);

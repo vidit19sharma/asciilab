@@ -7,7 +7,7 @@ import {
   type Frame,
   SRGB_TO_LINEAR,
   sampleFrame,
-} from "../src/index.ts";
+} from "./internal.ts";
 
 function frame(width: number, height: number, pixels: readonly number[]): Frame {
   return { width, height, data: Uint8ClampedArray.from(pixels) };

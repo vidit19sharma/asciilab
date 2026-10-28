@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { FONTS, parseFlf } from "../../src/index.ts";
+import { FONTS, parseFlf } from "../internal.ts";
 
 /** Builds a minimal valid font: every required char is a `height`-line blank glyph. */
 function toyFont(

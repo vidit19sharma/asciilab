@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { FONT_NAMES, FONTS, parseFlf } from "../../src/index.ts";
+import { FONT_NAMES, FONTS, parseFlf } from "../internal.ts";
 
 test("ten bundled fonts", () => {
   expect(FONT_NAMES).toEqual([

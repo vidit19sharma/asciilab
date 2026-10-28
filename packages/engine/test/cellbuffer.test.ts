@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createCellBuffer } from "../src/index.ts";
+import { createCellBuffer } from "./internal.ts";
 
 test("allocates zero-filled arrays sized to cols*rows", () => {
   const buf = createCellBuffer(3, 2);

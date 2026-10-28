@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { linearToSrgb, SRGB_TO_LINEAR } from "../src/index.ts";
+import { linearToSrgb, SRGB_TO_LINEAR } from "./internal.ts";
 
 test("LUT endpoints and length", () => {
   expect(SRGB_TO_LINEAR).toHaveLength(256);

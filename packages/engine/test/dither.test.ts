@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bayerMatrix, DITHERS, type Dither, hashNoise, quantize } from "../src/index.ts";
+import { bayerMatrix, DITHERS, type Dither, hashNoise, quantize } from "./internal.ts";
 
 function uniform(w: number, h: number, v: number): Float32Array {
   return new Float32Array(w * h).fill(v);

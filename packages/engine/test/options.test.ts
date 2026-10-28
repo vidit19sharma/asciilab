@@ -5,7 +5,7 @@ import {
   RAMP_STANDARD,
   type RenderOptions,
   resolveOptions,
-} from "../src/index.ts";
+} from "./internal.ts";
 
 const ASCII_PRINTABLE = Array.from({ length: 95 }, (_, i) => String.fromCodePoint(32 + i)).join("");
 const BLOCKS = "▀▄█▌▐░▒▓";

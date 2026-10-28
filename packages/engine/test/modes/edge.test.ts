@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { type RenderOptions, render, sobel } from "../../src/index.ts";
 import { frame, type Rgba } from "../helpers.ts";
+import { type RenderOptions, render, sobel } from "../internal.ts";
 
 const BLACK: Rgba = [0, 0, 0, 255];
 const WHITE: Rgba = [255, 255, 255, 255];

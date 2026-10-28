@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { frame, rgbAt } from "../helpers.ts";
 import {
   BLOCK_SETS,
   HALF_BLOCKS,
@@ -6,8 +7,7 @@ import {
   type RenderOptions,
   render,
   sextantGlyph,
-} from "../../src/index.ts";
-import { frame, rgbAt } from "../helpers.ts";
+} from "../internal.ts";
 
 const W = [255, 255, 255, 255] as const;
 const K = [0, 0, 0, 255] as const;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { FONT_NAMES, FONTS, parseFlf, renderFiglet } from "../../src/index.ts";
+import { FONT_NAMES, FONTS, parseFlf, renderFiglet } from "../internal.ts";
 
 const standard = parseFlf(FONTS.standard);
 const small = parseFlf(FONTS.small);

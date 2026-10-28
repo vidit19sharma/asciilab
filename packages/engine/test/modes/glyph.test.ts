@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { type Atlas, type AtlasJson, DEFAULT_ATLAS, loadAtlas } from "../../src/atlas.ts";
+import { cellTargetMask, hammingShortlist, renderGlyph } from "../../src/modes/glyph.ts";
+import { frame, rgbAt } from "../helpers.ts";
 import {
   createCellBuffer,
   type Frame,
@@ -11,9 +13,7 @@ import {
   sampleFrame,
   subcellGrid,
   toneField,
-} from "../../src/index.ts";
-import { cellTargetMask, hammingShortlist, renderGlyph } from "../../src/modes/glyph.ts";
-import { frame, rgbAt } from "../helpers.ts";
+} from "../internal.ts";
 
 const LEFT = 0x33333333;
 const RIGHT = 0xcccccccc;

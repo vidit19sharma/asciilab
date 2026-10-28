@@ -1,0 +1,21 @@
+// Test-only barrel: public API plus engine internals that unit tests reach into.
+export * from "../src/atlas.ts";
+export * from "../src/cellbuffer.ts";
+export * from "../src/color.ts";
+export * from "../src/dither.ts";
+export * from "../src/figlet/index.ts";
+export * from "../src/geometry.ts";
+export { VERSION } from "../src/index.ts";
+export * from "../src/modes/blocks.ts";
+export * from "../src/modes/braille.ts";
+export * from "../src/modes/edge.ts";
+export * from "../src/modes/glyph.ts";
+export * from "../src/modes/subcells.ts";
+export * from "../src/modes/tone.ts";
+export * from "../src/options.ts";
+export * from "../src/ramps.ts";
+export * from "../src/render.ts";
+export * from "../src/sample.ts";
+export * from "../src/srgb.ts";
+export * from "../src/tone.ts";
+export * from "../src/types.ts";

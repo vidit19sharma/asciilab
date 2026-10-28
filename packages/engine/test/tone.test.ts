@@ -5,7 +5,7 @@ import {
   SRGB_TO_LINEAR,
   type SubcellField,
   toneField,
-} from "../src/index.ts";
+} from "./internal.ts";
 
 type ToneOpts = Pick<RenderOptions, "luma" | "brightness" | "contrast" | "gamma">;
 const DEFAULTS: ToneOpts = { luma: "rec709", brightness: 0, contrast: 0, gamma: 1 };

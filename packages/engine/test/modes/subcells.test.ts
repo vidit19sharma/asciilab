@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { frame, rgbAt } from "../helpers.ts";
 import {
   createCellBuffer,
   type Frame,
@@ -12,8 +13,7 @@ import {
   subcellGrid,
   subcellMasks,
   toneField,
-} from "../../src/index.ts";
-import { frame, rgbAt } from "../helpers.ts";
+} from "../internal.ts";
 
 function makeCtx(f: Frame, options: Partial<RenderOptions>): RenderContext {
   const opts = resolveOptions(options);

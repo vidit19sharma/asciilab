@@ -1,21 +1,50 @@
-export const VERSION = "0.0.0";
+export const VERSION = "1.0.0";
 
-export * from "./atlas.ts";
-export * from "./cellbuffer.ts";
-export * from "./color.ts";
-export * from "./dither.ts";
-export * from "./figlet/index.ts";
-export * from "./geometry.ts";
-export * from "./modes/blocks.ts";
-export * from "./modes/braille.ts";
-export * from "./modes/edge.ts";
-export * from "./modes/glyph.ts";
-export * from "./modes/subcells.ts";
-export * from "./modes/tone.ts";
-export * from "./options.ts";
-export * from "./ramps.ts";
-export * from "./render.ts";
-export * from "./sample.ts";
-export * from "./srgb.ts";
-export * from "./tone.ts";
-export * from "./types.ts";
+export { createCellBuffer } from "./cellbuffer.ts";
+export {
+  type FigFont,
+  type FigletLayout,
+  type FigletOptions,
+  FONT_NAMES,
+  FONTS,
+  type FontName,
+  figletToCells,
+  parseFlf,
+  renderFiglet,
+} from "./figlet/index.ts";
+export { rowsFor } from "./geometry.ts";
+export { DEFAULT_GLYPH_SET, DEFAULT_OPTIONS, RAMP_STANDARD, resolveOptions } from "./options.ts";
+export { calibrateRamp, RAMPS, type RampPreset } from "./ramps.ts";
+export { render } from "./render.ts";
+export {
+  type AnsiOptions,
+  escapeHtml,
+  type HtmlOptions,
+  type SvgOptions,
+  stripAnsi,
+  type TextOptions,
+  toAnsi,
+  toHtml,
+  toSvg,
+  toText,
+} from "./serialize/index.ts";
+export {
+  BACKGROUNDS,
+  type Background,
+  BLOCK_SETS,
+  type BlockSet,
+  CELL_FLAG_TRANSPARENT,
+  type CellBuffer,
+  COLOR_DEPTHS,
+  COLOR_MODES,
+  type ColorDepth,
+  type ColorMode,
+  DITHERS,
+  type Dither,
+  type Frame,
+  LUMAS,
+  type Luma,
+  MODES,
+  type Mode,
+  type RenderOptions,
+} from "./types.ts";

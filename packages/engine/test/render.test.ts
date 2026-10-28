@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { CELL_FLAG_TRANSPARENT, type CellBuffer, render } from "../src/index.ts";
 import { frame, rgbAt } from "./helpers.ts";
+import { CELL_FLAG_TRANSPARENT, type CellBuffer, render } from "./internal.ts";
 
 const gray = frame(16, 16, (x, y) => [(x * 16 + y * 7) % 256, (x * 9) % 256, y * 15, 255]);
 const half = frame(4, 4, (x) => (x < 2 ? [255, 255, 255, 0] : [255, 255, 255, 255]));

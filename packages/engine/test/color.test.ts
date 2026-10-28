@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { rgbAt } from "./helpers.ts";
 import {
   backgroundRgb,
   createCellBuffer,
@@ -9,8 +10,7 @@ import {
   PALETTE16,
   PALETTE256,
   setCellColor,
-} from "../src/index.ts";
-import { rgbAt } from "./helpers.ts";
+} from "./internal.ts";
 
 describe("palettes", () => {
   test("PALETTE16 entries", () => {

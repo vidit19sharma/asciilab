@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { frame, type Rgba, rgbAt } from "../helpers.ts";
 import {
   cellMeanColors,
   createCellBuffer,
@@ -11,8 +12,7 @@ import {
   rowsFor,
   SRGB_TO_LINEAR,
   sampleFrame,
-} from "../../src/index.ts";
-import { frame, type Rgba, rgbAt } from "../helpers.ts";
+} from "../internal.ts";
 
 const RAMP = Array.from(RAMP_STANDARD);
 const gradient = frame(256, 64, (x) => [x, x, x, 255]);

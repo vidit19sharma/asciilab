@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type BlockSet, type Mode, rowsFor, subcellGrid } from "../src/index.ts";
+import { type BlockSet, type Mode, rowsFor, subcellGrid } from "./internal.ts";
 
 test.each<[Mode, BlockSet, number, number]>([
   ["tone", "quadrant", 1, 1],

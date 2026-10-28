@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { figletToCells } from "../../src/index.ts";
+import { figletToCells } from "../internal.ts";
 
 test("cols = longest line, short lines space-padded, colours/flags zero", () => {
   const buf = figletToCells(["ab", "c"]);
