@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, test } from "vitest";
+import { expect, test } from "vitest";
 import {
   type CellBuffer,
   createCellBuffer,
@@ -10,16 +10,12 @@ import {
   RAMP_STANDARD,
   RAMPS,
   render,
-  rowsFor,
   stripAnsi,
   toAnsi,
   toText,
 } from "../src/index.ts";
-import { gradient } from "./fixtures.ts";
 
 const RUNS = { numRuns: 200 };
-// 200 renders of up to 64k px each; generous for v8 coverage instrumentation.
-const SLOW = 60_000;
 
 /** Deterministic xorshift fill — "random pixels" without 256 KB fast-check arrays. */
 function noiseFrame(width: number, height: number, seed: number): Frame {
@@ -34,21 +30,26 @@ function noiseFrame(width: number, height: number, seed: number): Frame {
   return { width, height, data };
 }
 
+// ≤ 64×64 = 4096 px keeps 200 runs fast while cols (8..400) still exceeds w on most runs.
 const frameArb = fc
-  .integer({ min: 1, max: 512 })
-  .chain((w) =>
-    fc.record({
-      w: fc.constant(w),
-      h: fc.integer({ min: 1, max: Math.min(512, Math.floor(65536 / w)) }),
-      seed: fc.integer(),
-    }),
-  )
+  .record({
+    w: fc.integer({ min: 1, max: 64 }),
+    h: fc.integer({ min: 1, max: 64 }),
+    seed: fc.integer(),
+  })
   .map(({ w, h, seed }) => noiseFrame(w, h, seed));
 
 function rampIndices(cells: CellBuffer, ramp: string): number[] {
   const glyphs = [...ramp];
   return Array.from(cells.glyphs, (cp) => glyphs.indexOf(String.fromCodePoint(cp)));
 }
+
+/** ASCII plus braille (BMP) and sextants (astral, two UTF-16 code units). */
+const glyphArb = fc.oneof(
+  fc.integer({ min: 0x20, max: 0x7e }),
+  fc.integer({ min: 0x2800, max: 0x28ff }),
+  fc.integer({ min: 0x1fb00, max: 0x1fb3b }),
+);
 
 const cellsArb = fc
   .record({ cols: fc.integer({ min: 1, max: 40 }), rows: fc.integer({ min: 1, max: 20 }) })
@@ -58,7 +59,7 @@ const cellsArb = fc
     return fc.record({
       cols: fc.constant(cols),
       rows: fc.constant(rows),
-      glyphs: fc.array(fc.integer({ min: 0x20, max: 0x7e }), { minLength: n, maxLength: n }),
+      glyphs: fc.array(glyphArb, { minLength: n, maxLength: n }),
       fg: bytes,
       bg: bytes,
       flags: fc.uint8Array({ minLength: n, maxLength: n, max: 1 }),
@@ -73,52 +74,70 @@ const cellsArb = fc
     return cells;
   });
 
-test(
-  "output dims are cols × rowsFor(...)",
-  () => {
-    fc.assert(
-      fc.property(
-        frameArb,
-        fc.integer({ min: 8, max: 400 }),
-        fc.double({ min: 0.3, max: 0.8, noNaN: true }),
-        (frame, cols, cellAspect) => {
-          const cells = render(frame, { mode: "tone", dither: "none", cols, cellAspect });
-          expect(cells.cols).toBe(cols);
-          expect(cells.rows).toBe(rowsFor(frame.width, frame.height, cols, cellAspect));
-        },
-      ),
-      RUNS,
-    );
-  },
-  SLOW,
-);
+test("output dims are cols × max(1, round(cols · h/w · aspect))", () => {
+  fc.assert(
+    fc.property(
+      frameArb,
+      fc.integer({ min: 8, max: 400 }),
+      fc.double({ min: 0.3, max: 0.8, noNaN: true }),
+      (frame, cols, cellAspect) => {
+        const cells = render(frame, { mode: "tone", dither: "none", cols, cellAspect });
+        expect(cells.cols).toBe(cols);
+        expect(cells.rows).toBe(
+          Math.max(1, Math.round(cols * (frame.height / frame.width) * cellAspect)),
+        );
+      },
+    ),
+    RUNS,
+  );
+});
 
-test(
-  "invert is an exact involution on the ramp index (tone, dither none)",
-  () => {
-    const n = [...RAMP_STANDARD].length;
-    fc.assert(
-      fc.property(frameArb, fc.integer({ min: 8, max: 120 }), (frame, cols) => {
-        const base = { mode: "tone", dither: "none", cols } as const;
-        const plain = rampIndices(render(frame, base), RAMP_STANDARD);
-        const inverted = rampIndices(render(frame, { ...base, invert: true }), RAMP_STANDARD);
-        expect(inverted).toEqual(plain.map((i) => n - 1 - i));
-      }),
-      RUNS,
-    );
-  },
-  SLOW,
-);
+test("invert is an exact involution on the ramp index (tone, dither none)", () => {
+  const n = [...RAMP_STANDARD].length;
+  fc.assert(
+    fc.property(frameArb, fc.integer({ min: 8, max: 120 }), (frame, cols) => {
+      const base = { mode: "tone", dither: "none", cols } as const;
+      const plain = rampIndices(render(frame, base), RAMP_STANDARD);
+      const inverted = rampIndices(render(frame, { ...base, invert: true }), RAMP_STANDARD);
+      expect(inverted).toEqual(plain.map((i) => n - 1 - i));
+    }),
+    RUNS,
+  );
+});
 
-describe.each(Object.entries(RAMPS))("ramp %s", (_, ramp) => {
-  test("index is non-decreasing across a left→right gradient", () => {
-    const g = gradient();
-    const row = { width: 256, height: 1, data: g.data.slice(0, 256 * 4) };
-    const cells = render(row, { mode: "tone", dither: "none", cols: 64, cellAspect: 1, ramp });
-    const idx = rampIndices(cells, ramp);
-    expect(idx).not.toContain(-1);
-    for (let i = 1; i < idx.length; i++) expect(idx[i]!).toBeGreaterThanOrEqual(idx[i - 1]!);
-  });
+const customRampArb = fc
+  .uniqueArray(fc.integer({ min: 0x21, max: 0x7e }), { minLength: 2, maxLength: 12 })
+  .map((cps) => String.fromCodePoint(...cps));
+
+const toneArb = fc.record({
+  ramp: fc.oneof(fc.constantFrom(...Object.values(RAMPS)), customRampArb),
+  contrast: fc.double({ min: -0.9, max: 0.9, noNaN: true }),
+  brightness: fc.double({ min: -0.5, max: 0.5, noNaN: true }),
+  gamma: fc.double({ min: 0.5, max: 2.5, noNaN: true }),
+  luma: fc.constantFrom("rec709", "rec601"),
+});
+
+const grayPairArb = fc
+  .tuple(fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }))
+  .map(([x, y]): readonly [number, number] => (x <= y ? [x, y] : [y, x]));
+
+test("ramp index is monotonic in gray level (reversed under invert)", () => {
+  fc.assert(
+    fc.property(grayPairArb, toneArb, ([a, b], tone) => {
+      const frame: Frame = {
+        width: 2,
+        height: 1,
+        data: new Uint8ClampedArray([a, a, a, 255, b, b, b, 255]),
+      };
+      const opts = { ...tone, mode: "tone", dither: "none", cols: 2, cellAspect: 1 } as const;
+      const plain = rampIndices(render(frame, opts), tone.ramp);
+      const inverted = rampIndices(render(frame, { ...opts, invert: true }), tone.ramp);
+      expect(plain).not.toContain(-1);
+      expect(plain[0]!).toBeLessThanOrEqual(plain[1]!);
+      expect(inverted[0]!).toBeGreaterThanOrEqual(inverted[1]!);
+    }),
+    RUNS,
+  );
 });
 
 test("toText has one line per row", () => {

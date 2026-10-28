@@ -1,0 +1,3 @@
+packages/engine/test/goldens/*.txt -text
+packages/engine/test/figlet/goldens/*.txt -text
+*.flf -text
