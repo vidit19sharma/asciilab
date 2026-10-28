@@ -80,6 +80,7 @@ export function ExportBar(): JSX.Element {
         type="button"
         disabled={!ready}
         className={buttonClass}
+        id="copy-text"
         onClick={() => void copy("text")}
       >
         {strings.export.copyText}
@@ -88,6 +89,7 @@ export function ExportBar(): JSX.Element {
         type="button"
         disabled={!ready}
         className={buttonClass}
+        id="copy-ansi"
         onClick={() => void copy("ansi")}
       >
         {strings.export.copyAnsi}

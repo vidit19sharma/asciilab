@@ -76,6 +76,7 @@ export function DitherSection(): JSX.Element {
     <Section name="dither" title={t.sections.dither}>
       <Select
         label={t.dither}
+        hideLabel
         value={dither}
         options={DITHER_OPTIONS}
         onChange={(v) => setOptions({ dither: v })}

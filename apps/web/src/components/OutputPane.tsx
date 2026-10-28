@@ -80,7 +80,12 @@ export function OutputPane(): JSX.Element {
           {strings.output.plainText}
         </button>
       </div>
-      <div className="relative overflow-auto max-h-[70vh] min-h-64" style={SURFACE[background]}>
+      <div
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll wide output (WCAG 2.1.1, axe scrollable-region-focusable)
+        tabIndex={0}
+        className="relative overflow-auto max-h-[70vh] min-h-64"
+        style={SURFACE[background]}
+      >
         <pre
           id="output"
           ref={outRef}

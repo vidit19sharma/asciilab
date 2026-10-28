@@ -1,0 +1,59 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { waitForRender } from "./helpers.render.ts";
+import { gotoAndSettle } from "./helpers.ts";
+
+async function audit(page: Page, label: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  for (const v of violations.filter((x) => !blocking.includes(x))) {
+    console.log(`[axe ${label}] ${v.impact ?? "?"} ${v.id}: ${v.help} (${v.nodes.length})`);
+  }
+  expect(
+    blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+  ).toEqual([]);
+}
+
+for (const theme of ["dark", "light"] as const) {
+  test.describe(`${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("asciilab.theme", t), theme);
+    });
+
+    test("/ has no serious or critical violations", async ({ page }) => {
+      await gotoAndSettle(page, "/");
+      await waitForRender(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await audit(page, `${theme} /`);
+    });
+
+    test("/text has no serious or critical violations", async ({ page }) => {
+      await gotoAndSettle(page, "/text");
+      await audit(page, `${theme} /text`);
+    });
+
+    test("/privacy has no serious or critical violations", async ({ page }) => {
+      await gotoAndSettle(page, "/privacy");
+      await audit(page, `${theme} /privacy`);
+    });
+  });
+}
+
+test.describe("overlays on /", () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoAndSettle(page, "/");
+    await waitForRender(page);
+  });
+
+  test("shortcuts dialog open", async ({ page }) => {
+    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await audit(page, "help dialog");
+  });
+
+  test("download menu open", async ({ page }) => {
+    await page.locator("#download-trigger").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await audit(page, "download menu");
+  });
+});

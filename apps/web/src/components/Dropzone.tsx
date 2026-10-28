@@ -33,6 +33,7 @@ export function Dropzone(props: {
     >
       <input
         ref={props.inputRef}
+        id="file-input"
         type="file"
         accept="image/*"
         tabIndex={-1}

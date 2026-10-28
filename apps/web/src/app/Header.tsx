@@ -1,9 +1,12 @@
 import * as Tabs from "@radix-ui/react-tabs";
 import type { JSX } from "react";
+import { ShortcutsDialog } from "../components/ShortcutsDialog.tsx";
+import { appStore, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
 import { navigate, type Route } from "./router.ts";
 import { type ThemePref, useTheme } from "./theme.ts";
+import { useShortcuts } from "./useShortcuts.ts";
 
 const NEXT_THEME: Record<ThemePref, ThemePref> = { system: "dark", dark: "light", light: "system" };
 
@@ -12,6 +15,8 @@ const tabClass =
 
 export function Header(props: { route: Route }): JSX.Element {
   const { pref, setPref } = useTheme();
+  const helpOpen = useAppStore((s) => s.helpOpen);
+  useShortcuts(props.route);
   const tab = props.route.kind === "image" || props.route.kind === "text" ? props.route.kind : "";
   return (
     <header className="border-b border-line bg-surface">
@@ -55,7 +60,19 @@ export function Header(props: { route: Route }): JSX.Element {
           >
             {strings.theme.glyph[pref]}
           </button>
-          <span data-mount="help-button" />
+          <button
+            type="button"
+            data-mount="help-button"
+            aria-label={strings.help.button}
+            title={strings.help.button}
+            aria-haspopup="dialog"
+            aria-expanded={helpOpen}
+            onClick={() => appStore.getState().setRuntime({ helpOpen: !helpOpen })}
+            className="font-mono size-8 text-text border border-line rounded-sm hover:border-line-strong"
+          >
+            ?
+          </button>
+          <ShortcutsDialog />
           <a
             href="https://github.com/vidit19sharma/asciilab"
             rel="noreferrer"

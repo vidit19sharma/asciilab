@@ -150,6 +150,7 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
     <div ref={rootRef} className="relative">
       <button
         ref={triggerRef}
+        id="download-trigger"
         type="button"
         disabled={props.disabled}
         aria-haspopup="menu"

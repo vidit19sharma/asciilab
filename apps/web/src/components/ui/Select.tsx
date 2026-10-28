@@ -14,6 +14,8 @@ export interface SelectProps<T extends string> {
   value: T;
   options: readonly SelectOption<T>[];
   onChange(value: T): void;
+  /** Keep the label for assistive tech only (a section title already names the control). */
+  hideLabel?: boolean;
 }
 
 export function Select<T extends string>({
@@ -21,11 +23,12 @@ export function Select<T extends string>({
   value,
   options,
   onChange,
+  hideLabel = false,
 }: SelectProps<T>): JSX.Element {
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
-      <span id={id} className={labelClass}>
+      <span id={id} className={hideLabel ? "sr-only" : labelClass}>
         {label}
       </span>
       <RadixSelect.Root
