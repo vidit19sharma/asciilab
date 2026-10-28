@@ -65,6 +65,8 @@ export const strings = {
       `Downscaled from ${width}×${height} for speed. Output quality is unaffected at ≤400 columns.`,
     workFactorLowered: (value: number): string =>
       `Glyph matching was slow, so work factor was lowered to ${value}.`,
+    pngClamped: (scale: number): string =>
+      `PNG scale reduced to ${scale}× to stay under the browser canvas limit.`,
   },
   output: {
     ariaLabel: (cols: number, rows: number): string =>
@@ -153,5 +155,21 @@ export const strings = {
     blockSets: { half: "Half", quadrant: "Quadrant", sextant: "Sextant" },
     sextantHint: "Sextants need a font with Legacy Computing symbols",
     workFactor: "Work factor",
+  },
+  export: {
+    label: "Export",
+    copyText: "Copy text",
+    copyAnsi: "Copy ANSI",
+    copyHtml: "Copy HTML",
+    download: "Download",
+    downloadMenu: "Download formats",
+    shareLink: "Share link",
+    copied: "Copied",
+    linkCopied: "Link copied",
+    pngScale: "PNG scale",
+    transparent: "Transparent background",
+    fallbackTitle: "Copy manually",
+    fallbackBody: "Copying was blocked. Select the text below and press Ctrl/Cmd+C.",
+    fallbackClose: "Close",
   },
 } as const;

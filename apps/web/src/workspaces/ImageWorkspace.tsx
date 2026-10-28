@@ -2,6 +2,7 @@ import { type JSX, useEffect } from "react";
 import { hasFrame, loadDemo } from "../app/controller.ts";
 import { useRenderLoop } from "../app/useRenderLoop.ts";
 import { Controls } from "../components/Controls/Controls.tsx";
+import { ExportBar } from "../components/ExportBar.tsx";
 import { OutputPane } from "../components/OutputPane.tsx";
 import { SourcePanel } from "../components/SourcePanel.tsx";
 import { StatusLine } from "../components/StatusLine.tsx";
@@ -24,7 +25,7 @@ export function ImageWorkspace(): JSX.Element {
       <div className="flex flex-col gap-2 min-w-0">
         <OutputPane />
         <StatusLine />
-        <div data-mount="export-bar" />
+        <ExportBar />
       </div>
       <Controls />
     </div>
