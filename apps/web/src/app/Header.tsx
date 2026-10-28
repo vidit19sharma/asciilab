@@ -18,14 +18,24 @@ export function Header(props: { route: Route }): JSX.Element {
       <div className="max-w-screen-2xl mx-auto px-4 min-h-12 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link href="/" className="font-mono font-semibold text-text">
           {strings.wordmark}
-          <span className="text-accent">.</span>
+          <span className="text-accent">{strings.wordmarkDot}</span>
         </Link>
         <Tabs.Root value={tab} activationMode="manual">
           <Tabs.List aria-label={strings.tabs.label} className="flex">
-            <Tabs.Trigger value="image" className={tabClass} onClick={() => navigate("/")}>
+            <Tabs.Trigger
+              value="image"
+              aria-controls="main"
+              className={tabClass}
+              onClick={() => navigate("/")}
+            >
               {strings.tabs.image}
             </Tabs.Trigger>
-            <Tabs.Trigger value="text" className={tabClass} onClick={() => navigate("/text")}>
+            <Tabs.Trigger
+              value="text"
+              aria-controls="main"
+              className={tabClass}
+              onClick={() => navigate("/text")}
+            >
               {strings.tabs.text}
             </Tabs.Trigger>
           </Tabs.List>

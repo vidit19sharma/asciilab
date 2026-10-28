@@ -13,6 +13,11 @@ const config: ViteUserConfig = defineConfig({
   build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   test: {
     environment: "happy-dom",
+    environmentOptions: {
+      happyDOM: {
+        settings: { disableJavaScriptFileLoading: true, handleDisabledFileLoadingAsSuccess: true },
+      },
+    },
     include: ["test/**/*.test.{ts,tsx}"],
     exclude: ["e2e/**"],
   },

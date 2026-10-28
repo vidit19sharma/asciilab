@@ -1,5 +1,6 @@
 export const strings = {
   wordmark: "asciilab",
+  wordmarkDot: ".",
   skipLink: "Skip to content",
   tabs: { label: "Mode", image: "Image", text: "Text" },
   badge: "Runs on your device. Nothing is uploaded.",
@@ -30,9 +31,11 @@ export const strings = {
     analytics:
       "Analytics: anonymous page-view counts via Cloudflare Web Analytics (no cookies, no fingerprinting), only on the production site.",
     cspBefore: "A strict Content-Security-Policy, including ",
+    cspDirective: "connect-src 'self'",
     cspAfter:
       ", prevents any code path from sending your data anywhere else. You can verify all of this in the ",
     cspLink: "source code on GitHub",
+    cspEnd: ".",
   },
   about: {
     title: "About",

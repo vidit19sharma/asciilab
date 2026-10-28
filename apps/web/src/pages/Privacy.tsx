@@ -14,7 +14,7 @@ export function Privacy(): JSX.Element {
       <p>{s.analytics}</p>
       <p>
         {s.cspBefore}
-        <code className="font-mono text-accent">connect-src 'self'</code>
+        <code className="font-mono text-accent">{s.cspDirective}</code>
         {s.cspAfter}
         <a
           className="text-accent underline underline-offset-2"
@@ -23,7 +23,7 @@ export function Privacy(): JSX.Element {
         >
           {s.cspLink}
         </a>
-        .
+        {s.cspEnd}
       </p>
     </article>
   );

@@ -24,6 +24,20 @@ test("header shows wordmark, tabs and privacy badge", async ({ page }) => {
   await expect(header.getByText("Runs on your device. Nothing is uploaded.")).toBeVisible();
 });
 
+test("tabs control the existing #main region", async ({ page }) => {
+  await gotoAndSettle(page, "/");
+  const tabs = page.getByRole("tab");
+  await expect(tabs).toHaveCount(2);
+  for (const tab of await tabs.all()) await expect(tab).toHaveAttribute("aria-controls", "main");
+  await expect(page.locator("#main")).toHaveCount(1);
+});
+
+test("unknown path is noindex without canonical", async ({ page }) => {
+  await gotoAndSettle(page, "/nope");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+});
+
 test("clicking the Text tab navigates to /text", async ({ page }) => {
   await gotoAndSettle(page, "/");
   await page.getByRole("tab", { name: "Text" }).click();
