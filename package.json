@@ -1,0 +1,23 @@
+{
+  "name": "asciilab-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "changeset": "changeset",
+    "release": "pnpm -r build && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.3",
+    "@changesets/cli": "^3.0.3",
+    "typescript": "^5.9.3"
+  }
+}

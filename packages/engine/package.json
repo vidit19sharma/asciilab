@@ -1,0 +1,44 @@
+{
+  "name": "@asciilab/engine",
+  "version": "0.0.0",
+  "description": "Zero-dependency TypeScript engine for ASCII / ANSI / braille / block art",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vidit19sharma/asciilab.git",
+    "directory": "packages/engine"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:update-goldens": "UPDATE_GOLDENS=1 vitest run",
+    "gen:atlas": "node --experimental-strip-types scripts/gen-atlas.ts",
+    "gen:fonts": "node --experimental-strip-types scripts/gen-fonts.ts"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.0.13",
+    "@vitest/coverage-v8": "^5.0.5",
+    "fast-check": "^4.10.2",
+    "tsdown": "^0.23.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.5"
+  }
+}

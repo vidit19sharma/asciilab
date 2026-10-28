@@ -1,0 +1,39 @@
+{
+  "name": "asciilab",
+  "version": "0.0.0",
+  "description": "Convert images and text to ASCII / ANSI / braille / block art from the command line",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "asciilab": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vidit19sharma/asciilab.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@asciilab/engine": "workspace:*",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "tsdown": "^0.23.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.5"
+  }
+}
