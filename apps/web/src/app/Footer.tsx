@@ -3,7 +3,7 @@ import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
 
 const linkClass =
-  "inline-flex py-0.5 pointer-coarse:py-2.5 text-text-2 transition-[color,scale] duration-120 ease-out hover:text-text active:scale-[.97]";
+  "inline-flex items-center py-0.5 pointer-coarse:min-h-11 text-text-2 transition-[color,scale] duration-120 ease-out hover:text-text active:scale-[.97]";
 const REPO = "https://github.com/vidit19sharma/asciilab";
 const NPM_PACKAGES = ["asciilab", "@asciilab/engine"] as const;
 
@@ -27,7 +27,7 @@ export function Footer(): JSX.Element {
         <div className="flex flex-col gap-2">
           <Link
             href="/"
-            className="self-start text-[17px] font-semibold tracking-[-0.02em] text-text"
+            className="self-start pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-[17px] font-semibold tracking-[-0.02em] text-text"
           >
             {strings.wordmark}
             <span className="text-accent">{strings.wordmarkDot}</span>
