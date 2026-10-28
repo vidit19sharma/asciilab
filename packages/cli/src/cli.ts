@@ -103,6 +103,9 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
     const debug = "debug" in cmd && cmd.debug;
     const msg = err instanceof Error ? err.message : String(err);
     io.stderr.write(`asciilab: ${debug && err instanceof Error ? err.stack : msg}\n`);
+    if (debug && err instanceof Error && err.cause instanceof Error) {
+      io.stderr.write(`caused by: ${err.cause.stack}\n`);
+    }
     return 1;
   }
 }

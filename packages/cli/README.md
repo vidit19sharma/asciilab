@@ -1,7 +1,7 @@
 # asciilab
 
 Convert images and text to ASCII / ANSI / braille / block art from the command line.
-Built on [`@asciilab/engine`](../engine).
+Built on [`@asciilab/engine`](https://github.com/vidit19sharma/asciilab/tree/main/packages/engine).
 
 ## Install
 

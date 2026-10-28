@@ -75,7 +75,9 @@ describe("parseCommand: invalid argv throws UsageError naming the problem", () =
     [["a.png", "-f", "slant"], /--font/],
     [["a.png", "b.png"], /Unexpected argument "b.png"/],
     [["fonts", "x"], /fonts takes no arguments/],
-    [["a.png", "--work-factor", "2"], /workFactor must be/],
+    [["a.png", "--work-factor", "2"], /^--work-factor must be/],
+    [["a.png", "--edge-blend", "5"], /^--edge-blend/],
+    [["a.png", "-a", "-1"], /^--aspect/],
   ];
   it.each(cases)("%j", (argv, message) => {
     expect(() => parseCommand(argv)).toThrow(UsageError);

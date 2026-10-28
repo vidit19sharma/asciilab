@@ -47,7 +47,14 @@ export function defaultDepth(
 }
 
 export async function readInput(path: string): Promise<Buffer> {
-  if (path !== "-") return readFile(path);
+  if (path !== "-") {
+    try {
+      return await readFile(path);
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException).code !== "ENOENT") throw cause;
+      throw new Error(`Can't read ${path}: no such file`, { cause });
+    }
+  }
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks);
@@ -66,7 +73,8 @@ export async function decode(buf: Buffer, label: string): Promise<Frame> {
       data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
     };
   } catch (cause) {
-    throw new Error(`Couldn't decode ${label}`, { cause });
+    const reason = (cause instanceof Error ? cause.message : String(cause)).split("\n")[0];
+    throw new Error(`Couldn't decode ${label}: ${reason}`, { cause });
   }
 }
 

@@ -64,10 +64,24 @@ describe("image", () => {
     expect(r.out).toBe(`${toText(render(frame, { cols: 24 }))}\n`);
   });
 
+  it("--out x.txt equals engine toText", () => {
+    const out = join(dir, "x.txt");
+    const r = cli([fixture, "-w", "16", "-o", out]);
+    expect(r.code).toBe(0);
+    expect(r.out).toBe("");
+    expect(readFileSync(out, "utf8")).toBe(`${toText(render(frame, { cols: 16 }))}\n`);
+  });
+
+  it("--out x.html declares utf-8", () => {
+    const out = join(dir, "x.html");
+    expect(cli([fixture, "-w", "16", "-o", out]).code).toBe(0);
+    const html = readFileSync(out, "utf8");
+    expect(html).toContain("<pre");
+    expect(html).toContain('<meta charset="utf-8">');
+  });
+
   it.each([
-    ["x.txt", "\n"],
     ["x.ansi", "\x1b["],
-    ["x.html", "<pre"],
     ["x.svg", "<svg"],
     ["x.png", "\x89PNG"],
   ])("--out %s writes the file and nothing to stdout", (name, magic) => {
@@ -82,7 +96,7 @@ describe("image", () => {
     const missing = join(dir, "missing.png");
     const r = cli([missing]);
     expect(r.code).toBe(1);
-    expect(r.err).toContain(missing);
+    expect(r.err).toContain(`Can't read ${missing}: no such file`);
   });
 
   it("undecodable input exits 1", () => {

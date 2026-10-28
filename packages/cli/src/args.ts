@@ -115,6 +115,29 @@ const TEXT_ONLY = new Set<OptionName>(["font", "layout", "align"]);
 const LAYOUTS = ["full", "fitted", "smushed", "controlled"] as const;
 const ALIGNS = ["left", "center", "right"] as const;
 
+/** Engine option field → CLI flag, for rewriting engine RangeError messages. */
+export const FIELD_TO_FLAG: Readonly<Record<string, string>> = {
+  cols: "--width",
+  cellAspect: "--aspect",
+  ramp: "--ramp",
+  brightness: "--brightness",
+  contrast: "--contrast",
+  gamma: "--gamma",
+  edgeThreshold: "--edge-threshold",
+  edgeBlend: "--edge-blend",
+  workFactor: "--work-factor",
+  mode: "--mode",
+  dither: "--dither",
+  colorMode: "--color",
+  colorDepth: "--depth",
+  background: "--bg",
+  blockSet: "--block-set",
+};
+
+function flagMessage(msg: string): string {
+  return msg.replace(/^(\w+)/, (field: string) => FIELD_TO_FLAG[field] ?? field);
+}
+
 /** `--brightness -0.2` → `--brightness=-0.2`, so parseArgs does not read `-0.2` as a flag. */
 function joinNegativeValues(argv: readonly string[]): string[] {
   const out: string[] = [];
@@ -243,7 +266,7 @@ export function parseCommand(argv: readonly string[]): Command {
       try {
         resolveOptions(o);
       } catch (err) {
-        throw new UsageError(err instanceof Error ? err.message : String(err));
+        throw new UsageError(flagMessage(err instanceof Error ? err.message : String(err)));
       }
       return {
         kind: "image",
