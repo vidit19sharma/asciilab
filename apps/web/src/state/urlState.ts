@@ -163,8 +163,10 @@ export function parseSettings(search: string, base: Settings = DEFAULT_SETTINGS)
 }
 
 /** Whether an entry belongs in the URL: `a` only for manual aspect; `r` xor `rc` by preset. */
-function relevant(e: Entry, s: Settings): boolean {
+function relevant(e: Entry, s: Settings, defaultCols: number): boolean {
   switch (e.key) {
+    case "c":
+      return s.options.cols !== defaultCols;
     case "a":
       return !s.aspectAuto;
     case "r":
@@ -176,9 +178,13 @@ function relevant(e: Entry, s: Settings): boolean {
   }
 }
 
-export function serializeSettings(settings: Settings): string {
+export function serializeSettings(
+  settings: Settings,
+  defaultCols: number = DEFAULT_SETTINGS.options.cols,
+): string {
   const params = new URLSearchParams();
-  for (const e of ENTRIES) if (relevant(e, settings)) params.set(e.key, e.read(settings));
+  for (const e of ENTRIES)
+    if (relevant(e, settings, defaultCols)) params.set(e.key, e.read(settings));
   const qs = params.toString();
   return qs === "" ? "" : `?${qs}`;
 }
@@ -198,12 +204,14 @@ export function useUrlSync(env: UrlEnv = window): void {
   const onImage = useRoute().kind === "image";
   useEffect(() => {
     if (!onImage) return;
-    const write = (): void =>
+    const write = (): void => {
+      const { settings, defaultCols } = appStore.getState();
       env.history.replaceState(
         null,
         "",
-        env.location.pathname + serializeSettings(appStore.getState().settings),
+        env.location.pathname + serializeSettings(settings, defaultCols),
       );
+    };
     const { settings, setSettings } = appStore.getState();
     setSettings(parseSettings(env.location.search, settings));
     write();

@@ -36,25 +36,33 @@ function sphere(size: number, colour: boolean): Frame {
   return { width: size, height: size, data };
 }
 
-const grey = sphere(96, false);
-const base = { cols: 32, cellAspect: 0.5 } as const;
-const coloured = render(sphere(96, true), {
-  ...base,
-  mode: "tone",
-  dither: "floyd-steinberg",
-  colorMode: "fg",
-  colorDepth: "truecolor",
-});
-
 export type SampleKey = "modes" | "dither" | "blocks";
 
 /** Plain-text samples, plus engine-escaped HTML (coloured spans only) for the colour sample. */
-export const samples: { readonly [K in SampleKey]: string } & { readonly ditherHtml: string } = {
-  modes: toText(render(grey, { ...base, mode: "braille", dither: "bayer4" })),
-  dither: toText(coloured),
-  // Strip toHtml's own <pre> wrapper: the landing page supplies the <pre>.
-  ditherHtml: toHtml(coloured, { colorMode: "fg" }).replace(/^<pre[^>]*>|<\/pre>$/g, ""),
-  blocks: toText(render(grey, { ...base, mode: "tone" })),
-};
+export type Samples = { readonly [K in SampleKey]: string } & { readonly ditherHtml: string };
+
+let cache: Samples | null = null;
+
+/** Rendered on first call (the landing page), not at import, so other routes skip the work. */
+export function getSamples(): Samples {
+  if (cache !== null) return cache;
+  const grey = sphere(96, false);
+  const base = { cols: 32, cellAspect: 0.5 } as const;
+  const coloured = render(sphere(96, true), {
+    ...base,
+    mode: "tone",
+    dither: "floyd-steinberg",
+    colorMode: "fg",
+    colorDepth: "truecolor",
+  });
+  cache = {
+    modes: toText(render(grey, { ...base, mode: "braille", dither: "bayer4" })),
+    dither: toText(coloured),
+    // Strip toHtml's own <pre> wrapper: the landing page supplies the <pre>.
+    ditherHtml: toHtml(coloured, { colorMode: "fg" }).replace(/^<pre[^>]*>|<\/pre>$/g, ""),
+    blocks: toText(render(grey, { ...base, mode: "tone" })),
+  };
+  return cache;
+}
 
 export const exportFormats: readonly string[] = [".txt", ".ansi", ".html", ".svg", ".png"];

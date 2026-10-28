@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { Link } from "../app/Link.tsx";
 import { faq, landing } from "./landingCopy.ts";
-import { exportFormats, samples } from "./samples.ts";
+import { exportFormats, getSamples } from "./samples.ts";
 
 const h2 = "font-mono text-xl font-semibold mb-4";
 const sampleClass =
@@ -20,6 +20,7 @@ const faqJsonLd = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 export function Landing(): JSX.Element {
+  const samples = getSamples();
   return (
     <div className="max-w-screen-lg mx-auto px-4 py-12 space-y-16 leading-relaxed">
       <section aria-labelledby="features">

@@ -38,6 +38,7 @@ export function StatusLine(): JSX.Element {
               <a href={strings.issuesUrl} rel="noreferrer" className="underline">
                 {strings.errors.issueLink}
               </a>
+              .
             </>
           )}
         </div>

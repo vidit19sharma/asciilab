@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
-      # Node 24 ships npm >= 11.5.1, required for OIDC trusted publishing (no NPM_TOKEN).
+      # Node 24: npm >= 11.5.1 is required for OIDC trusted publishing; CI tests on .node-version (22) for the engines floor.
       - uses: actions/setup-node@v4
         with:
           node-version: 24

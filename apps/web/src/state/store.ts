@@ -65,6 +65,8 @@ export interface RuntimeState {
   measuredAspect: number | null;
   calibratedRamp: string | null;
   helpOpen: boolean;
+  /** Columns that resets and the URL treat as the default: the engine's, or fitted to the pane. */
+  defaultCols: number;
 }
 
 export interface AppState extends RuntimeState {
@@ -93,6 +95,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   measuredAspect: null,
   calibratedRamp: null,
   helpOpen: false,
+  defaultCols: DEFAULT_OPTIONS.cols,
 });
 
 const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];
@@ -101,10 +104,10 @@ export function presetFor(ramp: string): RampPreset | "custom" {
   return RAMP_ENTRIES.find(([, value]) => value === ramp)?.[0] ?? "custom";
 }
 
-function defaultSettings(): Settings {
+function defaultSettings(cols: number = DEFAULT_OPTIONS.cols): Settings {
   return {
     ...DEFAULT_SETTINGS,
-    options: { ...DEFAULT_OPTIONS },
+    options: { ...DEFAULT_OPTIONS, cols },
     banner: { ...DEFAULT_SETTINGS.banner },
   };
 }
@@ -129,9 +132,10 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
     }),
   setRuntime: (patch) => set(patch),
   resetSection: (name) =>
-    set(({ settings }) => {
+    set(({ settings, defaultCols }) => {
       const options: RenderOptions = { ...settings.options };
-      for (const key of SECTION_KEYS[name]) Object.assign(options, { [key]: DEFAULT_OPTIONS[key] });
+      const defaults: RenderOptions = { ...DEFAULT_OPTIONS, cols: defaultCols };
+      for (const key of SECTION_KEYS[name]) Object.assign(options, { [key]: defaults[key] });
       const next: Settings = { ...settings, options };
       if (name === "size") next.aspectAuto = DEFAULT_SETTINGS.aspectAuto;
       if (name === "characters") {
@@ -140,10 +144,10 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
       }
       return { settings: next };
     }),
-  resetAll: () => set({ settings: defaultSettings() }),
+  resetAll: () => set(({ defaultCols }) => ({ settings: defaultSettings(defaultCols) })),
   resetRender: () =>
-    set(({ settings: { font, fontSize, banner } }) => ({
-      settings: { ...defaultSettings(), font, fontSize, banner },
+    set(({ defaultCols, settings: { font, fontSize, banner } }) => ({
+      settings: { ...defaultSettings(defaultCols), font, fontSize, banner },
     })),
 }));
 

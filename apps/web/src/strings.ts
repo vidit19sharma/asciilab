@@ -66,8 +66,8 @@ export const strings = {
       `Couldn't decode ${name}. Supported: PNG, JPEG, WebP, GIF, BMP, AVIF.`,
     url: "That site doesn't allow direct loading. Download the image and drop it here instead.",
     tooLarge: "This image is too large to process in the browser (max 64 megapixels).",
-    workerCrash: "Rendering failed. Reload the page; if it persists, open an issue.",
-    issueLink: "Open an issue",
+    workerCrash: "Rendering failed. Reload the page — if it keeps happening,",
+    issueLink: "open an issue",
   },
   issuesUrl: "https://github.com/vidit19sharma/asciilab/issues",
   notices: {

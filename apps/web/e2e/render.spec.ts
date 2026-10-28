@@ -20,6 +20,23 @@ test("demo autoloads and the status line reports the render", async ({ page }) =
   expect(text.trim().length).toBeGreaterThan(100);
 });
 
+test.describe("default columns at 1280×800", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("fit the output pane without horizontal overflow", async ({ page }) => {
+    const pane = output(page).locator("..");
+    const [scroll, client] = await pane.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+    expect(scroll).toBeLessThanOrEqual(client);
+    expect(new URL(page.url()).search).toBe("");
+  });
+
+  test("a c URL param still wins", async ({ page }) => {
+    await gotoAndSettle(page, "/?c=200");
+    await expect(output(page)).toHaveAttribute("aria-label", /\b200\b/);
+    await expect(statusLine(page)).toContainText("200 × ");
+  });
+});
+
 test("clear shows the empty state; load demo renders again", async ({ page }) => {
   const before = await renderSeq(page);
   await page.getByRole("button", { name: "Clear" }).click();

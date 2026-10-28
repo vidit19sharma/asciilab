@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   type DrawCtx,
+  fitColumns,
   type MeasureCtx,
   measureCell,
   measureCoverage,
@@ -52,4 +53,13 @@ test("measureCell: measures a run of 100 M glyphs", () => {
   };
   measureCell(ctx, "monospace", 10);
   expect(seen).toEqual(["M".repeat(100)]);
+});
+
+test("fitColumns: whole cells that fit the pane", () => {
+  expect(fitColumns(551, 7.2)).toBe(76);
+});
+
+test("fitColumns: clamps to the engine's 8–400 column range", () => {
+  expect(fitColumns(20, 7.2)).toBe(8);
+  expect(fitColumns(10_000, 7.2)).toBe(400);
 });

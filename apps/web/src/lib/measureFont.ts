@@ -35,6 +35,11 @@ export function measureCell(ctx: MeasureCtx, family: string, px: number): CellMe
   return { w, h, aspect: w / h };
 }
 
+/** Columns of `cellWidth`-px cells that fit in `paneWidth` px, clamped to the engine's 8–400. */
+export function fitColumns(paneWidth: number, cellWidth: number): number {
+  return Math.min(400, Math.max(8, Math.floor(paneWidth / cellWidth)));
+}
+
 /** Ink fraction (alpha > 127) of each glyph drawn in a px × 1.2px cell, keyed by code point. */
 export function measureCoverage(
   ctx: DrawCtx,

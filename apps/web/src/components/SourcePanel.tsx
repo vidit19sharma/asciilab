@@ -65,25 +65,27 @@ export function SourcePanel(): JSX.Element {
       <h2 className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
         {strings.source.heading}
       </h2>
+      {/* Both states share one height (the loaded layout: h-40 thumbnail + 3 rows) so the demo
+          load does not shift the page. */}
       {source === null ? (
         <button
           type="button"
           onClick={pick}
           aria-label={strings.source.dropzone}
-          className="flex flex-col items-center justify-center gap-2 min-h-32 px-3 border border-dashed border-line-strong rounded-sm text-sm text-muted hover:text-text"
+          className="flex flex-col items-center justify-center gap-2 h-62 px-3 border border-dashed border-line-strong rounded-sm text-sm text-muted hover:text-text"
         >
           <span>{strings.source.dropHint}</span>
           <span className="font-mono text-[11px]">{strings.source.formats}</span>
         </button>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 h-62">
           {source.thumbnailUrl !== null && (
             <img
               src={source.thumbnailUrl}
               alt=""
               width={source.originalWidth}
               height={source.originalHeight}
-              className="max-h-40 w-full object-contain border border-line bg-bg"
+              className="h-40 w-full object-contain border border-line bg-bg"
             />
           )}
           <p className="font-mono text-xs text-text truncate" title={source.name}>

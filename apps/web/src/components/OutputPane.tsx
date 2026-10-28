@@ -85,7 +85,9 @@ export function OutputPane(): JSX.Element {
     <section aria-label="Output" className="flex flex-col min-w-0 border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-4 px-3 py-2 border-b border-line">
         <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-          <span aria-hidden="true">Aa</span>
+          <span aria-hidden="true" className="normal-case">
+            Aa
+          </span>
           <input
             type="range"
             min={8}
@@ -96,7 +98,7 @@ export function OutputPane(): JSX.Element {
             onChange={(e) => setSettings({ fontSize: Number(e.currentTarget.value) })}
             className="w-28 accent-accent"
           />
-          <span className="w-8 tabular-nums">{fontSize}px</span>
+          <span className="w-8 normal-case tabular-nums">{fontSize}px</span>
         </label>
         <button
           type="button"
