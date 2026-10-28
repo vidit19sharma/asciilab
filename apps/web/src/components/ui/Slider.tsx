@@ -24,10 +24,10 @@ export function Slider({
   format = twoDp,
 }: SliderProps): JSX.Element {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between">
+    <div className="flex flex-col">
+      <div className="flex items-baseline justify-between gap-3">
         <span className={labelClass}>{label}</span>
-        <span className="font-mono text-xs tabular-nums text-text">{format(value)}</span>
+        <span className="text-readout text-text">{format(value)}</span>
       </div>
       <RadixSlider.Root
         value={[value]}
@@ -37,14 +37,14 @@ export function Slider({
         onValueChange={([v]) => {
           if (v !== undefined) onChange(v);
         }}
-        className="relative flex items-center h-4 select-none touch-none"
+        className="relative flex h-9 items-center select-none touch-none"
       >
-        <RadixSlider.Track className="relative grow h-px bg-line-strong">
-          <RadixSlider.Range className="absolute h-full bg-text" />
+        <RadixSlider.Track className="relative h-1 grow overflow-hidden rounded-full bg-line-strong">
+          <RadixSlider.Range className="absolute h-full rounded-full bg-text-2" />
         </RadixSlider.Track>
         <RadixSlider.Thumb
           aria-label={label}
-          className="block size-3 rounded-sm border border-line-strong bg-surface hover:border-text"
+          className="block size-5 rounded-full bg-text shadow-[0_0_0_1px_var(--control),0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-120 ease-out active:scale-[1.1] cursor-grab active:cursor-grabbing"
         />
       </RadixSlider.Root>
     </div>

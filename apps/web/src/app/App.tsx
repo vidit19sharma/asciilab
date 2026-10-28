@@ -25,9 +25,9 @@ function Workspace(props: {
   usePageMeta(props.title);
   return (
     <>
-      <div className="max-w-screen-2xl mx-auto px-4 pt-4 pb-2">
-        <h1 className="font-mono text-xl font-semibold">{props.h1}</h1>
-        <p className="text-muted text-sm">{props.lede}</p>
+      <div className="mx-auto max-w-[1440px] px-4 pt-10 pb-6 md:px-6">
+        <h1 className="text-h1 text-balance">{props.h1}</h1>
+        <p className="mt-3 max-w-[48ch] text-body-lg text-text-2">{props.lede}</p>
       </div>
       <div data-mount={props.mount}>{props.children}</div>
     </>
@@ -76,10 +76,11 @@ function Page(props: { route: Route }): JSX.Element {
 export function App(): JSX.Element {
   const route = useRoute();
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="flex min-h-dvh flex-col bg-bg">
+      <div aria-hidden="true" className="grain" />
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-accent focus:text-accent-contrast focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-10 focus:bg-accent focus:px-4 focus:py-2.5 focus:text-label focus:text-accent-ink"
       >
         {strings.skipLink}
       </a>

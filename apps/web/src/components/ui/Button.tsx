@@ -1,31 +1,69 @@
-import type { ButtonHTMLAttributes, JSX } from "react";
+import type { ComponentProps, JSX, ReactNode } from "react";
 
-export const labelClass = "font-mono text-[11px] uppercase tracking-[0.08em] text-muted";
+/** Sentence-case control label (DESIGN.md `text-label`). */
+export const labelClass = "text-label text-text-2";
 
 const VARIANT = {
-  outline: "border border-line hover:border-line-strong",
-  ghost: "border border-transparent hover:border-line",
+  primary: "bg-accent text-accent-ink hover:brightness-110",
+  secondary:
+    "border border-line-strong bg-surface-2 text-text shadow-hairline hover:border-control",
+  ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
+  icon: "text-text-2 hover:bg-surface-2 hover:text-text",
 } as const;
 
-const SIZE = { sm: "h-8 px-3" } as const;
+const SIZE = { sm: "h-9 px-3", md: "h-11 px-4" } as const;
+const SQUARE = { sm: "size-9", md: "size-11" } as const;
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: keyof typeof VARIANT;
-  size?: keyof typeof SIZE;
+export type ButtonVariant = keyof typeof VARIANT;
+export type ButtonSize = keyof typeof SIZE;
+
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-10 text-label whitespace-nowrap select-none transition-[transform,background-color,color,border-color] duration-120 ease-out active:scale-[.97] disabled:pointer-events-none disabled:opacity-50";
+
+export interface ButtonProps extends ComponentProps<"button"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
 }
 
 export function Button({
-  variant = "outline",
+  variant = "secondary",
   size = "sm",
   className = "",
   type = "button",
   ...rest
 }: ButtonProps): JSX.Element {
+  const box = variant === "icon" ? SQUARE[size] : SIZE[size];
+  return (
+    <button type={type} className={`${base} ${box} ${VARIANT[variant]} ${className}`} {...rest} />
+  );
+}
+
+export interface IconButtonProps
+  extends Omit<ComponentProps<"button">, "aria-label" | "title" | "children"> {
+  /** Accessible name; also shown as the tooltip. */
+  label: string;
+  icon: ReactNode;
+  size?: ButtonSize;
+}
+
+/** Icon-only button: the label is mandatory and becomes both `aria-label` and `title`. */
+export function IconButton({
+  label,
+  icon,
+  size = "md",
+  className = "",
+  type = "button",
+  ...rest
+}: IconButtonProps): JSX.Element {
   return (
     <button
       type={type}
-      className={`${SIZE[size]} font-mono text-[11px] uppercase tracking-[0.08em] rounded-sm text-text disabled:opacity-50 ${VARIANT[variant]} ${className}`}
+      aria-label={label}
+      title={label}
+      className={`${base} ${SQUARE[size]} ${VARIANT.icon} ${className}`}
       {...rest}
-    />
+    >
+      {icon}
+    </button>
   );
 }

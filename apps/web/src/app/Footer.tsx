@@ -1,38 +1,84 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
 
-const linkClass = "hover:text-text";
+const linkClass =
+  "inline-flex py-0.5 text-text-2 transition-colors duration-180 ease-out hover:text-text";
+const REPO = "https://github.com/vidit19sharma/asciilab";
 const NPM_PACKAGES = ["asciilab", "@asciilab/engine"] as const;
+
+function Group(props: { title: string; children: ReactNode }): JSX.Element {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-label text-text">{props.title}</h2>
+      <ul className="flex flex-col gap-1.5">{props.children}</ul>
+    </div>
+  );
+}
 
 export function Footer(): JSX.Element {
   const f = strings.footer;
   return (
-    <footer className="border-t border-line text-muted text-sm">
+    <footer className="border-t border-line text-caption">
       <nav
         aria-label={f.navLabel}
-        className="max-w-screen-2xl mx-auto px-4 py-4 flex flex-wrap gap-x-6 gap-y-2"
+        className="mx-auto grid max-w-[1440px] gap-10 px-4 py-12 sm:grid-cols-[1fr_auto_auto] sm:gap-16 md:px-6"
       >
-        <a className={linkClass} href="https://github.com/vidit19sharma/asciilab" rel="noreferrer">
-          {f.github}
-        </a>
-        {NPM_PACKAGES.map((pkg) => (
-          <a
-            key={pkg}
-            className={linkClass}
-            href={`https://www.npmjs.com/package/${pkg}`}
-            rel="noreferrer"
+        <div className="flex flex-col gap-2">
+          <Link
+            href="/"
+            className="self-start text-[17px] font-semibold tracking-[-0.02em] text-text"
           >
-            {`${f.npm} ${pkg}`}
-          </a>
-        ))}
-        <Link className={linkClass} href="/privacy">
-          {f.privacy}
-        </Link>
-        <Link className={linkClass} href="/about">
-          {f.about}
-        </Link>
-        <span className="ml-auto">{f.license}</span>
+            {strings.wordmark}
+            <span className="text-accent">{strings.wordmarkDot}</span>
+          </Link>
+          <p className="max-w-[40ch] text-text-2">{f.promise}</p>
+        </div>
+        <Group title={f.product}>
+          <li>
+            <Link className={linkClass} href="/">
+              {f.image}
+            </Link>
+          </li>
+          <li>
+            <Link className={linkClass} href="/text">
+              {f.text}
+            </Link>
+          </li>
+          <li>
+            <Link className={linkClass} href="/privacy">
+              {f.privacy}
+            </Link>
+          </li>
+          <li>
+            <Link className={linkClass} href="/about">
+              {f.about}
+            </Link>
+          </li>
+        </Group>
+        <Group title={f.code}>
+          <li>
+            <a className={linkClass} href={REPO} rel="noreferrer">
+              {f.github}
+            </a>
+          </li>
+          {NPM_PACKAGES.map((pkg) => (
+            <li key={pkg}>
+              <a
+                className={linkClass}
+                href={`https://www.npmjs.com/package/${pkg}`}
+                rel="noreferrer"
+              >
+                {`${f.npm} ${pkg}`}
+              </a>
+            </li>
+          ))}
+          <li>
+            <a className={linkClass} href={`${REPO}/blob/main/LICENSE`} rel="noreferrer">
+              {f.license}
+            </a>
+          </li>
+        </Group>
       </nav>
     </footer>
   );

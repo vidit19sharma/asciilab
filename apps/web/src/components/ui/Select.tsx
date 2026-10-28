@@ -1,3 +1,4 @@
+import { CaretUpDown, Check } from "@phosphor-icons/react";
 import * as RadixSelect from "@radix-ui/react-select";
 import { type JSX, useId } from "react";
 import { labelClass } from "./Button.tsx";
@@ -44,18 +45,18 @@ export function Select<T extends string>({
         <RadixSelect.Trigger
           aria-labelledby={id}
           aria-describedby={describedBy}
-          className="h-8 px-2 flex items-center justify-between gap-2 rounded-sm border border-line bg-bg font-mono text-xs text-text hover:border-line-strong"
+          className="flex h-11 items-center justify-between gap-2 rounded-10 border border-line-strong bg-surface-2 px-3 text-label text-text shadow-hairline transition-[border-color,transform] duration-120 ease-out hover:border-control active:scale-[.99] data-[state=open]:border-control"
         >
           <RadixSelect.Value />
-          <RadixSelect.Icon className="text-muted" aria-hidden="true">
-            ▾
+          <RadixSelect.Icon className="text-text-2">
+            <CaretUpDown size={16} weight="bold" aria-hidden="true" />
           </RadixSelect.Icon>
         </RadixSelect.Trigger>
         <RadixSelect.Portal>
           <RadixSelect.Content
             position="popper"
-            sideOffset={4}
-            className="z-50 min-w-(--radix-select-trigger-width) max-h-(--radix-select-content-available-height) overflow-auto rounded-sm border border-line-strong bg-surface py-1"
+            sideOffset={6}
+            className="anim-pop z-50 min-w-(--radix-select-trigger-width) max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) overflow-auto rounded-14 border border-line bg-surface p-1 shadow-popover"
           >
             <RadixSelect.Viewport>
               {options.map((o) => (
@@ -64,9 +65,12 @@ export function Select<T extends string>({
                   value={o.value}
                   {...(o.disabled === undefined ? {} : { disabled: o.disabled })}
                   {...(o.hint === undefined ? {} : { title: o.hint })}
-                  className="px-2 h-7 flex items-center font-mono text-xs text-text outline-none cursor-default data-highlighted:bg-line data-[state=checked]:text-accent data-disabled:opacity-50"
+                  className="flex h-9 cursor-default items-center justify-between gap-3 rounded-10 px-2.5 text-label text-text outline-none data-highlighted:bg-surface-2 data-[state=checked]:text-accent data-disabled:opacity-50"
                 >
                   <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
+                  <RadixSelect.ItemIndicator>
+                    <Check size={16} weight="bold" aria-hidden="true" />
+                  </RadixSelect.ItemIndicator>
                 </RadixSelect.Item>
               ))}
             </RadixSelect.Viewport>

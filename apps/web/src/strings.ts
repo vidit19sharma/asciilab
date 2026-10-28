@@ -17,7 +17,13 @@ export const strings = {
     about: "About",
     license: "MIT licensed",
     navLabel: "Footer",
+    promise: "Images and text to terminal art, made entirely on your device.",
+    product: "Product",
+    code: "Code",
+    image: "Image",
+    text: "Text",
   },
+  close: "Close",
   image: {
     title: "Image to ASCII art, in your browser — asciilab",
     h1: "Image to ASCII art, in your browser",
