@@ -125,6 +125,8 @@ test("dither hint shows only for braille/blocks with dither none, wired via aria
   act(() => appStore.getState().setOptions({ mode: "braille", dither: "bayer4" }));
   expect(trigger().hasAttribute("aria-describedby")).toBe(false);
   expect(container.textContent).not.toContain(strings.controls.ditherHint);
+  act(() => appStore.getState().setOptions({ mode: "blocks", dither: "none" }));
+  expect(hint()?.textContent).toBe(strings.controls.ditherHint);
 });
 
 test("Segmented: a disabled checked value leaves the first enabled option tabbable", () => {
