@@ -20,7 +20,7 @@ class FakeWorker implements WorkerLike {
   onerror: ((e: ErrorEvent) => void) | null = null;
 
   postMessage(msg: unknown, transfer: Transferable[] = []): void {
-    this.posted.push({ msg: msg as ToWorker, transfer });
+    this.posted.push({ msg: structuredClone(msg, { transfer }) as ToWorker, transfer });
   }
   terminate(): void {
     this.terminated = true;

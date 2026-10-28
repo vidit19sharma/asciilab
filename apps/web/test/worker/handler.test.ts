@@ -64,3 +64,17 @@ test("invalid options surface the engine RangeError", () => {
   expect(reply.name).toBe("RangeError");
   expect(reply.message).toMatch(/^cols/);
 });
+
+test("remembers the frame even when its own render fails", () => {
+  const handler = createHandler();
+  const failed = handler.handle({
+    type: "frame",
+    id: 1,
+    frame: redFrame(4),
+    options: opts({ cols: 0 }),
+  });
+  if (failed.type !== "error") throw new Error("expected error");
+  expect(failed.name).toBe("RangeError");
+  const reply = handler.handle({ type: "options", id: 2, options: opts({ cols: 2 }) });
+  expect(reply.type).toBe("cells");
+});
