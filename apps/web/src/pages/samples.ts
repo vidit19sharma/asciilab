@@ -16,11 +16,14 @@ function sphere(size: number, colour: boolean): Frame {
       const dx = (x - c) / r;
       const dy = (y - c) / r;
       const d2 = dx * dx + dy * dy;
-      // Lambert shading with light from the upper left; backdrop is a faint vertical gradient.
+      // Lambert shading with light from the upper left; backdrop is a faint vertical gradient
+      // (black in the colour variant: dim glyphs in near-black fg colours would fail contrast).
       const v =
         d2 <= 1
           ? Math.min(1, 0.25 + Math.max(0, -0.45 * dx - 0.55 * dy + 0.7 * Math.sqrt(1 - d2)))
-          : (8 + (y / size) * 24) / 255;
+          : colour
+            ? 0
+            : (8 + (y / size) * 24) / 255;
       // Colour variant: saturated hue sweep left→right (magenta → amber → teal); glyph density
       // carries the shading, so the colour is kept bright.
       const t = colour && d2 <= 1 ? (dx + 1) / 2 : -1;

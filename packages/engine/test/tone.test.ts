@@ -16,13 +16,27 @@ function field(rgbs: readonly (readonly [number, number, number])[]): SubcellFie
   return f;
 }
 
+/** sRGB EOTF as a float: perceptual lightness → linear light. */
+function decode(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function grey(perceptual: number): SubcellField {
+  const l = decode(perceptual);
+  return field([[l, l, l]]);
+}
+
+/** n greys evenly spaced in perceptual lightness. */
 function greys(n: number): SubcellField {
   return field(
-    Array.from({ length: n }, (_, i) => [i / (n - 1), i / (n - 1), i / (n - 1)] as const),
+    Array.from({ length: n }, (_, i) => {
+      const l = decode(i / (n - 1));
+      return [l, l, l] as const;
+    }),
   );
 }
 
-test("defaults: white 1, black 0, sRGB 128 ≈ 0.2159", () => {
+test("defaults: white 1, black 0, sRGB 128 is back at 128/255", () => {
   const g = SRGB_TO_LINEAR[128] ?? Number.NaN;
   const t = toneField(
     field([
@@ -34,13 +48,34 @@ test("defaults: white 1, black 0, sRGB 128 ≈ 0.2159", () => {
   );
   expect(t[0]).toBeCloseTo(1, 6);
   expect(t[1]).toBe(0);
-  expect(t[2]).toBeCloseTo(0.2159, 3);
+  expect(t[2]).toBeCloseTo(128 / 255, 5);
+});
+
+test("tone is perceptual: linear 0.5 → ~0.735, linear 0.214 → ~0.5", () => {
+  const t = toneField(
+    field([
+      [0.5, 0.5, 0.5],
+      [0.214, 0.214, 0.214],
+    ]),
+    DEFAULTS,
+  );
+  expect(t[0]).toBeCloseTo(0.735357, 5);
+  expect(t[1]).toBeCloseTo(0.499956, 5);
+});
+
+test("tone is monotonic in linear luma", () => {
+  const n = 256;
+  const t = toneField(
+    field(Array.from({ length: n }, (_, i) => [i / 255, i / 255, i / 255] as const)),
+    DEFAULTS,
+  );
+  for (let i = 1; i < n; i++) expect(t[i]).toBeGreaterThan(t[i - 1] ?? 1);
 });
 
 test("rec601 and rec709 differ on pure green", () => {
   const f = field([[0, 1, 0]]);
-  expect(toneField(f, DEFAULTS)[0]).toBeCloseTo(0.7152, 6);
-  expect(toneField(f, { ...DEFAULTS, luma: "rec601" })[0]).toBeCloseTo(0.587, 6);
+  expect(toneField(f, DEFAULTS)[0]).toBeCloseTo(0.862481, 5);
+  expect(toneField(f, { ...DEFAULTS, luma: "rec601" })[0]).toBeCloseTo(0.78999, 5);
 });
 
 test("contrast -1 collapses everything to 0.5", () => {
@@ -52,7 +87,8 @@ test("contrast +1 pushes values to the extremes", () => {
   const t = toneField(greys(11), { ...DEFAULTS, contrast: 1 });
   expect(t[2]).toBe(0);
   expect(t[8]).toBe(1);
-  expect(t[5]).toBeCloseTo(0.5, 6);
+  // ×200 contrast amplifies Float32 rounding of the decoded grey.
+  expect(t[5]).toBeCloseTo(0.5, 4);
 });
 
 test("brightness offsets then clamps", () => {
@@ -62,8 +98,8 @@ test("brightness offsets then clamps", () => {
   expect(toneField(f, { ...DEFAULTS, brightness: 0.25 })[0]).toBeCloseTo(0.25, 6);
 });
 
-test("gamma applies L ** (1/g)", () => {
-  const f = field([[0.25, 0.25, 0.25]]);
+test("gamma applies t ** (1/g): < 1 darkens, > 1 brightens", () => {
+  const f = grey(0.25);
   expect(toneField(f, { ...DEFAULTS, gamma: 2 })[0]).toBeCloseTo(0.5, 6);
   expect(toneField(f, { ...DEFAULTS, gamma: 0.5 })[0]).toBeCloseTo(0.0625, 6);
 });
@@ -91,7 +127,7 @@ test("reuses a matching out and replaces a mismatched one", () => {
 });
 
 test("contrast is applied before brightness", () => {
-  const t = toneField(field([[0.25, 0.25, 0.25]]), {
+  const t = toneField(grey(0.25), {
     luma: "rec709",
     contrast: 0.5,
     brightness: 0.25,

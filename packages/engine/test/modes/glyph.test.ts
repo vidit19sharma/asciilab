@@ -275,7 +275,8 @@ describe("render() glyph mode", () => {
     const row = Array.from(c.glyphs.subarray(0, 32));
     const cov = row.map((g) => DEFAULT_ATLAS.coverage[DEFAULT_ATLAS.codepoints.indexOf(g)]!);
     for (let x = 1; x < 32; x++) expect(cov[x]!).toBeGreaterThanOrEqual(cov[x - 1]!);
-    expect(row[0]).toBe(SPACE);
+    // Cell 0 averages sRGB 0..7 (perceptual tone ≈ 0.014): on the space/'.' boundary.
+    expect(cov[0]!).toBeLessThan(0.03);
     expect(cov[31]!).toBeGreaterThanOrEqual(0.9);
     expect(new Set(row).size).toBeGreaterThanOrEqual(7);
     // Unstructured fallback: no half/partial blocks (other than █) and no box drawing.
@@ -325,11 +326,12 @@ describe("render() glyph mode", () => {
     expect(c.glyphs[31]).toBe(FULLB);
   });
 
-  test("real atlas: gradient runs from space to a dense glyph", () => {
+  test("real atlas: gradient runs from space-or-dot to █", () => {
     const gradient = frame(256, 64, (x) => [x, x, x, 255]);
     const c = render(gradient, { mode: "glyph", cols: 32, cellAspect: 0.5, colorMode: "none" });
+    const faint = new Set([SPACE, 0x2e]);
     for (let y = 0; y < c.rows; y++) {
-      expect(c.glyphs[y * 32]).toBe(SPACE);
+      expect(faint.has(c.glyphs[y * 32]!)).toBe(true);
       expect(c.glyphs[y * 32 + 31]).toBe(FULLB);
     }
   });

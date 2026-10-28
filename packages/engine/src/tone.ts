@@ -1,7 +1,13 @@
 import type { SubcellField } from "./sample.ts";
+import { encodeSrgb } from "./srgb.ts";
 import type { RenderOptions } from "./types.ts";
 
-/** Per-subcell luma → contrast → brightness → clamp → gamma → clamp, all on linear values. */
+/**
+ * Per-subcell tone. Luma is computed in linear light, then sRGB-encoded so that ramps,
+ * thresholds and glyph matching operate on perceptual lightness; contrast → brightness →
+ * clamp → gamma → clamp then apply to the perceptual value. Gamma maps t → t^(1/gamma):
+ * gamma < 1 darkens, > 1 brightens, 1 is identity.
+ */
 export function toneField(
   field: SubcellField,
   opts: Pick<RenderOptions, "luma" | "brightness" | "contrast" | "gamma">,
@@ -15,8 +21,8 @@ export function toneField(
   const invGamma = 1 / opts.gamma;
   const rgb = field.rgb;
   for (let i = 0; i < n; i++) {
-    const l = kr * rgb[i * 3]! + kg * rgb[i * 3 + 1]! + kb * rgb[i * 3 + 2]!;
-    const t = Math.min(1, Math.max(0, (l - 0.5) * f + 0.5 + b));
+    const p = encodeSrgb(kr * rgb[i * 3]! + kg * rgb[i * 3 + 1]! + kb * rgb[i * 3 + 2]!);
+    const t = Math.min(1, Math.max(0, (p - 0.5) * f + 0.5 + b));
     result[i] = Math.min(1, Math.max(0, t ** invGamma));
   }
   return result;

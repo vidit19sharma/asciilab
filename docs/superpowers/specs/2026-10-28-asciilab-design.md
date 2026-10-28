@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-28
 **Status:** Draft for review
+**Amendment 2026-10-28:** tone is sRGB-encoded (perceptual) before quantization; thresholding linear luma left braille/blocks near-blank on mid-tone images (sRGB 128 → 0.21). See §3.2, Tone row.
 **Owner:** vidit19sharma
 **License:** MIT (all packages)
 
@@ -136,7 +137,7 @@ validates before calling, so the throw is a programming-error guard, not a UX pa
 |---|---|---|
 | Geometry | `geometry.ts` | `rows = round(cols * (frame.height / frame.width) * cellAspect)`, min 1. Subcell grid per mode: tone/edge 1×1, braille 2×4, blocks half 1×2 / quadrant 2×2 / sextant 2×3, glyph 4×8. |
 | Resample | `sample.ts` | Area-average each subcell from source pixels in **linear light** (sRGB → linear LUT, 256 entries). Outputs per-subcell linear RGB + alpha. Alpha composited against `background` (dark = #000, light = #fff, transparent = kept, flag bit0 set when alpha < 0.5). |
-| Tone | `tone.ts` | Luma (709: 0.2126/0.7152/0.0722; 601: 0.299/0.587/0.114) on linear RGB → apply contrast (around 0.5), brightness (offset), gamma (`pow`), clamp 0..1. **`invert` and `background === 'light'` are NOT applied here**; they combine into one `flip = invert !== (background === 'light')` applied after quantization (tone/edge: ramp index `i → n-1-i`; braille/blocks: on/off bit flip; glyph: `s → 1-s` on the match target). This makes `invert` an exact involution regardless of rounding. |
+| Tone | `tone.ts` | Luma (709: 0.2126/0.7152/0.0722; 601: 0.299/0.587/0.114) on linear RGB → **sRGB-encode** (float OETF) so ramps, thresholds and glyph matching operate on perceptual lightness → apply contrast (around 0.5), brightness (offset), gamma (`t^(1/gamma)`: < 1 darkens, > 1 brightens), clamp 0..1, all on the perceptual value. Only the averaging (`sample.ts`) is linear. **`invert` and `background === 'light'` are NOT applied here**; they combine into one `flip = invert !== (background === 'light')` applied after quantization (tone/edge: ramp index `i → n-1-i`; braille/blocks: on/off bit flip; glyph: `s → 1-s` on the match target). This makes `invert` an exact involution regardless of rounding. |
 | Dither | `dither.ts` | Operates on the tone value before quantization to ramp index. Bayer 2/4/8 threshold matrices; `noise` = seeded hash per cell (temporally stable); Floyd-Steinberg and Atkinson error diffusion across cells in scan order. `ditherStrength` scales the perturbation. |
 | Ramp | `ramps.ts` | Presets: `standard` (`" .:-=+*#%@"`), `long70` (classic 70-char), `blocks` (`" ░▒▓█"`), `minimal` (`" .oO@"`), `binary` (`" #"`). `calibrateRamp(glyphs: string, coverage: Record<number, number>): string` (codepoint → ink fraction 0..1) sorts glyphs ascending by coverage, drops glyphs missing from `coverage`, dedupes, ties by lowest codepoint, returns the input unchanged if fewer than 2 glyphs survive. Coverage is measured by the host (web: offscreen canvas; CLI: precomputed table for DejaVu Sans Mono shipped in `data/coverage.json`). Uncalibrated custom ramps are used in the order given. |
 | Mode: tone | `modes/tone.ts` | `glyph = ramp[round(tone * (ramp.length - 1))]`. |

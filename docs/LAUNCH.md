@@ -77,32 +77,38 @@ they match the preview. Mark ✓ or note the issue.
 
 | Image | tone | edge | braille | blocks | glyph | Exports match |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Photo | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| Photo | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | Logo | [x] | [x] | [x] | [x] ³ | [x] | [x] |
-| Line art | [x] | [ ] ² | [ ] ² | [x] ³ | [x] | [x] |
+| Line art | [x] | [ ] ² | [ ] ² | [ ] ² | [ ] ² | [x] |
 | Dark scene | [x] | [x] | [x] | [x] ³ | [x] | [x] |
-| Transparent PNG | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| Transparent PNG | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | Tiny icon | [x] | [x] | [x] | [x] ³ | [x] | [x] |
-| Panorama | [x] | [ ] ² | [ ] ¹ | [ ] ¹ | [x] | [x] |
-| Portrait | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
+| Panorama | [x] | [ ] ² | [x] | [x] ³ | [x] | [x] |
+| Portrait | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | High-contrast text screenshot | [x] | [x] | [x] | [x] ³ | [x] | [x] |
 | Noisy JPEG | [x] | [x] | [ ] ¹ | [ ] ¹ | [x] | [x] |
 
 Contact sheets: `docs/qa/*.png`; regenerate with `pnpm -C apps/web qa:screenshots`.
 
-Judged 2026-10-28 on a local production build (Chromium, 1280×800, dark, default settings,
+Re-judged 2026-10-28 after the perceptual-tone fix (tone is sRGB-encoded before ramps, thresholds
+and glyph matching) on a local production build (Chromium, 1280×800, dark, default settings,
 76 fit-to-width columns); inputs are procedural (`docs/qa/inputs/`, licence-free). "Exports
 match" = the `.txt` download equals the preview text exactly and the 1× `.png` is
 `ceil(cols·cellW) × ceil(rows·cellH)`, checked for all 10 in tone mode (SVG not checked).
+The earlier near-blank defect is fixed: engine probe on the photo (76 cols, `dither: none`)
+went from 98.8 % → 69.6 % blank braille and 98.9 % → 70.5 % blank blocks; the remaining blank
+area is the genuinely dark foreground. Tone no longer skews sparse.
 
-1. **Near-blank at defaults.** Braille and blocks threshold the linear-light tone field at 0.5
-   (≈ sRGB 188) with `dither: none`, so mid-tone images keep only their highlights (photo: sun +
-   window; transparent ring, noisy gradient: nothing). Engine probe on the photo: braille 98.8 %
-   blank, blocks 92.6 % — 27.9 % / 43.3 % with Floyd–Steinberg. Needs a perceptual threshold or
-   a dithered default for these two modes.
-2. **Edge misses thin/soft lines.** Line art: 2 px strokes are sub-cell at 76 columns, so the
-   star is lost in `+`/`=` fill (braille likewise almost uniform). Panorama: at 76×6 only the sun
-   outline is detected.
+1. **Flat mid-grey → blank at `dither: none`.** The noisy JPEG averages to a uniform ≈ 45 %
+   field, so the 1-bit braille/blocks threshold (perceptual 0.5) turns every subcell off.
+   Correct for an undithered threshold; Floyd–Steinberg renders it. Fix would be a dithered
+   default for braille/blocks (product decision, not taken here).
+2. **Resolution limit for thin strokes.** Line art: 2 px strokes on a 600 px image are ≤ ½ of a
+   subcell at 76 columns, so they average to perceptual ≈ 0.63 and stay above the threshold —
+   blocks/braille/glyph lose the star (the old linear-light threshold biased them dark and
+   happened to show them). At 160 columns the star and both circles resolve cleanly (engine
+   probe: 0 → 421 non-full blocks cells). Edge mode likewise. Panorama: at 76×6 edge only
+   detects the sun outline.
 3. Correct shapes, but full-block rows show a thin dark gap between rows (line-height 1.2 is
    taller than the █ glyph); also visible in glyph mode where it picks block glyphs. Cosmetic.
 

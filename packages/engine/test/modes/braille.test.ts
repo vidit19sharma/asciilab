@@ -45,7 +45,7 @@ describe("braille mode", () => {
   });
 
   test("bayer2 on 50% gray dithers to a partial pattern", () => {
-    const g = frame(8, 16, () => [188, 188, 188, 255]);
+    const g = frame(8, 16, () => [128, 128, 128, 255]);
     const c = render(g, { ...base, dither: "bayer2" });
     expect(popcount32(c.glyphs[0]! - BRAILLE_BASE)).toBe(4);
   });
