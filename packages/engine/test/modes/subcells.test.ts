@@ -115,4 +115,13 @@ describe("subcellColors", () => {
     expect(mean[2]).toBeGreaterThan(100);
     expect(rgbAt(ctx.cells.bg, 0)).toEqual(mean);
   });
+
+  test("empty ON side falls back to cell mean", () => {
+    const ctx = makeCtx(redBlue, { ...quad, colorMode: "fg+bg" });
+    subcellColors(ctx, Uint32Array.of(0));
+    const mean = rgbAt(ctx.cells.bg, 0);
+    expect(mean[0]).toBeGreaterThan(100);
+    expect(mean[2]).toBeGreaterThan(100);
+    expect(rgbAt(ctx.cells.fg, 0)).toEqual(mean);
+  });
 });

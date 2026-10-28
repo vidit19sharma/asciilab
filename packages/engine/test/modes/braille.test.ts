@@ -18,6 +18,7 @@ describe("brailleBits", () => {
     expect(brailleBits(1 << 1)).toBe(1 << 3); // (1,0) dot4
     expect(brailleBits(1 << 2)).toBe(1 << 1); // (0,1) dot2
     expect(brailleBits(1 << 3)).toBe(1 << 4); // (1,1) dot5
+    expect(brailleBits(1 << 4)).toBe(1 << 2); // (0,2) dot3
     expect(brailleBits(1 << 5)).toBe(1 << 5); // (1,2) dot6
     expect(brailleBits(1 << 6)).toBe(1 << 6); // (0,3) dot7
     expect(brailleBits(1 << 7)).toBe(1 << 7); // (1,3) dot8
@@ -52,6 +53,13 @@ describe("braille mode", () => {
   test("bayer2 on 50% gray dithers to a partial pattern", () => {
     const g = frame(8, 16, () => [188, 188, 188, 255]);
     const c = render(g, { ...base, dither: "bayer2" });
-    expect([3, 4, 5]).toContain(popcount32(c.glyphs[0]! - BRAILLE_BASE));
+    expect(popcount32(c.glyphs[0]! - BRAILLE_BASE)).toBe(4);
+  });
+
+  test("fg+bg uses relative threshold", () => {
+    // One cell of 2×4 subcells (4×4 px); only top-left subcell is dim gray.
+    const f = frame(8, 16, (x, y) => (x < 4 && y < 4 ? [64, 64, 64, 255] : [0, 0, 0, 255]));
+    expect(render(f, base).glyphs[0]).toBe(0x2800); // absolute: dim → off
+    expect(render(f, { ...base, colorMode: "fg+bg" }).glyphs[0]).toBe(0x2801); // relative: TL > mean
   });
 });
