@@ -9,7 +9,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "gen:fixtures": "node scripts/gen-fixtures.ts"
+    "gen:fixtures": "node scripts/gen-fixtures.ts",
+    "gen:icons": "node scripts/gen-icons.ts",
+    "gen:og": "node scripts/gen-og.ts",
+    "lighthouse": "lhci autorun"
   },
   "dependencies": {
     "@asciilab/engine": "workspace:*",

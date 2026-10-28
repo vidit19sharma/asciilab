@@ -121,6 +121,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow (changesets, golden
 the [design spec](docs/superpowers/specs/2026-10-28-asciilab-design.md) for behaviour
 details. Security issues: [SECURITY.md](SECURITY.md).
 
+### Deploy
+
+`.github/workflows/deploy.yml` publishes `apps/web/dist` to Cloudflare Pages (preview per PR,
+production on `main`). One-time setup: `npx wrangler pages project create asciilab
+--production-branch main`, then add repo secrets `CLOUDFLARE_API_TOKEN` (Pages: Edit) and
+`CLOUDFLARE_ACCOUNT_ID`, and repo variables `VITE_SITE_URL` (e.g. `https://asciilab.dev`, no
+trailing slash) and `VITE_CF_BEACON_TOKEN` (optional). Lighthouse: `VITE_ANALYTICS=0 pnpm -C
+apps/web build && pnpm -C apps/web lighthouse`.
+
 ## License
 
 [MIT](LICENSE)

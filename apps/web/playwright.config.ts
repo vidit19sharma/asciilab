@@ -4,6 +4,10 @@ const config: PlaywrightTestConfig = defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
+  // Platform-agnostic names so Linux-generated baselines (from CI) commit cleanly.
+  snapshotPathTemplate: "{testDir}/__screenshots__/{testFilePath}/{arg}{ext}",
+  updateSnapshots: process.env.CI ? "missing" : "none",
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.005 } },
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: "http://127.0.0.1:4173", trace: "retain-on-failure" },
   projects: [

@@ -3,6 +3,7 @@ import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
 
 const linkClass = "hover:text-text";
+const NPM_PACKAGES = ["asciilab", "@asciilab/engine"] as const;
 
 export function Footer(): JSX.Element {
   const f = strings.footer;
@@ -15,9 +16,16 @@ export function Footer(): JSX.Element {
         <a className={linkClass} href="https://github.com/vidit19sharma/asciilab" rel="noreferrer">
           {f.github}
         </a>
-        <a className={linkClass} href="https://www.npmjs.com/package/asciilab" rel="noreferrer">
-          {f.npm}
-        </a>
+        {NPM_PACKAGES.map((pkg) => (
+          <a
+            key={pkg}
+            className={linkClass}
+            href={`https://www.npmjs.com/package/${pkg}`}
+            rel="noreferrer"
+          >
+            {`${f.npm} ${pkg}`}
+          </a>
+        ))}
         <Link className={linkClass} href="/privacy">
           {f.privacy}
         </Link>

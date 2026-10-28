@@ -30,3 +30,18 @@ jobs:
       - run: bash packages/cli/scripts/smoke.sh
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm -C apps/web exec playwright install --with-deps chromium webkit
+      - run: pnpm -C apps/web test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          if-no-files-found: ignore
+      # First run on Linux writes missing visual baselines here; download and commit them.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: apps/web/e2e/__screenshots__
+          if-no-files-found: ignore
