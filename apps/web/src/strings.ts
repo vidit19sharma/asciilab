@@ -56,9 +56,42 @@ export const strings = {
       `Couldn't decode ${name}. Supported: PNG, JPEG, WebP, GIF, BMP, AVIF.`,
     url: "That site doesn't allow direct loading. Download the image and drop it here instead.",
     tooLarge: "This image is too large to process in the browser (max 64 megapixels).",
+    workerCrash: "Rendering failed. Reload the page; if it persists, open an issue.",
+    issueLink: "Open an issue",
   },
+  issuesUrl: "https://github.com/vidit19sharma/asciilab/issues",
   notices: {
     downscaled: (width: number, height: number): string =>
       `Downscaled from ${width}×${height} for speed. Output quality is unaffected at ≤400 columns.`,
+    workFactorLowered: (value: number): string =>
+      `Glyph matching was slow, so work factor was lowered to ${value}.`,
   },
+  output: {
+    ariaLabel: (cols: number, rows: number): string =>
+      `Text art output, ${cols} by ${rows} characters`,
+    fontSize: "Preview font size",
+    plainText: "Show as plain text",
+    empty: "Drop an image, paste, or load the demo",
+    loadDemo: "Load demo image",
+  },
+  status: {
+    line: (cols: number, rows: number, mode: string, ms: number): string =>
+      `${cols} × ${rows} cells · ${mode} · ${ms} ms`,
+    rendering: "rendering…",
+    loading: "loading…",
+  },
+  source: {
+    heading: "Source",
+    dropzone: "Drop an image here, or click to choose a file",
+    dropHint: "Drop, click, or paste an image",
+    formats: "PNG, JPEG, WebP, GIF, BMP, AVIF",
+    urlLabel: "Image URL",
+    urlPlaceholder: "https://…",
+    load: "Load",
+    replace: "Replace",
+    clear: "Clear",
+    size: (w: number, h: number): string => `${w} × ${h}`,
+    original: (w: number, h: number): string => `from ${w} × ${h}`,
+  },
+  controls: { heading: "Controls" },
 } as const;

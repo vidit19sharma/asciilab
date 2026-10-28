@@ -1,19 +1,25 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { About } from "../pages/About.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { strings } from "../strings.ts";
+import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
 import { type Route, useRoute } from "./router.ts";
 
-function Workspace(props: { mount: string; title: string; h1: string }): JSX.Element {
+function Workspace(props: {
+  mount: string;
+  title: string;
+  h1: string;
+  children?: ReactNode;
+}): JSX.Element {
   usePageMeta(props.title);
   return (
     <>
       <h1 className="sr-only">{props.h1}</h1>
-      <div data-mount={props.mount} />
+      <div data-mount={props.mount}>{props.children}</div>
     </>
   );
 }
@@ -23,7 +29,9 @@ function Page(props: { route: Route }): JSX.Element {
   switch (r.kind) {
     case "image":
       return (
-        <Workspace mount="image-workspace" title={strings.image.title} h1={strings.image.h1} />
+        <Workspace mount="image-workspace" title={strings.image.title} h1={strings.image.h1}>
+          <ImageWorkspace />
+        </Workspace>
       );
     case "text":
       return <Workspace mount="text-workspace" title={strings.text.title} h1={strings.text.h1} />;

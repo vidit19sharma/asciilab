@@ -1,0 +1,109 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  clear,
+  deps,
+  getFrame,
+  getFrameVersion,
+  hasFrame,
+  loadBlob,
+  loadDemo,
+} from "../../src/app/controller.ts";
+import { type FrameSource, SourceError, type SourceInfo } from "../../src/sources/FrameSource.ts";
+import { appStore } from "../../src/state/store.ts";
+import { strings } from "../../src/strings.ts";
+
+const real = { ...deps };
+
+function fakeSource(info: Partial<SourceInfo> = {}): FrameSource & { disposed: number } {
+  const full: SourceInfo = {
+    name: "a.png",
+    width: 4,
+    height: 2,
+    originalWidth: 4,
+    originalHeight: 2,
+    thumbnailUrl: null,
+    ...info,
+  };
+  const frame = { width: full.width, height: full.height, data: new Uint8ClampedArray(32) };
+  return {
+    info: full,
+    disposed: 0,
+    current: () => frame,
+    dispose() {
+      this.disposed++;
+    },
+  };
+}
+
+beforeEach(() => {
+  clear();
+  appStore.getState().setRuntime({ error: null, notice: null });
+});
+afterEach(() => Object.assign(deps, real));
+
+test("loadBlob sets source info, frame and bumps the frame version", async () => {
+  const src = fakeSource();
+  deps.fromBlob = () => Promise.resolve(src);
+  const before = getFrameVersion();
+  await loadBlob(new Blob(), "a.png");
+  expect(appStore.getState().source).toEqual(src.info);
+  expect(getFrameVersion()).toBe(before + 1);
+  expect(getFrame()).toBe(src.current());
+  expect(appStore.getState().notice).toBeNull();
+});
+
+test("loadBlob sets the downscale notice when the original was larger", async () => {
+  deps.fromBlob = () =>
+    Promise.resolve(
+      fakeSource({ width: 4096, height: 82, originalWidth: 5000, originalHeight: 100 }),
+    );
+  await loadBlob(new Blob(), "wide.png");
+  expect(appStore.getState().notice).toBe(strings.notices.downscaled(5000, 100));
+});
+
+test("SourceError maps to its message; other failures map to the decode copy", async () => {
+  deps.fromBlob = () => Promise.reject(new SourceError("too-large", strings.errors.tooLarge));
+  await loadBlob(new Blob(), "big.png");
+  expect(appStore.getState().error).toBe(strings.errors.tooLarge);
+  deps.fromBlob = () => Promise.reject(new TypeError("boom"));
+  await loadBlob(new Blob(), "x.png");
+  expect(appStore.getState().error).toBe(strings.errors.decode("x.png"));
+  expect(hasFrame()).toBe(false);
+});
+
+test("a newer load supersedes a slower one and the stale source is disposed", async () => {
+  let resolveSlow: (s: FrameSource) => void = () => undefined;
+  const slow = fakeSource({ name: "slow.png" });
+  const fast = fakeSource({ name: "fast.png" });
+  deps.fromBlob = () => new Promise((r) => (resolveSlow = r));
+  const first = loadBlob(new Blob(), "slow.png");
+  deps.fromBlob = () => Promise.resolve(fast);
+  await loadBlob(new Blob(), "fast.png");
+  resolveSlow(slow);
+  await first;
+  expect(appStore.getState().source?.name).toBe("fast.png");
+  expect(slow.disposed).toBe(1);
+});
+
+test("clear() disposes the source and empties runtime state", async () => {
+  const src = fakeSource();
+  deps.fromBlob = () => Promise.resolve(src);
+  await loadBlob(new Blob(), "a.png");
+  clear();
+  expect(src.disposed).toBe(1);
+  expect(hasFrame()).toBe(false);
+  expect(appStore.getState()).toMatchObject({ source: null, cells: null });
+});
+
+test("loadDemo fetches /demo.png and decodes it as demo.png", async () => {
+  const fetchSpy = vi.fn(() => Promise.resolve(new Response(new Blob(["x"]))));
+  deps.fetch = fetchSpy;
+  const names: string[] = [];
+  deps.fromBlob = (_b, name) => {
+    names.push(name);
+    return Promise.resolve(fakeSource({ name }));
+  };
+  await loadDemo();
+  expect(fetchSpy).toHaveBeenCalledWith("/demo.png");
+  expect(names).toEqual(["demo.png"]);
+});
