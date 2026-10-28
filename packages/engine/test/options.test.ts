@@ -108,7 +108,41 @@ describe("resolveOptions", () => {
     ["workFactor", 2],
     ["seed", 0.5],
     ["seed", 2 ** 60],
+    ["cols", null],
+    ["mode", null],
+    ["invert", null],
+    ["ramp", null],
+    ["cellAspect", 0.0999],
+    ["cellAspect", 2.0001],
+    ["gamma", 0.1999],
+    ["gamma", 5.0001],
   ];
+  const inclusiveBounds: ReadonlyArray<readonly [keyof RenderOptions, number]> = [
+    ["cols", 1],
+    ["cols", 10000],
+    ["cellAspect", 0.1],
+    ["cellAspect", 2],
+    ["brightness", -1],
+    ["brightness", 1],
+    ["contrast", -1],
+    ["contrast", 1],
+    ["gamma", 0.2],
+    ["gamma", 5],
+    ["ditherStrength", 0],
+    ["ditherStrength", 1],
+    ["edgeThreshold", 0],
+    ["edgeThreshold", 1],
+    ["edgeBlend", 0],
+    ["edgeBlend", 1],
+    ["workFactor", 0],
+    ["workFactor", 1],
+    ["seed", Number.MIN_SAFE_INTEGER],
+    ["seed", Number.MAX_SAFE_INTEGER],
+  ];
+  test.each(inclusiveBounds)("accepts inclusive bound %s = %s", (field, value) => {
+    expect(resolveOptions(untypedPartial(field, value))[field]).toBe(value);
+  });
+
   test.each(invalid)("rejects %s = %s with a RangeError naming the field", (field, value) => {
     const partial = untypedPartial(field, value);
     let caught: unknown;
