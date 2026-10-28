@@ -97,3 +97,11 @@ test("header tabs switch between the image render and the banner", async ({ page
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(() => outText(page)).toBe(image);
 });
+
+test("the textarea accepts up to 500 characters and says so", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  const box = page.getByRole("textbox", { name: "Text" });
+  await expect(box).toHaveAccessibleDescription("Up to 500 characters");
+  await box.fill("a".repeat(600));
+  await expect(box).toHaveValue("a".repeat(500));
+});

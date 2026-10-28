@@ -9,7 +9,7 @@ import { Select } from "./ui/Select.tsx";
 import { Slider } from "./ui/Slider.tsx";
 
 const t = strings.banner;
-const TEXT_MAX = 200;
+const TEXT_MAX = 500;
 
 const FONT_OPTIONS = FONT_NAMES.map((name) => ({
   value: name,
@@ -29,6 +29,7 @@ export function BannerControls(): JSX.Element {
   const banner = useAppStore((s) => s.settings.banner);
   const setSettings = useAppStore((s) => s.setSettings);
   const textId = useId();
+  const hintId = useId();
   const set = (patch: Partial<BannerSettings>): void =>
     setSettings({ banner: { ...banner, ...patch } });
   return (
@@ -45,6 +46,7 @@ export function BannerControls(): JSX.Element {
         </label>
         <textarea
           id={textId}
+          aria-describedby={hintId}
           rows={3}
           maxLength={TEXT_MAX}
           value={banner.text}
@@ -52,6 +54,9 @@ export function BannerControls(): JSX.Element {
           onChange={(e) => set({ text: e.currentTarget.value })}
           className="px-2 py-1 resize-y rounded-sm border border-line bg-bg font-mono text-xs text-text hover:border-line-strong"
         />
+        <p id={hintId} className="text-xs text-muted">
+          {t.textHint}
+        </p>
       </div>
       <div className="flex flex-col gap-3 px-3 py-3 border-t border-line">
         <Select

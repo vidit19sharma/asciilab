@@ -4,6 +4,10 @@ import {
   activeBaseName,
   activeCells,
   activeColorMode,
+  activeError,
+  activeNotice,
+  activeRenderMs,
+  activeStatus,
   activeStatusLabel,
   appStore,
 } from "../../src/state/store.ts";
@@ -52,4 +56,22 @@ test("activeStatusLabel shows the render mode on / and the FIGlet font on /text"
   expect(activeStatusLabel(st())).toBe("braille");
   appStore.setState({ tab: "text" });
   expect(activeStatusLabel(st())).toBe("slant");
+});
+
+test("activeRenderMs shows the image time on / and the banner time on /text", () => {
+  appStore.setState({ renderMs: 40, bannerMs: 2 });
+  expect(activeRenderMs(st())).toBe(40);
+  appStore.setState({ tab: "text" });
+  expect(activeRenderMs(st())).toBe(2);
+});
+
+test("image status, notice and error are hidden on /text", () => {
+  appStore.setState({ status: "loading", notice: "n", error: "e" });
+  expect([activeStatus(st()), activeNotice(st()), activeError(st())]).toEqual([
+    "loading",
+    "n",
+    "e",
+  ]);
+  appStore.setState({ tab: "text" });
+  expect([activeStatus(st()), activeNotice(st()), activeError(st())]).toEqual(["idle", null, null]);
 });

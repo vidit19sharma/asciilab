@@ -56,6 +56,8 @@ export interface RuntimeState {
   bannerCells: CellBuffer | null;
   status: Status;
   renderMs: number | null;
+  /** FIGlet render time on `/text`, kept apart from the image `renderMs`. */
+  bannerMs: number | null;
   error: string | null;
   notice: string | null;
   flash: string | null;
@@ -81,6 +83,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   bannerCells: null,
   status: "idle",
   renderMs: null,
+  bannerMs: null,
   error: null,
   notice: null,
   flash: null,
@@ -175,4 +178,22 @@ export function activeBaseName(s: Pick<AppState, "tab" | "source">): string | nu
 /** The middle segment of the status line: render mode on `/`, FIGlet font on `/text`. */
 export function activeStatusLabel(s: Pick<AppState, "tab" | "settings">): string {
   return s.tab === "text" ? s.settings.banner.font : s.settings.options.mode;
+}
+
+/** Render time for the active tab's output. */
+export function activeRenderMs(s: Pick<AppState, "tab" | "renderMs" | "bannerMs">): number | null {
+  return s.tab === "text" ? s.bannerMs : s.renderMs;
+}
+
+/** Image-pipeline status, notice and error belong to `/` only; `/text` renders synchronously. */
+export function activeStatus(s: Pick<AppState, "tab" | "status">): Status {
+  return s.tab === "text" ? "idle" : s.status;
+}
+
+export function activeNotice(s: Pick<AppState, "tab" | "notice">): string | null {
+  return s.tab === "text" ? null : s.notice;
+}
+
+export function activeError(s: Pick<AppState, "tab" | "error">): string | null {
+  return s.tab === "text" ? null : s.error;
 }

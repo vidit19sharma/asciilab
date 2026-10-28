@@ -16,7 +16,7 @@ export function TextWorkspace(): JSX.Element {
   useEffect(() => {
     const t0 = performance.now();
     const bannerCells = renderBanner(banner);
-    appStore.setState({ bannerCells, renderMs: Math.round(performance.now() - t0) });
+    appStore.setState({ bannerCells, bannerMs: Math.round(performance.now() - t0) });
   }, [banner]);
   return (
     <div className="max-w-screen-2xl mx-auto p-4 grid gap-4 grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_320px]">

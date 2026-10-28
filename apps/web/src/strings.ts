@@ -184,6 +184,7 @@ export const strings = {
     align: "Align",
     aligns: { left: "Left", center: "Center", right: "Right" },
     reset: "Reset",
+    textHint: "Up to 500 characters",
   },
   shortcuts: {
     open: "Open a file",
