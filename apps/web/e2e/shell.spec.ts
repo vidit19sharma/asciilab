@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+import { gotoAndSettle } from "./helpers.ts";
+
+let consoleMessages: string[] = [];
+
+test.beforeEach(({ page }) => {
+  consoleMessages = [];
+  page.on("console", (m) => consoleMessages.push(m.text()));
+});
+
+test.afterEach(() => {
+  const violations = consoleMessages.filter(
+    (m) => m.includes("Refused to") || m.includes("Content Security Policy"),
+  );
+  expect(violations).toEqual([]);
+});
+
+test("header shows wordmark, tabs and privacy badge", async ({ page }) => {
+  await gotoAndSettle(page, "/");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "asciilab" })).toBeVisible();
+  await expect(header.getByRole("tab", { name: "Image" })).toHaveAttribute("aria-selected", "true");
+  await expect(header.getByRole("tab", { name: "Text" })).toBeVisible();
+  await expect(header.getByText("Runs on your device. Nothing is uploaded.")).toBeVisible();
+});
+
+test("clicking the Text tab navigates to /text", async ({ page }) => {
+  await gotoAndSettle(page, "/");
+  await page.getByRole("tab", { name: "Text" }).click();
+  await expect(page).toHaveURL(/\/text$/);
+  await expect(page.getByRole("tab", { name: "Text" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveTitle("Text to ASCII — asciilab");
+});
+
+test("deep link /privacy renders the privacy page", async ({ page }) => {
+  await gotoAndSettle(page, "/privacy");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+});
+
+test("deep link /about renders the about page", async ({ page }) => {
+  await gotoAndSettle(page, "/about");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("About");
+});
+
+test("unknown path renders not found", async ({ page }) => {
+  await gotoAndSettle(page, "/nope");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+});
+
+test("theme toggle cycles, persists and survives reload", async ({ page }) => {
+  await gotoAndSettle(page, "/");
+  const html = page.locator("html");
+  const before = await html.getAttribute("data-theme");
+  await page.getByRole("button", { name: "Theme: system" }).click();
+  await expect(page.getByRole("button", { name: "Theme: dark" })).toBeVisible();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Theme: dark" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  expect(await page.evaluate(() => localStorage.getItem("asciilab.theme"))).toBe("light");
+  expect(before).not.toBeNull();
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("button", { name: "Theme: light" })).toBeVisible();
+});
+
+test("preview serves the CSP header", async ({ page }) => {
+  const res = await page.goto("/");
+  const csp = res?.headers()["content-security-policy"] ?? "";
+  expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com");
+});

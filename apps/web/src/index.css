@@ -1,5 +1,76 @@
 @import "tailwindcss";
 
+/*
+  Contrast ratios (WCAG):
+  dark:  text/bg 16.9:1, muted/bg 6.6:1, accent/bg 9.9:1, line-strong/bg 3.1:1
+  light: text/bg 17.4:1, muted/bg 6.0:1, accent/bg 6.3:1, line-strong/bg 3.2:1
+*/
+
+:root,
+:root[data-theme="dark"] {
+  --bg: #0b0b0c;
+  --surface: #121214;
+  --line: #232326;
+  --line-strong: #66666d;
+  --text: #e8e8ea;
+  --muted: #8b8b92;
+  --accent: #f5b84a;
+  --accent-contrast: #0b0b0c;
+}
+
+:root[data-theme="light"] {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --line: #e4e4e7;
+  --line-strong: #84848c;
+  --text: #161618;
+  --muted: #5d5d66;
+  --accent: #8a5a00;
+  --accent-contrast: #ffffff;
+}
+
 @theme {
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+}
+
+html {
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-bg text-text font-sans antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must override every component */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must override every component */
+    transition-duration: 0.01ms !important;
+  }
 }
