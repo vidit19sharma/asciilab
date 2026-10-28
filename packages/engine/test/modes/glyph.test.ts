@@ -5,6 +5,7 @@ import {
   hammingShortlist,
   MIN_CONTRAST,
   renderGlyph,
+  rgbError,
   shortlistBudget,
 } from "../../src/modes/glyph.ts";
 import { circle } from "../fixtures.ts";
@@ -330,6 +331,35 @@ describe("render() glyph mode", () => {
     for (let y = 0; y < c.rows; y++) {
       expect(c.glyphs[y * 32]).toBe(SPACE);
       expect(c.glyphs[y * 32 + 31]).toBe(FULLB);
+    }
+  });
+});
+
+test("render in glyph mode: a glyphSet with no atlas glyphs throws a glyphSet RangeError", () => {
+  const fn = () => render(circle(), { mode: "glyph", cols: 8, glyphSet: "😀" });
+  expect(fn).toThrow(RangeError);
+  expect(fn).toThrow(/^glyphSet .*no renderable glyphs in the atlas/);
+});
+
+describe("rgbError", () => {
+  test("a glyph and its inverse score bit-identically on wide-dynamic-range cells", () => {
+    for (let seed = 1; seed <= 1000; seed++) {
+      let state = seed;
+      const lcg = (): number => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return state / 2 ** 32;
+      };
+      const rgb = Float32Array.from({ length: 96 }, () => lcg() ** 12);
+      const sums = new Float64Array(4);
+      for (let k = 0; k < 32; k++) {
+        const [r, g, b] = [rgb[k * 3]!, rgb[k * 3 + 1]!, rgb[k * 3 + 2]!];
+        sums[0] = sums[0]! + r;
+        sums[1] = sums[1]! + g;
+        sums[2] = sums[2]! + b;
+        sums[3] = sums[3]! + r * r + g * g + b * b;
+      }
+      const m = (lcg() * 2 ** 32) >>> 0;
+      expect({ seed, err: rgbError(rgb, sums, m) }).toEqual({ seed, err: rgbError(rgb, sums, ~m) });
     }
   });
 });

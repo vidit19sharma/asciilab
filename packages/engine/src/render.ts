@@ -103,7 +103,7 @@ export function render(
   return cells;
 }
 
-// ponytail: LRU-ish map, enough for a settings UI
+// ponytail: FIFO cache of 8 atlases; enough for a settings UI
 const ATLAS_CACHE = new Map<string, Atlas>();
 const ATLAS_CACHE_MAX = 8;
 

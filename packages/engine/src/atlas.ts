@@ -58,7 +58,7 @@ export function loadAtlas(json: AtlasJson, glyphSet: string, coverage?: Coverage
     masks.push(mask);
     cov.push(c);
   }
-  if (cps.length < 1) throw new RangeError("glyphSet has no glyphs present in the atlas");
+  if (cps.length < 1) throw new RangeError("glyphSet has no renderable glyphs in the atlas");
   return {
     codepoints: Uint32Array.from(cps),
     masks: Uint32Array.from(masks),

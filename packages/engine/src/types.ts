@@ -74,6 +74,10 @@ export interface RenderOptions {
   blockSet: BlockSet;
   edgeThreshold: number;
   edgeBlend: number;
+  /**
+   * Glyph-mode candidates. Options only check it is non-empty; membership in the atlas is
+   * validated at render time in glyph mode (none present → RangeError starting with `glyphSet`).
+   */
   glyphSet: string;
   workFactor: number;
   seed: number;

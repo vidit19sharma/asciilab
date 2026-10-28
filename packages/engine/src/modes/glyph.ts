@@ -160,27 +160,34 @@ export function renderGlyph(ctx: RenderContext, atlas: Atlas): void {
 
 /**
  * Σ squared error with free side means, closed form: Σ|x|² − (|S_on|²/n_on + |S_off|²/n_off).
- * One pass over set bits; an empty side contributes nothing (its mean is undefined, error unchanged).
+ * Both sides are summed directly in ascending bit order (never off = total − on), so the on-side
+ * of g and the off-side of ~g see identical summands in identical order; with on + off
+ * commutative, a glyph and its inverse score bit-identically and the lower-index tie rule decides.
+ * An empty side contributes nothing (its mean is undefined, error unchanged). Exported for tests.
  */
-function rgbError(rgb: Float32Array, sums: Float64Array, g: number): number {
+export function rgbError(rgb: Float32Array, sums: Float64Array, g: number): number {
   let r = 0;
   let gr = 0;
   let b = 0;
+  let offR = 0;
+  let offG = 0;
+  let offB = 0;
   let nOn = 0;
-  for (let m = g >>> 0; m !== 0; m &= m - 1) {
-    const k = 31 - Math.clz32(m & -m);
-    r += rgb[k * 3]!;
-    gr += rgb[k * 3 + 1]!;
-    b += rgb[k * 3 + 2]!;
-    nOn++;
+  for (let k = 0; k < N; k++) {
+    if ((g >>> k) & 1) {
+      r += rgb[k * 3]!;
+      gr += rgb[k * 3 + 1]!;
+      b += rgb[k * 3 + 2]!;
+      nOn++;
+    } else {
+      offR += rgb[k * 3]!;
+      offG += rgb[k * 3 + 1]!;
+      offB += rgb[k * 3 + 2]!;
+    }
   }
   const nOff = N - nOn;
-  const offR = sums[0]! - r;
-  const offG = sums[1]! - gr;
-  const offB = sums[2]! - b;
   const on = nOn > 0 ? (r * r + gr * gr + b * b) / nOn : 0;
   const off = nOff > 0 ? (offR * offR + offG * offG + offB * offB) / nOff : 0;
-  // on + off is commutative, so a glyph and its inverse score bit-identically.
   return sums[3]! - (on + off);
 }
 
