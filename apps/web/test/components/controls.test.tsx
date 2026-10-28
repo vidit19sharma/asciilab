@@ -1,7 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { Controls } from "../../src/components/Controls/Controls.tsx";
+import { Controls, useCalibration } from "../../src/components/Controls/Controls.tsx";
+import { ColorSection } from "../../src/components/Controls/RenderSections.tsx";
+import { Segmented } from "../../src/components/ui/Segmented.tsx";
+import type { DrawCtx } from "../../src/lib/measureFont.ts";
 import { appStore } from "../../src/state/store.ts";
 
 declare global {
@@ -107,4 +110,111 @@ test("dither strength is hidden for none and shown for floyd-steinberg", () => {
   expect(strength()).toBeNull();
   act(() => appStore.getState().setOptions({ dither: "floyd-steinberg" }));
   expect(strength()).not.toBeNull();
+});
+
+test("Segmented: a disabled checked value leaves the first enabled option tabbable", () => {
+  act(() =>
+    root.render(
+      <Segmented
+        label="X"
+        value="b"
+        options={[
+          { value: "a", label: "A" },
+          { value: "b", label: "B", disabled: true },
+          { value: "c", label: "C" },
+        ]}
+        onChange={() => {}}
+      />,
+    ),
+  );
+  const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].map(
+    (b) => b.tabIndex,
+  );
+  expect(tabs).toEqual([0, -1, -1]);
+});
+
+test("ColorSection shows fg checked when the store holds fg+bg in tone mode", () => {
+  appStore.getState().setOptions({ mode: "tone", colorMode: "fg+bg" });
+  act(() => root.render(<ColorSection />));
+  const checked = container.querySelector('[role="radio"][aria-checked="true"]');
+  expect(checked?.textContent).toBe("FG");
+});
+
+test("section headings are h3 under the controls h2", () => {
+  mount();
+  expect(container.querySelectorAll("section h3").length).toBeGreaterThan(0);
+  expect(container.querySelectorAll("section h2")).toHaveLength(0);
+});
+
+test.each([
+  ["mode", "Mode"],
+  ["color", "Color"],
+])("%s section shows its title once and names the radiogroup", (section, title) => {
+  mount();
+  const el = q(`[data-section="${section}"]`);
+  const visible = [...el.querySelectorAll("*")].filter(
+    (n) => n.children.length === 0 && n.textContent === title,
+  );
+  expect(visible).toHaveLength(1);
+  expect(q(`[data-section="${section}"] [role="radiogroup"]`).getAttribute("aria-label")).toBe(
+    title,
+  );
+});
+
+/** Ink for a glyph = code point − 96 (a=1, b=2, …); records each font string set. */
+function fakeCtx(fonts: string[]): DrawCtx {
+  let last = 0;
+  return {
+    canvas: { width: 1, height: 1 },
+    get font() {
+      return fonts.at(-1) ?? "";
+    },
+    set font(f: string) {
+      fonts.push(f);
+    },
+    fillStyle: "",
+    textBaseline: "",
+    measureText: () => ({ width: 0 }),
+    clearRect: () => {},
+    fillText: (s) => {
+      last = (s.codePointAt(0) ?? 0) - 96;
+    },
+    getImageData: (_x, _y, w, h) => {
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < last; i++) data[i * 4 + 3] = 255;
+      return { data };
+    },
+  };
+}
+
+function Calibrator({ ctx }: { ctx: () => DrawCtx | null }): null {
+  useCalibration(ctx);
+  return null;
+}
+
+test("useCalibration: on → calibratedRamp re-sorted, measured at 32 px; fontSize does not re-measure", () => {
+  const fonts: string[] = [];
+  let calls = 0;
+  const ctx = (): DrawCtx => {
+    calls++;
+    return fakeCtx(fonts);
+  };
+  appStore.getState().setSettings({ calibrate: true, rampPreset: "custom" });
+  appStore.getState().setOptions({ ramp: "cab" });
+  act(() => root.render(<Calibrator ctx={ctx} />));
+  expect(appStore.getState().calibratedRamp).toBe("abc");
+  expect(fonts.every((f) => f.startsWith("32px "))).toBe(true);
+  expect(fonts.length).toBeGreaterThan(0);
+  const before = calls;
+  act(() =>
+    appStore.getState().setSettings({ fontSize: appStore.getState().settings.fontSize + 4 }),
+  );
+  expect(calls).toBe(before);
+});
+
+test("useCalibration: off → calibratedRamp null", () => {
+  appStore.setState({ calibratedRamp: "stale" });
+  appStore.getState().setSettings({ calibrate: false });
+  act(() => root.render(<Calibrator ctx={() => fakeCtx([])} />));
+  expect(appStore.getState().calibratedRamp).toBeNull();
 });

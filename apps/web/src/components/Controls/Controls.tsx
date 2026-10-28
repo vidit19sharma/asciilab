@@ -1,6 +1,6 @@
 import { type JSX, useEffect } from "react";
 import { computeCalibratedRamp } from "../../lib/calibrate.ts";
-import { FONT_STACKS } from "../../lib/measureFont.ts";
+import { type DrawCtx, FONT_STACKS, getMeasureCtx } from "../../lib/measureFont.ts";
 import { appStore, useAppStore } from "../../state/store.ts";
 import { strings } from "../../strings.ts";
 import { Button, labelClass } from "../ui/Button.tsx";
@@ -13,17 +13,16 @@ import {
 import { CharactersSection, ModeSection, SizeSection } from "./SourceSections.tsx";
 
 /** Keep `calibratedRamp` in step with the ramp and preview font while calibration is on. */
-export function useCalibration(): void {
+export function useCalibration(getCtx: () => DrawCtx | null = getMeasureCtx): void {
   const calibrate = useAppStore((s) => s.settings.calibrate);
   const ramp = useAppStore((s) => s.settings.options.ramp);
   const font = useAppStore((s) => s.settings.font);
-  const fontSize = useAppStore((s) => s.settings.fontSize);
   useEffect(() => {
     const calibratedRamp = calibrate
-      ? computeCalibratedRamp(ramp, FONT_STACKS[font], fontSize)
+      ? computeCalibratedRamp(ramp, FONT_STACKS[font], getCtx())
       : null;
     appStore.setState({ calibratedRamp });
-  }, [calibrate, ramp, font, fontSize]);
+  }, [calibrate, ramp, font, getCtx]);
 }
 
 export function Controls(): JSX.Element {

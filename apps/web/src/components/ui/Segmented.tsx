@@ -14,6 +14,8 @@ export interface SegmentedProps<T extends string> {
   value: T;
   options: readonly SegmentedOption<T>[];
   onChange(value: T): void;
+  /** Name the group with aria-label only, for when the section title already says it. */
+  hideLabel?: boolean;
 }
 
 const STEP: Readonly<Record<string, number>> = {
@@ -29,10 +31,16 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  hideLabel = false,
 }: SegmentedProps<T>): JSX.Element {
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = options.findIndex((o) => o.value === value);
+  // Roving tabindex: exactly one enabled option is tabbable, even if the value is disabled.
+  const tabStop =
+    current !== -1 && options[current]?.disabled !== true
+      ? current
+      : options.findIndex((o) => o.disabled !== true);
 
   const onKeyDown = (e: KeyboardEvent): void => {
     const step = STEP[e.key];
@@ -52,12 +60,14 @@ export function Segmented<T extends string>({
 
   return (
     <div className="flex flex-col gap-2">
-      <span id={id} className={labelClass}>
-        {label}
-      </span>
+      {!hideLabel && (
+        <span id={id} className={labelClass}>
+          {label}
+        </span>
+      )}
       <div
         role="radiogroup"
-        aria-labelledby={id}
+        {...(hideLabel ? { "aria-label": label } : { "aria-labelledby": id })}
         onKeyDown={onKeyDown}
         className="flex rounded-sm border border-line"
       >
@@ -75,7 +85,7 @@ export function Segmented<T extends string>({
               aria-checked={checked}
               disabled={o.disabled}
               title={o.title}
-              tabIndex={checked || (current === -1 && i === 0) ? 0 : -1}
+              tabIndex={i === tabStop ? 0 : -1}
               onClick={() => onChange(o.value)}
               className="flex-1 min-w-0 h-8 px-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted border-l border-line first:border-l-0 hover:text-text aria-checked:bg-line aria-checked:text-accent disabled:opacity-40 disabled:hover:text-muted"
             >

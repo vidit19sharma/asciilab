@@ -25,9 +25,9 @@ function fakeCtx(): DrawCtx {
 }
 
 test("computeCalibratedRamp re-sorts the ramp by measured ink when a ctx exists", () => {
-  expect(computeCalibratedRamp("cab", "monospace", 16, fakeCtx())).toBe("abc");
+  expect(computeCalibratedRamp("cab", "monospace", fakeCtx())).toBe("abc");
 });
 
 test("computeCalibratedRamp returns null without a measuring ctx", () => {
-  expect(computeCalibratedRamp("cab", "monospace", 16, null)).toBeNull();
+  expect(computeCalibratedRamp("cab", "monospace", null)).toBeNull();
 });

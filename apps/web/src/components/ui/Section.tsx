@@ -20,9 +20,9 @@ export function Section({ name, title, children }: SectionProps): JSX.Element {
       className="flex flex-col gap-3 px-3 py-3 border-t border-line"
     >
       <div className="flex items-center justify-between">
-        <h2 id={id} className={`${labelClass} text-text`}>
+        <h3 id={id} className={`${labelClass} text-text`}>
           {title}
-        </h2>
+        </h3>
         <Button
           variant="ghost"
           aria-label={strings.controls.resetSection(title)}

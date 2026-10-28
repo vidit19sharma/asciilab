@@ -1,6 +1,5 @@
-import { MODES, RAMPS, type RampPreset } from "@asciilab/engine";
+import { MODES, type RampPreset } from "@asciilab/engine";
 import { type JSX, useId, useState } from "react";
-import { FONT_STACKS } from "../../lib/measureFont.ts";
 import { appStore, type FontChoice, useAppStore } from "../../state/store.ts";
 import { strings } from "../../strings.ts";
 import { labelClass } from "../ui/Button.tsx";
@@ -12,11 +11,17 @@ import { Slider } from "../ui/Slider.tsx";
 
 const t = strings.controls;
 const MODE_OPTIONS = MODES.map((m) => ({ value: m, label: t.modes[m] }));
-const FONT_OPTIONS = (Object.keys(FONT_STACKS) as FontChoice[]).map((f) => ({
-  value: f,
-  label: t.fonts[f],
-}));
-const RAMP_OPTIONS = [...(Object.keys(RAMPS) as RampPreset[]), "custom" as const].map((r) => ({
+const FONT_CHOICES = ["jetbrains", "system", "courier"] as const satisfies readonly FontChoice[];
+const RAMP_CHOICES = [
+  "standard",
+  "long70",
+  "blocks",
+  "minimal",
+  "binary",
+  "custom",
+] as const satisfies readonly (RampPreset | "custom")[];
+const FONT_OPTIONS = FONT_CHOICES.map((f) => ({ value: f, label: t.fonts[f] }));
+const RAMP_OPTIONS = RAMP_CHOICES.map((r) => ({
   value: r,
   label: t.ramps[r],
 }));
@@ -30,6 +35,7 @@ export function ModeSection(): JSX.Element {
     <Section name="mode" title={t.sections.mode}>
       <Segmented
         label={t.sections.mode}
+        hideLabel
         value={mode}
         options={MODE_OPTIONS}
         onChange={(m) => setOptions({ mode: m })}

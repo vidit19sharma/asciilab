@@ -25,14 +25,18 @@ const DEPTH_OPTIONS = COLOR_DEPTHS.map((d) => ({ value: depthKey(d), label: t.de
 const BLOCK_OPTIONS = BLOCK_SETS.map((b) => ({ value: b, label: t.blockSets[b] }));
 
 export function ToneSection(): JSX.Element {
-  const o = useAppStore((s) => s.settings.options);
+  const invert = useAppStore((s) => s.settings.options.invert);
+  const brightness = useAppStore((s) => s.settings.options.brightness);
+  const contrast = useAppStore((s) => s.settings.options.contrast);
+  const gamma = useAppStore((s) => s.settings.options.gamma);
+  const background = useAppStore((s) => s.settings.options.background);
   const setOptions = useAppStore((s) => s.setOptions);
   return (
     <Section name="tone" title={t.sections.tone}>
-      <Checkbox label={t.invert} checked={o.invert} onChange={(v) => setOptions({ invert: v })} />
+      <Checkbox label={t.invert} checked={invert} onChange={(v) => setOptions({ invert: v })} />
       <Slider
         label={t.brightness}
-        value={o.brightness}
+        value={brightness}
         min={-1}
         max={1}
         step={0.01}
@@ -40,7 +44,7 @@ export function ToneSection(): JSX.Element {
       />
       <Slider
         label={t.contrast}
-        value={o.contrast}
+        value={contrast}
         min={-1}
         max={1}
         step={0.01}
@@ -48,7 +52,7 @@ export function ToneSection(): JSX.Element {
       />
       <Slider
         label={t.gamma}
-        value={o.gamma}
+        value={gamma}
         min={0.2}
         max={5}
         step={0.01}
@@ -56,7 +60,7 @@ export function ToneSection(): JSX.Element {
       />
       <Segmented
         label={t.background}
-        value={o.background}
+        value={background}
         options={BACKGROUND_OPTIONS}
         onChange={(v) => setOptions({ background: v })}
       />
@@ -105,7 +109,8 @@ export function ColorSection(): JSX.Element {
     <Section name="color" title={t.sections.color}>
       <Segmented
         label={t.colorMode}
-        value={colorMode}
+        hideLabel
+        value={glyphOnly && colorMode === "fg+bg" ? "fg" : colorMode}
         options={colorOptions}
         onChange={(v) => setOptions({ colorMode: v })}
       />
@@ -123,9 +128,13 @@ export function ColorSection(): JSX.Element {
 }
 
 export function ModeSpecificSection(): JSX.Element | null {
-  const o = useAppStore((s) => s.settings.options);
+  const mode = useAppStore((s) => s.settings.options.mode);
+  const edgeThreshold = useAppStore((s) => s.settings.options.edgeThreshold);
+  const edgeBlend = useAppStore((s) => s.settings.options.edgeBlend);
+  const blockSet = useAppStore((s) => s.settings.options.blockSet);
+  const workFactor = useAppStore((s) => s.settings.options.workFactor);
   const setOptions = useAppStore((s) => s.setOptions);
-  switch (o.mode) {
+  switch (mode) {
     case "tone":
     case "braille":
       return null;
@@ -134,7 +143,7 @@ export function ModeSpecificSection(): JSX.Element | null {
         <Section name="modeSpecific" title={t.modeSpecific.edge}>
           <Slider
             label={t.edgeThreshold}
-            value={o.edgeThreshold}
+            value={edgeThreshold}
             min={0}
             max={1}
             step={0.01}
@@ -142,7 +151,7 @@ export function ModeSpecificSection(): JSX.Element | null {
           />
           <Slider
             label={t.edgeBlend}
-            value={o.edgeBlend}
+            value={edgeBlend}
             min={0}
             max={1}
             step={0.01}
@@ -155,7 +164,7 @@ export function ModeSpecificSection(): JSX.Element | null {
         <Section name="modeSpecific" title={t.modeSpecific.blocks}>
           <Segmented
             label={t.blockSet}
-            value={o.blockSet}
+            value={blockSet}
             options={BLOCK_OPTIONS}
             onChange={(v) => setOptions({ blockSet: v })}
           />
@@ -167,7 +176,7 @@ export function ModeSpecificSection(): JSX.Element | null {
         <Section name="modeSpecific" title={t.modeSpecific.glyph}>
           <Slider
             label={t.workFactor}
-            value={o.workFactor}
+            value={workFactor}
             min={0}
             max={1}
             step={0.01}
@@ -176,7 +185,7 @@ export function ModeSpecificSection(): JSX.Element | null {
         </Section>
       );
     default: {
-      const unreachable: never = o.mode;
+      const unreachable: never = mode;
       return unreachable;
     }
   }
