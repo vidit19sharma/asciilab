@@ -78,3 +78,41 @@ test("fromUrl: names the source from the URL", async () => {
   const src = await ImageSource.fromUrl("https://x.y/a/pic.webp?v=2");
   expect(src.info.name).toBe("pic.webp");
 });
+
+test("fromBlob: allocation failure after decode is a too-large SourceError", async () => {
+  dom.createImageBitmap = async () => fakeBitmap(100, 100);
+  dom.makeCanvas = (w, h) => ({
+    ...fakeCanvas(w, h),
+    getContext: () => ({
+      drawImage: () => {},
+      getImageData: () => {
+        throw new RangeError("Array buffer allocation failed");
+      },
+    }),
+  });
+  const err = await ImageSource.fromBlob(new Blob(["x"]), "big.png").catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(SourceError);
+  expect((err as SourceError).kind).toBe("too-large");
+  expect((err as SourceError).message).toBe(
+    "This image is too large to process in the browser (max 64 megapixels).",
+  );
+});
+
+test("fromBlob: other post-decode failure is a decode SourceError", async () => {
+  dom.createImageBitmap = async () => fakeBitmap(100, 100);
+  dom.makeCanvas = (w, h) => ({ ...fakeCanvas(w, h), getContext: () => null });
+  const err = await ImageSource.fromBlob(new Blob(["x"]), "cat.png").catch((e: unknown) => e);
+  expect(err).toBeInstanceOf(SourceError);
+  expect((err as SourceError).kind).toBe("decode");
+});
+
+test("fromUrl: allocation failure after load is a too-large SourceError", async () => {
+  dom.loadImage = async () => new Image();
+  dom.createImageBitmap = async () => fakeBitmap(100, 100);
+  dom.makeCanvas = (w, h) => ({
+    ...fakeCanvas(w, h),
+    convertToBlob: () => Promise.reject(new Error("Out of memory")),
+  });
+  const err = await ImageSource.fromUrl("https://x.y/a.png").catch((e: unknown) => e);
+  expect((err as SourceError).kind).toBe("too-large");
+});

@@ -49,7 +49,7 @@ const flag: Codec<boolean> = codec(
   (v) => (v ? "1" : "0"),
 );
 const ramp: Codec<string> = codec(
-  z.string().check(z.refine((s) => [...s].length >= 2 && [...s].length <= 256)),
+  z.string().check(z.refine((s) => new Set(s).size >= 2 && [...s].length <= 256)),
 );
 const DEPTHS = { "16": 16, "256": 256, tc: "truecolor" } as const;
 const depth: Codec<RenderOptions["colorDepth"]> = {
@@ -95,14 +95,16 @@ function top<K extends TopKey>(key: string, target: K, c: Codec<Settings[K]>): E
   };
 }
 
+const aspect = num(0.3, 0.8);
+
 // Order matters: `r` is applied before `rc` so a preset overrides a custom ramp.
 const ENTRIES: readonly Entry[] = [
   opt("m", "mode", oneOf(MODES)),
-  opt("c", "cols", int(1, 1000)),
+  opt("c", "cols", int(8, 400)),
   {
-    ...opt("a", "cellAspect", num(0.1, 2)),
+    ...opt("a", "cellAspect", aspect),
     apply: (s, raw) => {
-      const v = num(0.1, 2).parse(raw);
+      const v = aspect.parse(raw);
       return v === undefined
         ? s
         : { ...s, aspectAuto: false, options: { ...s.options, cellAspect: v } };
@@ -157,7 +159,6 @@ export function parseSettings(search: string, base: Settings = DEFAULT_SETTINGS)
     const raw = params.get(e.key);
     if (raw !== null) s = e.apply(s, raw);
   }
-  if (params.get("aa") === "1") s = { ...s, aspectAuto: true };
   return s;
 }
 
@@ -184,29 +185,37 @@ export function serializeSettings(settings: Settings): string {
 
 const DEBOUNCE_MS = 100;
 
-/** Mirror render settings into the `/` query string (never image data). */
-export function useUrlSync(): void {
+export interface UrlEnv {
+  readonly location: Pick<Location, "pathname" | "search">;
+  readonly history: Pick<History, "replaceState">;
+}
+
+/**
+ * Mirror render settings into the `/` query string (never image data). On entering `/` the
+ * URL is rewritten at once, so a link shared right after `/text → /` carries the settings.
+ */
+export function useUrlSync(env: UrlEnv = window): void {
   const onImage = useRoute().kind === "image";
   useEffect(() => {
     if (!onImage) return;
+    const write = (): void =>
+      env.history.replaceState(
+        null,
+        "",
+        env.location.pathname + serializeSettings(appStore.getState().settings),
+      );
     const { settings, setSettings } = appStore.getState();
-    setSettings(parseSettings(window.location.search, settings));
+    setSettings(parseSettings(env.location.search, settings));
+    write();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = appStore.subscribe((state, prev) => {
       if (state.settings === prev.settings) return;
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        const path = window.location.pathname;
-        window.history.replaceState(
-          null,
-          "",
-          path + serializeSettings(appStore.getState().settings),
-        );
-      }, DEBOUNCE_MS);
+      timer = setTimeout(write, DEBOUNCE_MS);
     });
     return () => {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [onImage]);
+  }, [onImage, env]);
 }

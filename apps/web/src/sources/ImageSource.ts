@@ -53,6 +53,15 @@ function draw(bitmap: Bitmap, width: number, height: number): Surface & { ctx: C
   return Object.assign(canvas, { ctx });
 }
 
+/** Map a failure after decode: allocation/OOM → too-large (§4.8), anything else → `fallback`. */
+function postDecodeError(err: unknown, fallback: () => SourceError): SourceError {
+  if (err instanceof SourceError) return err;
+  const oom =
+    err instanceof Error &&
+    (err.name === "RangeError" || /memory|allocat|too large/i.test(err.message));
+  return oom ? new SourceError("too-large", strings.errors.tooLarge) : fallback();
+}
+
 async function fromBitmap(bitmap: Bitmap, name: string): Promise<ImageSource> {
   try {
     const { width: ow, height: oh } = bitmap;
@@ -89,7 +98,11 @@ export class ImageSource implements FrameSource {
     } catch {
       throw new SourceError("decode", strings.errors.decode(name));
     }
-    return fromBitmap(bitmap, name);
+    try {
+      return await fromBitmap(bitmap, name);
+    } catch (err) {
+      throw postDecodeError(err, () => new SourceError("decode", strings.errors.decode(name)));
+    }
   }
 
   static async fromUrl(url: string): Promise<ImageSource> {
@@ -98,8 +111,7 @@ export class ImageSource implements FrameSource {
       return await fromBitmap(await dom.createImageBitmap(img), nameFromUrl(url));
     } catch (err) {
       // Load failure, CORS refusal, or a tainted canvas (SecurityError on getImageData).
-      if (err instanceof SourceError) throw err;
-      throw new SourceError("url", strings.errors.url);
+      throw postDecodeError(err, () => new SourceError("url", strings.errors.url));
     }
   }
 

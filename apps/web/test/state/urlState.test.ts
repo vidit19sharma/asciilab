@@ -46,12 +46,40 @@ test("a sets manual aspect", () => {
   expect([s.aspectAuto, s.options.cellAspect]).toEqual([false, 0.6]);
 });
 
-test("aa=1 keeps aspect auto", () => {
-  expect(parseSettings("?a=0.6&aa=1").aspectAuto).toBe(true);
+test("aa is not a URL key", () => {
+  expect(parseSettings("?a=0.6&aa=1").aspectAuto).toBe(false);
+});
+
+test("a below 0.3 is ignored and aspect stays auto", () => {
+  const s = parseSettings("?a=0.2");
+  expect([s.aspectAuto, s.options.cellAspect]).toEqual([true, DEFAULT_SETTINGS.options.cellAspect]);
+});
+
+test("a at 0.8 is accepted as manual aspect", () => {
+  const s = parseSettings("?a=0.8");
+  expect([s.aspectAuto, s.options.cellAspect]).toEqual([false, 0.8]);
+});
+
+test("a above 0.8 is ignored", () => {
+  expect(parseSettings("?a=0.81").aspectAuto).toBe(true);
 });
 
 test("out-of-range columns fall back", () => {
   expect(parseSettings("?c=99999").options.cols).toBe(DEFAULT_OPTIONS.cols);
+});
+
+test("c outside the web cap 8..400 falls back to the default", () => {
+  expect(parseSettings("?c=401").options.cols).toBe(120);
+  expect(parseSettings("?c=7").options.cols).toBe(120);
+});
+
+test("c at the web cap bounds is accepted", () => {
+  expect(parseSettings("?c=400").options.cols).toBe(400);
+  expect(parseSettings("?c=8").options.cols).toBe(8);
+});
+
+test("r with fewer than 2 unique code points is ignored", () => {
+  expect(parseSettings("?r=aa").options.ramp).toBe(DEFAULT_OPTIONS.ramp);
 });
 
 test("ramp over 256 chars is ignored", () => {

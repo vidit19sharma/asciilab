@@ -9,6 +9,11 @@ test("checkSize: long edge over 4096 downscales keeping aspect", () => {
   expect(checkSize(8000, 6000)).toEqual({ kind: "downscale", width: 4096, height: 3072 });
 });
 
+test("checkSize: inexact downscale rounds to nearest", () => {
+  expect(checkSize(5000, 3001)).toEqual({ kind: "downscale", width: 4096, height: 2458 });
+  expect(checkSize(5000, 3004)).toEqual({ kind: "downscale", width: 4096, height: 2461 });
+});
+
 test("checkSize: over 64 MP is too large", () => {
   expect(checkSize(10000, 7000)).toEqual({ kind: "too-large" });
 });

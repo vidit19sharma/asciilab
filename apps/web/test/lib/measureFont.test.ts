@@ -40,3 +40,16 @@ test("measureCoverage: opaque ink is full coverage", () => {
 test("measureCoverage: transparent is zero coverage", () => {
   expect(measureCoverage(drawCtx(0), "A ", "monospace", 10)).toEqual({ 65: 0, 32: 0 });
 });
+
+test("measureCell: measures a run of 100 M glyphs", () => {
+  const seen: string[] = [];
+  const ctx: MeasureCtx = {
+    font: "",
+    measureText: (s: string) => {
+      seen.push(s);
+      return { width: 6 * s.length };
+    },
+  };
+  measureCell(ctx, "monospace", 10);
+  expect(seen).toEqual(["M".repeat(100)]);
+});
