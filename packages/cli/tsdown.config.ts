@@ -7,6 +7,7 @@ const config: UserConfig = defineConfig({
   platform: "node",
   fixedExtension: false,
   clean: true,
+  dts: false,
   deps: { neverBundle: ["sharp", "@asciilab/engine"] },
 });
 

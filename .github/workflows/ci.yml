@@ -27,5 +27,6 @@ jobs:
       - run: pnpm lint
       # engine `exports` point at gitignored dist/, so build before dependents typecheck/test
       - run: pnpm build
+      - run: bash packages/cli/scripts/smoke.sh
       - run: pnpm typecheck
       - run: pnpm test

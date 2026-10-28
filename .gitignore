@@ -13,3 +13,4 @@ test-results/
 *.tsbuildinfo
 .omo/
 packages/engine/LICENSE
+packages/cli/LICENSE
