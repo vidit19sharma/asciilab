@@ -52,6 +52,8 @@ one or two sentences for the changelog. `@asciilab/engine` and `asciilab` are ve
 together. The web app is not published and needs no changeset. On merge to `main`, the
 release workflow opens a "chore: version packages" PR; merging that PR publishes to npm.
 
+When Changesets bumps `@asciilab/engine`, update `VERSION` in `packages/engine/src/index.ts` to match (guarded by `test/version.test.ts`).
+
 ## Golden tests
 
 Engine output is pinned by goldens in `packages/engine/test/goldens/`. If you intentionally
