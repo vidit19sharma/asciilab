@@ -124,7 +124,7 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
       </span>
       {!docked && copyTextButton}
       {docked && (
-        <div className="material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="export-dock material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {props.dock}
           {download}
           {copyTextButton}

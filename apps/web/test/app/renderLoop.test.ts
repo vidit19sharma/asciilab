@@ -194,3 +194,47 @@ test("a continuous drag renders every frame (no reset), ending on the latest opt
   expect(renders).toBeLessThanOrEqual(5);
   expect(calls.at(-1)?.options.cols).toBe(50);
 });
+
+test("a slow render is never superseded: changes during it coalesce into one follow-up", async () => {
+  const before = calls.length;
+  reply = () =>
+    new Promise((r) =>
+      setTimeout(() => {
+        clock += 100;
+        r(createCellBuffer(3, 2));
+      }, 100),
+    );
+  // 10 changes over 300 ms while each render takes 100 ms.
+  for (let i = 1; i <= 10; i++) {
+    appStore.getState().setOptions({ cols: 40 + i });
+    await vi.advanceTimersByTimeAsync(30);
+  }
+  await vi.advanceTimersByTimeAsync(500);
+  const renders = calls.length - before;
+  expect(renders).toBeLessThanOrEqual(4);
+  expect(calls.at(-1)?.options.cols).toBe(50);
+  expect(appStore.getState().cells?.cols).toBe(3);
+});
+
+test("queued changes behind one slow glyph render do not inflate renderMs of the next", async () => {
+  appStore.getState().setOptions({ mode: "glyph", workFactor: 0.5 });
+  await settle();
+  let first = true;
+  reply = () =>
+    new Promise((r) => {
+      const ms = first ? 400 : 50;
+      first = false;
+      setTimeout(() => {
+        clock += ms;
+        r(createCellBuffer(3, 2));
+      }, ms);
+    });
+  for (let i = 1; i <= 8; i++) {
+    appStore.getState().setOptions({ cols: 40 + i });
+    await vi.advanceTimersByTimeAsync(50);
+  }
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(calls.at(-1)?.options.cols).toBe(48);
+  expect(appStore.getState().settings.options.workFactor).toBe(0.5);
+  expect(appStore.getState().notice).toBeNull();
+});

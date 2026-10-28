@@ -70,9 +70,11 @@ function subscribe(cb: () => void): () => void {
   };
 }
 
-function setPref(p: ThemePref): void {
+/** A user switch cross-fades via a view transition where supported (index.css sets the timing). */
+export function setPref(p: ThemePref): void {
   writeThemePref(p);
-  notify();
+  if (typeof document.startViewTransition === "function") document.startViewTransition(notify);
+  else notify();
 }
 
 export function useTheme(): {

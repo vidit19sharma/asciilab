@@ -19,7 +19,7 @@ export function Section({ name, title, children, defaultOpen = true }: SectionPr
   return (
     <section aria-labelledby={id} data-section={name} className="border-t border-line">
       <details open={defaultOpen} className="section group relative px-3 pb-4">
-        <summary className="-mx-1.5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-10 pr-12 pl-1.5 select-none transition-[background-color,transform] duration-120 ease-out hover:bg-surface-2 active:scale-[.97] [&::-webkit-details-marker]:hidden">
+        <summary className="-mx-1.5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-10 pr-12 pl-1.5 select-none transition-[background-color,scale] duration-120 ease-out hover:bg-surface-2 active:scale-[.97] [&::-webkit-details-marker]:hidden">
           <h3 id={id} className="text-label font-semibold text-text">
             {title}
           </h3>

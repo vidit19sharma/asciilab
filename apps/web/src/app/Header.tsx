@@ -14,10 +14,10 @@ const NEXT_THEME: Record<ThemePref, ThemePref> = { system: "dark", dark: "light"
 const THEME_ICON: Record<ThemePref, Icon> = { system: Monitor, dark: Moon, light: Sun };
 
 const tabClass =
-  "h-11 rounded-full px-3 sm:px-4 text-label text-text-2 transition-[color,transform] duration-120 ease-out hover:text-text active:scale-[.97] data-[state=active]:bg-surface data-[state=active]:text-text data-[state=active]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/0.12)]";
+  "h-11 rounded-full px-3 sm:px-4 text-label text-text-2 transition-[color,scale] duration-120 ease-out hover:text-text active:scale-[.97] data-[state=active]:bg-surface data-[state=active]:text-text data-[state=active]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/0.12)]";
 
 /** Trailing controls: 44×44 hit areas that touch (gap-0); the glyph stays 20px. */
-const press = "transition-[color,transform] duration-120 ease-out active:scale-[.97]";
+const press = "transition-[color,scale] duration-120 ease-out active:scale-[.97]";
 
 export function Header(props: { route: Route }): JSX.Element {
   const { pref, setPref } = useTheme();

@@ -56,3 +56,10 @@ test("BannerControls Reset restores the default banner", () => {
   act(() => reset?.click());
   expect(st().settings.banner).toEqual(DEFAULT_SETTINGS.banner);
 });
+
+test("a file dropped anywhere on /text is not navigated to", () => {
+  act(() => root.render(<TextWorkspace />));
+  const drop = new Event("drop", { cancelable: true });
+  window.dispatchEvent(drop);
+  expect(drop.defaultPrevented).toBe(true);
+});

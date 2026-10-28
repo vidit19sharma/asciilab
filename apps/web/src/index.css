@@ -169,10 +169,19 @@
 
 html {
   color-scheme: dark;
-  /* The pre-paint theme script sets data-theme before first paint, so this only runs on a switch. */
-  transition:
-    background-color 180ms var(--ease-out),
-    color 180ms var(--ease-out);
+}
+
+/* A user theme switch cross-fades the page (theme.ts); first paint never animates. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 [data-theme="light"] {
@@ -217,6 +226,9 @@ body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border-color: var(--line-strong);
+  }
+  .scroll-edge {
+    border-bottom: 1px solid var(--line-strong);
   }
 }
 
@@ -438,11 +450,14 @@ body {
     animation-name: develop-fade;
   }
   /* vaul slides with transitions (instant here); keep a short cross-fade instead. */
+  /* !important: vaul's own slide rules carry higher specificity ([data-vaul-*] ×4). */
   .sheet[data-state="open"] {
-    animation: fade-in 220ms var(--ease-out);
+    /* biome-ignore lint/complexity/noImportantStyles: must beat vaul's attribute selectors */
+    animation: fade-in 220ms var(--ease-out) !important;
   }
   .sheet[data-state="closed"] {
-    animation: fade-out 147ms var(--ease-out) forwards;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat vaul's attribute selectors */
+    animation: fade-out 147ms var(--ease-out) forwards !important;
   }
 }
 
@@ -453,10 +468,23 @@ body {
     transition:
       opacity 180ms var(--ease-out),
       background-color 120ms var(--ease-out),
-      transform 120ms var(--ease-out);
+      scale 120ms var(--ease-out);
   }
   .section:hover .section-reset,
   .section:focus-within .section-reset {
     opacity: 1;
   }
+}
+
+/* While a bottom sheet is open the docked export bar would ghost through its translucent material.
+   Opacity only: visibility/inert would blur the dock's focused trigger, so the sheet could not
+   return focus to it. The modal overlay already blocks pointers and aria-hides the page. */
+:root:has(.sheet[data-state="open"]) .export-dock {
+  opacity: 0;
+}
+
+/* Banner scroller: fade the right edge while the art overflows (data-overflow set in OutputPane). */
+.overflow-fade[data-overflow] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
 }

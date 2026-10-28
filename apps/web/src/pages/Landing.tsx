@@ -141,7 +141,7 @@ function Capabilities(): JSX.Element {
             <p className="mt-2 max-w-[44ch] text-body text-text-2">{bannerFeature.body}</p>
             <Link
               href="/text"
-              className="mt-6 inline-flex h-11 items-center rounded-10 border border-line-strong bg-surface-2 px-4 text-label text-text shadow-hairline transition-[transform,border-color] duration-120 ease-out hover:border-control active:scale-[.97]"
+              className="mt-6 inline-flex h-11 items-center rounded-10 border border-line-strong bg-surface-2 px-4 text-label text-text shadow-hairline transition-[scale,border-color] duration-120 ease-out hover:border-control active:scale-[.97]"
             >
               {landing.bannerLink}
             </Link>
@@ -194,7 +194,7 @@ function Faq(): JSX.Element {
       <div className="mt-10 grid items-start gap-3 md:grid-cols-2">
         {faq.map((f) => (
           <details key={f.q} className="group rounded-10 border border-line bg-surface">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 text-label text-text select-none [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 text-label text-text select-none transition-[scale] duration-120 ease-out active:scale-[.99] [&::-webkit-details-marker]:hidden">
               <CaretRight
                 size={16}
                 weight="bold"

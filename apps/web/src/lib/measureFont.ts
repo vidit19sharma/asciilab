@@ -40,6 +40,14 @@ export function fitColumns(paneWidth: number, cellWidth: number): number {
   return Math.min(400, Math.max(8, Math.floor(paneWidth / cellWidth)));
 }
 
+/**
+ * Largest px size ≤ `max` (and ≥ 12) at which art `emsWide` ems wide fits `avail` px:
+ * `emsWide` = columns × cell-width ratio (cell width / font size).
+ */
+export function fitFontSize(avail: number, emsWide: number, max: number): number {
+  return Math.min(max, Math.max(12, Math.floor(avail / emsWide)));
+}
+
 /** Ink fraction (alpha > 127) of each glyph drawn in a px × 1.2px cell, keyed by code point. */
 export function measureCoverage(
   ctx: DrawCtx,

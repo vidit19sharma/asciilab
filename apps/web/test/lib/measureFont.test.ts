@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   type DrawCtx,
   fitColumns,
+  fitFontSize,
   type MeasureCtx,
   measureCell,
   measureCoverage,
@@ -62,4 +63,13 @@ test("fitColumns: whole cells that fit the pane", () => {
 test("fitColumns: clamps to the engine's 8–400 column range", () => {
   expect(fitColumns(20, 7.2)).toBe(8);
   expect(fitColumns(10_000, 7.2)).toBe(400);
+});
+
+test("fitFontSize: shrinks to fit, never above the current size nor below 12", () => {
+  // 72 cols × 0.6 = 43.2 ems in 358 px → 8.28 → clamped up to 12.
+  expect(fitFontSize(358, 43.2, 20)).toBe(12);
+  // 30 cols × 0.6 = 18 ems in 358 px → 19.9 → 19.
+  expect(fitFontSize(358, 18, 20)).toBe(19);
+  // Fits at the current size already: unchanged.
+  expect(fitFontSize(1000, 18, 20)).toBe(20);
 });

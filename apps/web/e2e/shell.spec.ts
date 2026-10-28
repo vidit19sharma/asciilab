@@ -82,3 +82,19 @@ test("preview serves the CSP header", async ({ page }) => {
   const csp = res?.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("connect-src 'self' https://cloudflareinsights.com");
 });
+
+test("at 390px the docked export bar leaves the footer's last link clickable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoAndSettle(page, "/");
+  const last = page.locator("footer a").last();
+  // The landing mounts on first scroll and grows the page: re-scroll until the end holds.
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const hit = await last.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return at !== null && el.contains(at);
+    });
+    expect(hit).toBe(true);
+  }).toPass();
+});

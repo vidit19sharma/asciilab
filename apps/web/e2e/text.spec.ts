@@ -117,3 +117,33 @@ test("the banner stage is short and its preview size slider scales the art", asy
   await slider.fill("32");
   await expect(output(page)).toHaveCSS("font-size", "32px");
 });
+
+for (const width of [1440, 390]) {
+  test(`the /text skeleton holds the footer in place at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    let release = (): void => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route("**/assets/TextWorkspace-*.js", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto("/text", { waitUntil: "commit" });
+    await expect(page.getByTestId("text-skeleton")).toBeVisible();
+    const footerTop = (): Promise<number> =>
+      page.locator("footer").evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const before = await footerTop();
+    release();
+    await expect(output(page)).toContainText("_");
+    expect(Math.abs((await footerTop()) - before)).toBeLessThanOrEqual(4);
+  });
+}
+
+test("at 390px the default banner fits the stage without horizontal scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/text");
+  await expect(output(page)).toContainText("_");
+  const fits = await page
+    .locator('[data-variant="banner"]')
+    .evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(fits).toBe(true);
+});

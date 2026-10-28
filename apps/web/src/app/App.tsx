@@ -40,11 +40,15 @@ export function TextWorkspaceSkeleton(): JSX.Element {
           <div aria-hidden="true" className="stage-dots absolute inset-0" />
         </div>
         <div className="min-h-5" />
-        <div aria-hidden="true" className="h-14 rounded-14 border border-line" />
+        {/* Real toolbar: two rows below sm, one above; coarse pointers grow its buttons to 44 px. */}
+        <div
+          aria-hidden="true"
+          className="h-[98px] rounded-14 border border-line pointer-coarse:h-[114px] sm:h-14 sm:pointer-coarse:h-[62px]"
+        />
       </div>
       <div
         aria-hidden="true"
-        className="h-[40rem] self-start rounded-14 border border-line bg-surface shadow-hairline"
+        className="h-[786px] self-start lg:h-[778px] rounded-14 border border-line bg-surface shadow-hairline"
       />
     </div>
   );
@@ -170,7 +174,7 @@ function Page(props: { route: Route }): JSX.Element {
 export function App(): JSX.Element {
   const route = useRoute();
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <div aria-hidden="true" className="grain" />
       <a
         href="#main"
@@ -183,6 +187,13 @@ export function App(): JSX.Element {
         <Page route={route} />
       </main>
       <Footer />
+      {/* Room for the fixed export dock (/ below lg) so it never covers the footer's last links. */}
+      {route.kind === "image" && (
+        <div
+          aria-hidden="true"
+          className="h-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden"
+        />
+      )}
     </div>
   );
 }

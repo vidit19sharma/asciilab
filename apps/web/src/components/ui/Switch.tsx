@@ -21,7 +21,7 @@ export function Switch({ label, checked, onChange }: SwitchProps): JSX.Element {
           aria-checked={checked}
           checked={checked}
           onChange={(e) => onChange(e.currentTarget.checked)}
-          className="peer h-6 w-11 cursor-pointer appearance-none rounded-full bg-line-strong shadow-[inset_0_0_0_1px_var(--control)] transition-[background-color,box-shadow,transform] duration-120 ease-out active:scale-[.97] checked:bg-accent checked:shadow-none"
+          className="peer h-6 w-11 cursor-pointer appearance-none rounded-full bg-line-strong shadow-[inset_0_0_0_1px_var(--control)] transition-[background-color,box-shadow,scale] duration-120 ease-out active:scale-[.97] checked:bg-accent checked:shadow-none"
         />
         <span
           aria-hidden="true"

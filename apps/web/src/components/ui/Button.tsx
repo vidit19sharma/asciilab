@@ -12,14 +12,15 @@ const VARIANT = {
   icon: "text-text-2 hover:bg-surface-2 hover:text-text",
 } as const;
 
-const SIZE = { sm: "h-9 px-3", md: "h-11 px-4" } as const;
-const SQUARE = { sm: "size-9", md: "size-11" } as const;
+/* Coarse pointers: `sm` grows to the 44 px touch minimum. */
+const SIZE = { sm: "h-9 px-3 pointer-coarse:h-11", md: "h-11 px-4" } as const;
+const SQUARE = { sm: "size-9 pointer-coarse:size-11", md: "size-11" } as const;
 
 export type ButtonVariant = keyof typeof VARIANT;
 export type ButtonSize = keyof typeof SIZE;
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-10 text-label whitespace-nowrap select-none transition-[transform,background-color,color,border-color] duration-120 ease-out active:scale-[.97] disabled:pointer-events-none disabled:text-text-3";
+  "inline-flex items-center justify-center gap-2 rounded-10 text-label whitespace-nowrap select-none transition-[scale,background-color,color,border-color] duration-120 ease-out active:scale-[.97] disabled:pointer-events-none disabled:text-text-3";
 /* Disabled = explicit tokens, never opacity: text-3 stays ≥ 4.5:1 on surface-2 in both themes. */
 
 export interface ButtonProps extends ComponentProps<"button"> {

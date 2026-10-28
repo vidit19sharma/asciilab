@@ -1,6 +1,6 @@
 import { type Background, toHtml, toText } from "@asciilab/engine";
 import { TextAa } from "@phosphor-icons/react";
-import { type CSSProperties, type JSX, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, type JSX, useEffect, useLayoutEffect, useRef } from "react";
 import { getFrameVersion } from "../app/controller.ts";
 import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
 import {
@@ -100,6 +100,7 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
   const setRuntime = useAppStore((s) => s.setRuntime);
   const outRef = useRef<HTMLPreElement>(null);
   const plainRef = useRef<HTMLPreElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
   // Frame version the current art was rendered from; a source already on screen at mount is old.
   const shownVersion = useRef(getFrameVersion());
@@ -118,6 +119,24 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     shownVersion.current = version;
     out.dataset.renderSeq = String(++seq.current);
   }, [cells, colorMode]);
+
+  // Banner: fade the right edge while art is clipped there (a cue that the stage scrolls).
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!isBanner || el === null) return;
+    const update = (): void => {
+      el.toggleAttribute("data-overflow", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    // The plates are w-max: observing them catches new art, font size and plain-text toggles.
+    for (const n of [el, outRef.current, plainRef.current]) if (n !== null) ro?.observe(n);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, [isBanner]);
 
   const plate: CSSProperties = {
     ...SURFACE[background],
@@ -165,8 +184,9 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
       <div
         // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll wide output (WCAG 2.1.1, axe scrollable-region-focusable)
         tabIndex={0}
+        ref={scrollerRef}
         data-variant={variant}
-        className={`relative flex ${SCROLLER[variant]} flex-col overflow-auto px-3 pt-17 pb-3 lg:px-8 lg:pb-8`}
+        className={`overflow-fade relative flex ${SCROLLER[variant]} flex-col overflow-auto px-3 pt-17 pb-3 lg:px-8 lg:pb-8`}
       >
         <pre
           id="output"

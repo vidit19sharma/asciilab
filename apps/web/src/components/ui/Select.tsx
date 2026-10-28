@@ -1,4 +1,4 @@
-import { CaretDown, CaretUpDown, Check } from "@phosphor-icons/react";
+import { CaretUpDown, Check } from "@phosphor-icons/react";
 import * as RadixSelect from "@radix-ui/react-select";
 import { type JSX, useId } from "react";
 import { useMediaQuery } from "../../app/useMediaQuery.ts";
@@ -26,7 +26,7 @@ export interface SelectProps<T extends string> {
 export const NATIVE_SELECT_QUERY = "(max-width: 767px), (pointer: coarse)";
 
 const trigger =
-  "flex h-11 w-full items-center justify-between gap-2 rounded-10 border border-line-strong bg-surface-2 px-3 text-label text-text shadow-hairline transition-[border-color,transform] duration-120 ease-out hover:border-control active:scale-[.97]";
+  "flex h-11 w-full items-center justify-between gap-2 rounded-10 border border-line-strong bg-surface-2 px-3 text-label text-text shadow-hairline transition-[border-color,scale] duration-120 ease-out hover:border-control active:scale-[.97]";
 
 export function Select<T extends string>({
   label,
@@ -62,7 +62,7 @@ export function Select<T extends string>({
               </option>
             ))}
           </select>
-          <CaretDown
+          <CaretUpDown
             size={16}
             weight="bold"
             aria-hidden="true"
@@ -94,7 +94,7 @@ export function Select<T extends string>({
                     value={o.value}
                     {...(o.disabled === undefined ? {} : { disabled: o.disabled })}
                     {...(o.hint === undefined ? {} : { title: o.hint })}
-                    className="flex h-9 cursor-default items-center justify-between gap-3 rounded-10 px-2.5 text-label whitespace-nowrap text-text outline-none transition-[background-color,transform] duration-120 ease-out active:scale-[.97] data-highlighted:bg-surface-2 data-[state=checked]:text-accent data-disabled:text-text-3"
+                    className="flex h-9 cursor-default items-center justify-between gap-3 rounded-10 px-2.5 text-label whitespace-nowrap text-text outline-none transition-[background-color,scale] duration-120 ease-out active:scale-[.97] data-highlighted:bg-line-strong data-[state=checked]:text-accent data-disabled:text-text-3"
                   >
                     <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
                     <RadixSelect.ItemIndicator>

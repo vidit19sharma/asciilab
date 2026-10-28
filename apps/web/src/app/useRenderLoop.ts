@@ -61,6 +61,10 @@ export function startRenderLoop(): () => void {
   let measuredFor = "";
   let pendingFor = "";
   let live = true;
+  // One render in flight: superseding replies starves slow renders and inflates renderMs with
+  // worker-queue wait. Changes during a render mark it dirty and run once it settles.
+  let inFlight = false;
+  let dirty = false;
 
   /** Aspect is size-invariant for a monospace font, so measure at a fixed reference size. */
   const measure = (font: FontChoice): void => {
@@ -89,6 +93,7 @@ export function startRenderLoop(): () => void {
     sentVersion = version;
     sentKey = JSON.stringify(options);
     state.setRuntime({ status: "rendering" });
+    inFlight = true;
     const t0 = deps.now();
     // Cleared or replaced while in flight: the result belongs to a frame that is gone.
     const stale = (): boolean =>
@@ -108,6 +113,12 @@ export function startRenderLoop(): () => void {
     } catch (err) {
       if (stale()) return;
       appStore.getState().setRuntime({ status: "error", error: errorMessage(err) });
+    } finally {
+      inFlight = false;
+      if (dirty && live) {
+        dirty = false;
+        onChange();
+      }
     }
   };
 
@@ -117,6 +128,10 @@ export function startRenderLoop(): () => void {
     if (!hasFrame() || measuredFor !== s.settings.font) return;
     const key = JSON.stringify(effectiveOptions(s));
     if (key === sentKey && getFrameVersion() === sentVersion) return;
+    if (inFlight) {
+      dirty = true;
+      return;
+    }
     cancelFrame ??= nextFrame(() => {
       cancelFrame = null;
       void run();

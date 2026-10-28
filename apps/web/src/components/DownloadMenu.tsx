@@ -31,7 +31,7 @@ const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png"];
 const SCALES: readonly PngScale[] = [1, 2, 4];
 
 const itemClass =
-  "flex min-h-11 items-center gap-2 rounded-10 px-2.5 text-left text-label whitespace-nowrap text-text outline-none transition-[background-color,transform] duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2 active:scale-[.97] aria-checked:bg-accent-soft";
+  "flex min-h-11 items-center gap-2 rounded-10 px-2.5 text-left text-label whitespace-nowrap text-text outline-none transition-[background-color,scale] duration-120 ease-out hover:bg-line-strong focus-visible:bg-line-strong active:scale-[.97] aria-checked:bg-accent-soft";
 
 /** Phones: the options live in a bottom sheet (vaul, loaded as its own chunk) instead of a popover. */
 const COMPACT_QUERY = "(max-width: 767px)";
@@ -301,6 +301,7 @@ export function DownloadMenu(props: {
             open={open}
             onOpenChange={setOpen}
             title={strings.export.download}
+            snapPoints={null}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               triggerRef.current?.focus();
