@@ -1,0 +1,156 @@
+import {
+  type CellBuffer,
+  DEFAULT_OPTIONS,
+  RAMPS,
+  type RampPreset,
+  type RenderOptions,
+} from "@asciilab/engine";
+import { useStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import type { SourceInfo } from "../sources/FrameSource.ts";
+import { SECTION_KEYS, type SectionName } from "./sections.ts";
+
+export type FontChoice = "jetbrains" | "system" | "courier";
+
+export interface BannerSettings {
+  text: string;
+  font: string;
+  layout: "full" | "fitted" | "smushed";
+  width: number;
+  align: "left" | "center" | "right";
+}
+
+export interface Settings {
+  options: RenderOptions;
+  aspectAuto: boolean;
+  rampPreset: RampPreset | "custom";
+  calibrate: boolean;
+  font: FontChoice;
+  fontSize: number;
+  banner: BannerSettings;
+}
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
+  options: DEFAULT_OPTIONS,
+  aspectAuto: true,
+  rampPreset: "standard",
+  calibrate: false,
+  font: "jetbrains",
+  fontSize: 12,
+  banner: Object.freeze({
+    text: "asciilab",
+    font: "standard",
+    layout: "smushed",
+    width: 80,
+    align: "left",
+  }),
+});
+
+export type Status = "idle" | "loading" | "rendering" | "ready" | "error";
+
+export interface RuntimeState {
+  tab: "image" | "text";
+  source: SourceInfo | null;
+  cells: CellBuffer | null;
+  bannerCells: CellBuffer | null;
+  status: Status;
+  renderMs: number | null;
+  error: string | null;
+  notice: string | null;
+  flash: string | null;
+  plainText: boolean;
+  measuredAspect: number | null;
+  calibratedRamp: string | null;
+  helpOpen: boolean;
+}
+
+export interface AppState extends RuntimeState {
+  settings: Settings;
+  setOptions(patch: Partial<RenderOptions>): void;
+  setSettings(patch: Partial<Settings>): void;
+  setRuntime(patch: Partial<RuntimeState>): void;
+  resetSection(name: SectionName): void;
+  resetAll(): void;
+}
+
+const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
+  tab: "image",
+  source: null,
+  cells: null,
+  bannerCells: null,
+  status: "idle",
+  renderMs: null,
+  error: null,
+  notice: null,
+  flash: null,
+  plainText: false,
+  measuredAspect: null,
+  calibratedRamp: null,
+  helpOpen: false,
+});
+
+const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];
+
+export function presetFor(ramp: string): RampPreset | "custom" {
+  return RAMP_ENTRIES.find(([, value]) => value === ramp)?.[0] ?? "custom";
+}
+
+function defaultSettings(): Settings {
+  return {
+    ...DEFAULT_SETTINGS,
+    options: { ...DEFAULT_OPTIONS },
+    banner: { ...DEFAULT_SETTINGS.banner },
+  };
+}
+
+export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
+  ...INITIAL_RUNTIME,
+  settings: defaultSettings(),
+  setOptions: (patch) =>
+    set(({ settings }) => {
+      const options = { ...settings.options, ...patch };
+      const rampPreset = patch.ramp === undefined ? settings.rampPreset : presetFor(patch.ramp);
+      return { settings: { ...settings, options, rampPreset } };
+    }),
+  setSettings: (patch) =>
+    set(({ settings }) => {
+      const next = { ...settings, ...patch };
+      const preset = patch.rampPreset;
+      if (preset !== undefined && preset !== "custom") {
+        next.options = { ...next.options, ramp: RAMPS[preset] };
+      }
+      return { settings: next };
+    }),
+  setRuntime: (patch) => set(patch),
+  resetSection: (name) =>
+    set(({ settings }) => {
+      const options: RenderOptions = { ...settings.options };
+      for (const key of SECTION_KEYS[name]) Object.assign(options, { [key]: DEFAULT_OPTIONS[key] });
+      const next: Settings = { ...settings, options };
+      if (name === "size") next.aspectAuto = DEFAULT_SETTINGS.aspectAuto;
+      if (name === "characters") {
+        next.rampPreset = DEFAULT_SETTINGS.rampPreset;
+        next.calibrate = DEFAULT_SETTINGS.calibrate;
+      }
+      return { settings: next };
+    }),
+  resetAll: () => set({ settings: defaultSettings() }),
+}));
+
+export function useAppStore<T>(selector: (s: AppState) => T): T {
+  return useStore(appStore, selector);
+}
+
+/** The options actually sent to the renderer: settings plus measured/calibrated overrides. */
+export function effectiveOptions(
+  s: Pick<AppState, "settings" | "measuredAspect" | "calibratedRamp">,
+): RenderOptions {
+  const { options, aspectAuto, calibrate } = s.settings;
+  const out: RenderOptions = { ...options };
+  if (aspectAuto && s.measuredAspect !== null) out.cellAspect = s.measuredAspect;
+  if (calibrate && s.calibratedRamp !== null) out.ramp = s.calibratedRamp;
+  // tone and edge draw one glyph on a flat background; a per-cell bg would erase the art.
+  const glyphOnly = out.mode === "tone" || out.mode === "edge";
+  if (glyphOnly && out.colorMode === "fg+bg") out.colorMode = "fg";
+  return out;
+}

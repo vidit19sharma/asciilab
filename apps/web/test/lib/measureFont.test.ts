@@ -1,0 +1,42 @@
+import { expect, test } from "vitest";
+import {
+  type DrawCtx,
+  type MeasureCtx,
+  measureCell,
+  measureCoverage,
+} from "../../src/lib/measureFont.ts";
+
+function measureCtx(): MeasureCtx {
+  const ctx = {
+    font: "",
+    measureText: (s: string) => ({ width: 0.6 * Number.parseFloat(ctx.font) * s.length }),
+  };
+  return ctx;
+}
+
+function drawCtx(alpha: number): DrawCtx {
+  return {
+    ...measureCtx(),
+    canvas: { width: 0, height: 0 },
+    fillStyle: "",
+    textBaseline: "",
+    clearRect: () => {},
+    fillText: () => {},
+    getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(alpha) }),
+  };
+}
+
+test("measureCell: 0.6em advance at 1.2 line height is aspect 0.5", () => {
+  const m = measureCell(measureCtx(), "monospace", 20);
+  expect(m.w).toBeCloseTo(12);
+  expect(m.h).toBeCloseTo(24);
+  expect(m.aspect).toBeCloseTo(0.5);
+});
+
+test("measureCoverage: opaque ink is full coverage", () => {
+  expect(measureCoverage(drawCtx(255), "A█", "monospace", 10)).toEqual({ 65: 1, 9608: 1 });
+});
+
+test("measureCoverage: transparent is zero coverage", () => {
+  expect(measureCoverage(drawCtx(0), "A ", "monospace", 10)).toEqual({ 65: 0, 32: 0 });
+});

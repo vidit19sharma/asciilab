@@ -51,4 +51,14 @@ export const strings = {
     ],
   },
   notFound: { title: "Page not found", h1: "Page not found", home: "Go to the converter" },
+  errors: {
+    decode: (name: string): string =>
+      `Couldn't decode ${name}. Supported: PNG, JPEG, WebP, GIF, BMP, AVIF.`,
+    url: "That site doesn't allow direct loading. Download the image and drop it here instead.",
+    tooLarge: "This image is too large to process in the browser (max 64 megapixels).",
+  },
+  notices: {
+    downscaled: (width: number, height: number): string =>
+      `Downscaled from ${width}×${height} for speed. Output quality is unaffected at ≤400 columns.`,
+  },
 } as const;
