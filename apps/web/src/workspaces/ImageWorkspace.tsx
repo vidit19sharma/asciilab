@@ -1,11 +1,11 @@
 import { type JSX, useEffect } from "react";
 import { hasFrame, loadDemo } from "../app/controller.ts";
 import { useRenderLoop } from "../app/useRenderLoop.ts";
+import { Controls } from "../components/Controls/Controls.tsx";
 import { OutputPane } from "../components/OutputPane.tsx";
 import { SourcePanel } from "../components/SourcePanel.tsx";
 import { StatusLine } from "../components/StatusLine.tsx";
 import { useUrlSync } from "../state/urlState.ts";
-import { strings } from "../strings.ts";
 
 /** The demo autoloads once per page load, so "Clear" sticks across tab switches. */
 let demoRequested = false;
@@ -26,7 +26,7 @@ export function ImageWorkspace(): JSX.Element {
         <StatusLine />
         <div data-mount="export-bar" />
       </div>
-      <aside data-mount="controls" aria-label={strings.controls.heading} />
+      <Controls />
     </div>
   );
 }
