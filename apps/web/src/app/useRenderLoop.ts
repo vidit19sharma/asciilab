@@ -15,6 +15,15 @@ import {
 const DEBOUNCE_MS = 16;
 const GLYPH_BUDGET_MS = 500;
 const MIN_WORK_FACTOR = 0.05;
+const MEASURE_PX = 100;
+
+/** Seam replaced in tests: cell aspect (w/h) of `family` at `px`, or null without a canvas. */
+export const measureDeps: { measure: (family: string, px: number) => number | null } = {
+  measure: (family, px) => {
+    const ctx = getMeasureCtx();
+    return ctx === null ? null : measureCell(ctx, family, px).aspect;
+  },
+};
 
 function errorMessage(err: unknown): string {
   if (err instanceof WorkerCrashError) return strings.errors.workerCrash;
@@ -29,15 +38,18 @@ export function startRenderLoop(): () => void {
   let sentVersion = -1;
   let measuredFor = "";
 
-  const measure = (s: AppState): void => {
-    const key = `${s.settings.font}:${s.settings.fontSize}`;
-    if (key === measuredFor) return;
-    measuredFor = key;
-    const ctx = getMeasureCtx();
-    if (ctx === null) return;
-    const { aspect } = measureCell(ctx, FONT_STACKS[s.settings.font], s.settings.fontSize);
-    s.setRuntime({ measuredAspect: aspect });
+  /** Aspect is size-invariant for a monospace font, so measure at a fixed reference size. */
+  const measure = (s: AppState, force = false): void => {
+    if (!force && s.settings.font === measuredFor) return;
+    measuredFor = s.settings.font;
+    const aspect = measureDeps.measure(FONT_STACKS[s.settings.font], MEASURE_PX);
+    if (aspect !== null) s.setRuntime({ measuredAspect: aspect });
   };
+  let live = true;
+  // The webfont may finish loading after the first measure.
+  void (typeof document === "undefined" ? undefined : document.fonts?.ready)?.then(() => {
+    if (live) measure(appStore.getState(), true);
+  });
 
   const run = async (): Promise<void> => {
     const state = appStore.getState();
@@ -49,9 +61,12 @@ export function startRenderLoop(): () => void {
     sentKey = JSON.stringify(options);
     state.setRuntime({ status: "rendering" });
     const t0 = deps.now();
+    // Cleared or replaced while in flight: the result belongs to a frame that is gone.
+    const stale = (): boolean =>
+      getFrameVersion() !== version || appStore.getState().source === null;
     try {
       const cells = await getClient().render(frameChanged ? getFrame() : null, options);
-      if (cells === null) return; // superseded by a newer request
+      if (cells === null || stale()) return; // superseded by a newer request
       const renderMs = Math.round(deps.now() - t0);
       const { setRuntime, setOptions } = appStore.getState();
       setRuntime({ cells, renderMs, status: "idle", error: null });
@@ -62,6 +77,7 @@ export function startRenderLoop(): () => void {
         setOptions({ workFactor: next });
       }
     } catch (err) {
+      if (stale()) return;
       appStore.getState().setRuntime({ status: "error", error: errorMessage(err) });
     }
   };
@@ -80,6 +96,7 @@ export function startRenderLoop(): () => void {
   const unsubFrame = subscribeFrame(onChange);
   onChange();
   return () => {
+    live = false;
     clearTimeout(timer);
     unsubStore();
     unsubFrame();

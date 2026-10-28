@@ -19,6 +19,16 @@ export function ImageWorkspace(): JSX.Element {
     demoRequested = true;
     void loadDemo();
   }, []);
+  // A file dropped outside the source panel must not navigate the tab to it.
+  useEffect(() => {
+    const block = (e: DragEvent): void => e.preventDefault();
+    window.addEventListener("dragover", block);
+    window.addEventListener("drop", block);
+    return () => {
+      window.removeEventListener("dragover", block);
+      window.removeEventListener("drop", block);
+    };
+  }, []);
   return (
     <div className="max-w-screen-2xl mx-auto p-4 grid gap-4 grid-cols-1 min-[900px]:grid-cols-[280px_minmax(0,1fr)_320px]">
       <SourcePanel />

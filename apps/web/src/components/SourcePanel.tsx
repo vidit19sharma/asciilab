@@ -5,10 +5,13 @@ import { strings } from "../strings.ts";
 import { Dropzone } from "./Dropzone.tsx";
 import { buttonClass } from "./OutputPane.tsx";
 
+const TEXT_INPUTS = new Set(["text", "url", "search", "email", "password", "number"]);
+
 function isTyping(el: Element | null): boolean {
   if (el === null) return false;
   if (el instanceof HTMLElement && el.isContentEditable) return true;
-  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
+  if (el instanceof HTMLInputElement) return TEXT_INPUTS.has(el.type);
+  return el.tagName === "TEXTAREA";
 }
 
 function asHttpUrl(text: string): string | null {

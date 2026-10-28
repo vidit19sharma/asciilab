@@ -6,7 +6,7 @@ import {
 } from "@asciilab/engine";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { clear, deps, loadBlob, setClient } from "../../src/app/controller.ts";
-import { startRenderLoop } from "../../src/app/useRenderLoop.ts";
+import { measureDeps, startRenderLoop } from "../../src/app/useRenderLoop.ts";
 import type { FrameSource } from "../../src/sources/FrameSource.ts";
 import { appStore } from "../../src/state/store.ts";
 import { strings } from "../../src/strings.ts";
@@ -18,6 +18,8 @@ interface Call {
 }
 
 const real = { ...deps };
+const realMeasure = { ...measureDeps };
+let measured: string[];
 let calls: Call[];
 let reply: () => Promise<CellBuffer | null>;
 let stop: () => void;
@@ -52,6 +54,11 @@ beforeEach(async () => {
     },
   });
   deps.now = () => clock;
+  measured = [];
+  measureDeps.measure = (family, px) => {
+    measured.push(`${family}@${px}`);
+    return 0.6;
+  };
   deps.fromBlob = () => Promise.resolve(source);
   appStore.getState().resetAll();
   appStore.getState().setRuntime({ error: null, notice: null });
@@ -65,6 +72,7 @@ afterEach(() => {
   clear();
   setClient(null);
   Object.assign(deps, real);
+  Object.assign(measureDeps, realMeasure);
   vi.useRealTimers();
 });
 
@@ -113,4 +121,38 @@ test("WorkerCrashError surfaces the worker-crash copy", async () => {
   appStore.getState().setOptions({ cols: 60 });
   await settle();
   expect(appStore.getState().error).toBe(strings.errors.workerCrash);
+});
+
+test("a render resolving after clear() is dropped", async () => {
+  let resolve: (c: CellBuffer) => void = () => undefined;
+  reply = () => new Promise((r) => (resolve = r));
+  appStore.getState().setOptions({ cols: 70 });
+  await settle();
+  clear();
+  resolve(createCellBuffer(4, 4));
+  await settle();
+  expect(appStore.getState().cells).toBeNull();
+});
+
+test("a render rejecting after clear() does not surface an error", async () => {
+  let reject: (e: Error) => void = () => undefined;
+  reply = () => new Promise((_, r) => (reject = r));
+  appStore.getState().setOptions({ cols: 70 });
+  await settle();
+  clear();
+  reject(new WorkerCrashError("late"));
+  await settle();
+  expect(appStore.getState().error).toBeNull();
+  expect(appStore.getState().status).toBe("idle");
+});
+
+test("font size changes do not re-measure; font changes do", async () => {
+  const n = measured.length;
+  appStore.getState().setSettings({ fontSize: 16 });
+  await settle();
+  expect(measured).toHaveLength(n);
+  appStore.getState().setSettings({ font: "courier" });
+  await settle();
+  expect(measured).toHaveLength(n + 1);
+  expect(measured.at(-1)).toMatch(/@100$/);
 });

@@ -24,7 +24,7 @@ const SURFACE: Record<Background, CSSProperties> = {
   },
 };
 
-const preClass = "m-0 p-6 w-max min-w-full whitespace-pre leading-none tracking-normal";
+const preClass = "m-0 p-6 w-max min-w-full whitespace-pre leading-[1.2] tracking-normal";
 
 export function OutputPane(): JSX.Element {
   const cells = useAppStore((s) => s.cells);

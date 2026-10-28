@@ -18,7 +18,6 @@ test("demo autoloads and the status line reports the render", async ({ page }) =
   await expect(statusLine(page)).toHaveText(/\d+ × \d+ cells · tone · \d+ ms/);
   const text = (await output(page).textContent()) ?? "";
   expect(text.trim().length).toBeGreaterThan(100);
-  console.log(`DEMO EXCERPT\n${text.split("\n").slice(0, 6).join("\n")}`);
 });
 
 test("clear shows the empty state; load demo renders again", async ({ page }) => {
@@ -71,4 +70,50 @@ test("plain-text toggle swaps in a selectable pre with the same text", async ({ 
 test("font-size slider changes the output font size", async ({ page }) => {
   await page.getByLabel("Preview font size").fill("20");
   await expect(output(page)).toHaveCSS("font-size", "20px");
+});
+
+test("output line-height is 1.2× font size (matches the measured cell aspect)", async ({
+  page,
+}) => {
+  const [lh, fs] = await output(page).evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return [Number.parseFloat(cs.lineHeight), Number.parseFloat(cs.fontSize)];
+  });
+  expect(Math.abs(lh - fs * 1.2)).toBeLessThanOrEqual(0.5);
+});
+
+test("font-size slider does not re-run the engine", async ({ page }) => {
+  const before = await renderSeq(page);
+  const slider = page.getByLabel("Preview font size");
+  await slider.focus();
+  for (let i = 0; i < 3; i++) await slider.press("ArrowRight");
+  await page.waitForTimeout(300);
+  expect(await renderSeq(page)).toBe(before);
+});
+
+test("dropping a file on the output pane does not navigate away", async ({ page }) => {
+  await output(page).evaluate((el) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["x"], "x.txt", { type: "text/plain" }));
+    el.dispatchEvent(
+      new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }),
+    );
+    const drop = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true });
+    el.dispatchEvent(drop);
+    (window as unknown as { dropBlocked: boolean }).dropBlocked = drop.defaultPrevented;
+  });
+  await page.waitForTimeout(200);
+  expect(new URL(page.url()).pathname).toBe("/");
+  expect(
+    await page.evaluate(() => (window as unknown as { dropBlocked: boolean }).dropBlocked),
+  ).toBe(true);
+});
+
+test("coloured output renders spans, not a nested pre", async ({ page }) => {
+  await gotoAndSettle(page, "/?col=fg&a=0.5&c=48");
+  const before = await renderSeq(page);
+  await uploadFixture(page, "sample.png");
+  await waitForRender(page, before);
+  await expect.poll(() => page.locator("#output span").count()).toBeGreaterThan(0);
+  expect(await page.locator("#output pre").count()).toBe(0);
 });
