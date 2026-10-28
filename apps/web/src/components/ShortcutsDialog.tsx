@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
 import { SHORTCUT_TABLE } from "../lib/shortcuts.ts";
 import { appStore, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
@@ -7,7 +7,10 @@ import { buttonClass } from "./OutputPane.tsx";
 
 const t = strings.help;
 
-export function ShortcutsDialog(): JSX.Element {
+/** `returnFocus` is the `?` button: it is not a Dialog.Trigger, so Radix cannot restore focus itself. */
+export function ShortcutsDialog(props: {
+  returnFocus: RefObject<HTMLButtonElement | null>;
+}): JSX.Element {
   const open = useAppStore((s) => s.helpOpen);
   return (
     <Dialog.Root
@@ -16,7 +19,14 @@ export function ShortcutsDialog(): JSX.Element {
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
-        <Dialog.Content className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,28rem)] max-h-[90vh] overflow-auto flex flex-col gap-3 p-4 bg-surface border border-line rounded-sm text-text">
+        <Dialog.Content
+          data-help-dialog=""
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            props.returnFocus.current?.focus();
+          }}
+          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,28rem)] max-h-[90vh] overflow-auto flex flex-col gap-3 p-4 bg-surface border border-line rounded-sm text-text"
+        >
           <Dialog.Title className="font-mono text-[11px] uppercase tracking-[0.08em]">
             {t.title}
           </Dialog.Title>

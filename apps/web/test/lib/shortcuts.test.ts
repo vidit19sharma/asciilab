@@ -87,11 +87,30 @@ describe("resolveShortcut suppression", () => {
     expect(resolveShortcut(press("2", { target: el(html) }))).toBe("mode:edge");
   });
 
-  const inDialog = (): Element => el('<div role="dialog"><button data-t>x</button></div>');
-  test("inside a dialog, app shortcuts are off", () => {
-    expect(resolveShortcut(press("2", { target: inDialog() }))).toBeNull();
+  test.each(["dialog", "alertdialog", "menu", "listbox"])(
+    "inside an open %s, app shortcuts are off",
+    (role) => {
+      const target = el(`<div role="${role}"><div data-t tabindex="-1">x</div></div>`);
+      expect(resolveShortcut(press("2", { target }))).toBeNull();
+      expect(resolveShortcut(press("i", { target }))).toBeNull();
+    },
+  );
+
+  test.each(["dialog", "alertdialog", "menu", "listbox"])(
+    "inside an open %s that is not help, ? does not stack help on top",
+    (role) => {
+      const target = el(`<div role="${role}"><button data-t>x</button></div>`);
+      expect(resolveShortcut(press("?", { shiftKey: true, target }))).toBeNull();
+    },
+  );
+
+  test("inside the help dialog, ? still toggles help", () => {
+    const target = el('<div role="dialog" data-help-dialog><button data-t>x</button></div>');
+    expect(resolveShortcut(press("?", { shiftKey: true, target }))).toBe("help");
   });
-  test("inside a dialog, ? still toggles help", () => {
-    expect(resolveShortcut(press("?", { shiftKey: true, target: inDialog() }))).toBe("help");
+
+  test("inside the help dialog, app shortcuts are off", () => {
+    const target = el('<div role="dialog" data-help-dialog><button data-t>x</button></div>');
+    expect(resolveShortcut(press("2", { target }))).toBeNull();
   });
 });

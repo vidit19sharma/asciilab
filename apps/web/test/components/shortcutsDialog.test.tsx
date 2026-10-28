@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { ShortcutsDialog } from "../../src/components/ShortcutsDialog.tsx";
@@ -27,7 +27,7 @@ afterEach(() => {
 
 function mount(helpOpen: boolean): void {
   appStore.getState().setRuntime({ helpOpen });
-  act(() => root.render(<ShortcutsDialog />));
+  act(() => root.render(<ShortcutsDialog returnFocus={createRef<HTMLButtonElement>()} />));
 }
 
 const dialog = (): Element | null => document.querySelector('[role="dialog"]');

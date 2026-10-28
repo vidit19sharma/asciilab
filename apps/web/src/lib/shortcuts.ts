@@ -45,10 +45,11 @@ function isEditable(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 }
 
-function inDialog(target: EventTarget | null): boolean {
-  return typeof Element !== "undefined" && target instanceof Element
-    ? target.closest("[role='dialog']") !== null
-    : false;
+const POPUP = "[role='dialog'],[role='alertdialog'],[role='menu'],[role='listbox']";
+
+/** The open popup (dialog, menu, listbox) the target sits in, if any. */
+function popupOf(target: EventTarget | null): Element | null {
+  return typeof Element !== "undefined" && target instanceof Element ? target.closest(POPUP) : null;
 }
 
 /** Pure: which action a keydown triggers, or null (modifier combos and text fields never do). */
@@ -57,8 +58,10 @@ export function resolveShortcut(e: ShortcutKeyEvent): ShortcutAction | null {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   // `c` vs `C` is decided by Shift, not by the reported case (Caps Lock must not flip it).
   const hit = key === "c" ? (e.shiftKey ? "copyAnsi" : "copyText") : (KEYMAP[key] ?? null);
-  // Behind an open modal only `?` (which toggles help shut) stays live.
-  return hit !== null && hit !== "help" && inDialog(e.target) ? null : hit;
+  const popup = popupOf(e.target);
+  if (popup === null) return hit;
+  // Inside a popup nothing fires, except `?` toggling the help dialog itself shut.
+  return hit === "help" && popup.hasAttribute("data-help-dialog") ? hit : null;
 }
 
 const k = strings.shortcuts;

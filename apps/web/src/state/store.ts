@@ -74,6 +74,8 @@ export interface AppState extends RuntimeState {
   setRuntime(patch: Partial<RuntimeState>): void;
   resetSection(name: SectionName): void;
   resetAll(): void;
+  /** Resets the image render settings only; the banner, font and font size survive. */
+  resetRender(): void;
 }
 
 const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
@@ -139,6 +141,10 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
       return { settings: next };
     }),
   resetAll: () => set({ settings: defaultSettings() }),
+  resetRender: () =>
+    set(({ settings: { font, fontSize, banner } }) => ({
+      settings: { ...defaultSettings(), font, fontSize, banner },
+    })),
 }));
 
 export function useAppStore<T>(selector: (s: AppState) => T): T {

@@ -117,3 +117,45 @@ test("O opens the file chooser", async ({ page }) => {
   await page.keyboard.press("o");
   await chooser;
 });
+
+test.describe("help dialog returns focus to the ? button", () => {
+  const helpButton = (page: Page) => page.getByRole("button", { name: "Keyboard shortcuts" });
+  const dialog = (page: Page) => page.getByRole("dialog", { name: "Keyboard shortcuts" });
+
+  test("after clicking ? and pressing Escape", async ({ page }) => {
+    await helpButton(page).click();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await expect(helpButton(page)).toBeFocused();
+  });
+
+  test("after pressing the ? key and then Escape", async ({ page }) => {
+    await page.keyboard.press("?");
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await expect(helpButton(page)).toBeFocused();
+  });
+});
+
+test("shortcuts do nothing behind an open Download menu", async ({ page }) => {
+  await page.keyboard.press("s");
+  await expect(page.getByRole("menu", { name: /download/i })).toBeVisible();
+  await page.keyboard.press("3");
+  await page.keyboard.press("Escape");
+  await expect(output(page)).toHaveAttribute("data-mode", "tone");
+});
+
+test("render shortcuts on /text do not touch the image settings", async ({ page }) => {
+  const before = await cols(page);
+  await page.getByRole("tab", { name: "Text" }).click();
+  await expect(page).toHaveURL(/\/text$/);
+  await page.locator("body").click({ position: { x: 1, y: 1 } });
+  for (const key of ["2", "]", "i"]) await page.keyboard.press(key);
+  await page.getByRole("tab", { name: "Image" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(output(page)).toHaveAttribute("data-mode", "tone");
+  expect(await cols(page)).toBe(before);
+  await expect(invert(page)).not.toBeChecked();
+});

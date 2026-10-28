@@ -196,7 +196,7 @@ export const strings = {
     colsDown: "Columns −10",
     colsUp: "Columns +10",
     invert: "Toggle invert",
-    reset: "Reset all settings",
+    reset: "Reset render settings",
     help: "Show this help",
     pasteHint: "Press Ctrl/Cmd+V to paste",
   },

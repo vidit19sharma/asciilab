@@ -1,5 +1,5 @@
 import * as Tabs from "@radix-ui/react-tabs";
-import type { JSX } from "react";
+import { type JSX, useRef } from "react";
 import { ShortcutsDialog } from "../components/ShortcutsDialog.tsx";
 import { appStore, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
@@ -16,6 +16,7 @@ const tabClass =
 export function Header(props: { route: Route }): JSX.Element {
   const { pref, setPref } = useTheme();
   const helpOpen = useAppStore((s) => s.helpOpen);
+  const helpButton = useRef<HTMLButtonElement>(null);
   useShortcuts(props.route);
   const tab = props.route.kind === "image" || props.route.kind === "text" ? props.route.kind : "";
   return (
@@ -61,6 +62,7 @@ export function Header(props: { route: Route }): JSX.Element {
             {strings.theme.glyph[pref]}
           </button>
           <button
+            ref={helpButton}
             type="button"
             data-mount="help-button"
             aria-label={strings.help.button}
@@ -72,7 +74,7 @@ export function Header(props: { route: Route }): JSX.Element {
           >
             ?
           </button>
-          <ShortcutsDialog />
+          <ShortcutsDialog returnFocus={helpButton} />
           <a
             href="https://github.com/vidit19sharma/asciilab"
             rel="noreferrer"

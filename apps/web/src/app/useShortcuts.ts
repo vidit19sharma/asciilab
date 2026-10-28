@@ -67,7 +67,7 @@ function run(action: Exclude<ShortcutAction, "help">): void {
       s.setOptions({ invert: !invert });
       break;
     case "reset":
-      s.resetAll();
+      s.resetRender();
       break;
     default: {
       const unreachable: never = action;
