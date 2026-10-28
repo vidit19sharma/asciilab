@@ -1,9 +1,11 @@
+import { DEFAULT_ATLAS } from "./atlas.ts";
 import { createCellBuffer } from "./cellbuffer.ts";
 import { finalizeColors } from "./color.ts";
 import { rowsFor, type SubcellGrid, subcellGrid } from "./geometry.ts";
 import { renderBlocks } from "./modes/blocks.ts";
 import { renderBraille } from "./modes/braille.ts";
 import { renderEdge } from "./modes/edge.ts";
+import { renderGlyph } from "./modes/glyph.ts";
 import { renderTone } from "./modes/tone.ts";
 import { resolveOptions } from "./options.ts";
 import { cellAlpha, type SubcellField, sampleFrame } from "./sample.ts";
@@ -73,7 +75,8 @@ export function render(
       renderBlocks(ctx);
       break;
     case "glyph":
-      throw new Error(`mode "${opts.mode}" is not implemented yet`);
+      renderGlyph(ctx, DEFAULT_ATLAS);
+      break;
     default: {
       const unreachable: never = opts.mode;
       throw new Error(`unreachable: ${String(unreachable)}`);

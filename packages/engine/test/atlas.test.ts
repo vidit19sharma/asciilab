@@ -1,0 +1,71 @@
+import { describe, expect, test } from "vitest";
+import {
+  type AtlasJson,
+  DEFAULT_ATLAS,
+  DEFAULT_ATLAS_JSON,
+  DEFAULT_COVERAGE,
+  loadAtlas,
+} from "../src/atlas.ts";
+
+const LEFT = 0x33333333;
+const RIGHT = 0xcccccccc;
+const FULL = 0xffffffff;
+const synthetic: AtlasJson = {
+  font: "test",
+  cellW: 4,
+  cellH: 8,
+  threshold: 0.3,
+  glyphs: { "32": 0, "9608": FULL, "9612": LEFT, "9616": RIGHT, "65": FULL },
+};
+
+describe("loadAtlas", () => {
+  test("dedupes identical masks keeping the lowest code point, sorted ascending", () => {
+    const a = loadAtlas(synthetic, " █▌▐A");
+    // "A" (65) duplicates █ (9608): the LOWER code point wins, so 9608 is dropped.
+    expect(Array.from(a.codepoints)).toEqual([32, 65, 9612, 9616]);
+    expect(Array.from(a.masks)).toEqual([0, FULL, LEFT, RIGHT]);
+    expect(a.size).toBe(4);
+  });
+
+  test("code points absent from glyphSet are excluded", () => {
+    const a = loadAtlas(synthetic, " ▌");
+    expect(Array.from(a.codepoints)).toEqual([32, 9612]);
+  });
+
+  test("glyphSet characters missing from the atlas are ignored", () => {
+    const a = loadAtlas(synthetic, " ▌Z");
+    expect(Array.from(a.codepoints)).toEqual([32, 9612]);
+  });
+
+  test("no survivors → RangeError", () => {
+    expect(() => loadAtlas(synthetic, "xyz")).toThrow(RangeError);
+    expect(() => loadAtlas(synthetic, "xyz")).toThrow(/^glyphSet/);
+  });
+});
+
+describe("generated atlas data", () => {
+  test("contains the core glyphs", () => {
+    for (const k of ["32", "9608", "9612", "9616", "47", "92", "124", "45", "95"]) {
+      expect(DEFAULT_ATLAS_JSON.glyphs[k]).toBeTypeOf("number");
+    }
+    expect(DEFAULT_ATLAS_JSON.glyphs["32"]).toBe(0);
+    expect(DEFAULT_ATLAS_JSON.glyphs["9608"]).toBe(FULL);
+    expect(DEFAULT_ATLAS_JSON.glyphs["9612"]).toBe(LEFT);
+    expect(DEFAULT_ATLAS_JSON.glyphs["9616"]).toBe(RIGHT);
+  });
+
+  test("coverage orders . < : < @ and spans space..full block", () => {
+    const c = DEFAULT_COVERAGE.glyphs;
+    expect(c["32"]).toBe(0);
+    expect(c["9608"]).toBeGreaterThanOrEqual(0.95);
+    expect(c["46"]).toBeLessThan(0.1);
+    expect(c["46"]!).toBeLessThan(c["58"]!);
+    expect(c["58"]!).toBeLessThan(c["64"]!);
+  });
+
+  test("default atlas keeps most of the default glyph set", () => {
+    expect(DEFAULT_ATLAS.size).toBeGreaterThanOrEqual(60);
+    const cps = Array.from(DEFAULT_ATLAS.codepoints);
+    expect(cps).toEqual([...cps].sort((a, b) => a - b));
+  });
+});

@@ -31,10 +31,6 @@ describe("render", () => {
     );
   });
 
-  test("unimplemented modes throw", () => {
-    expect(() => render(gray, { mode: "glyph" })).toThrow(/not implemented/);
-  });
-
   test("transparent background blanks and flags low-alpha cells", () => {
     const c = render(half, { cols: 2, cellAspect: 1, background: "transparent", colorMode: "fg" });
     expect(c.rows).toBe(2);

@@ -1,0 +1,240 @@
+import { describe, expect, test } from "vitest";
+import { type Atlas, type AtlasJson, loadAtlas } from "../../src/atlas.ts";
+import {
+  createCellBuffer,
+  type Frame,
+  type RenderContext,
+  type RenderOptions,
+  render,
+  resolveOptions,
+  rowsFor,
+  sampleFrame,
+  subcellGrid,
+  toneField,
+} from "../../src/index.ts";
+import { cellTargetMask, hammingShortlist, renderGlyph } from "../../src/modes/glyph.ts";
+import { frame, rgbAt } from "../helpers.ts";
+
+const LEFT = 0x33333333;
+const RIGHT = 0xcccccccc;
+const FULL = 0xffffffff;
+const json: AtlasJson = {
+  font: "test",
+  cellW: 4,
+  cellH: 8,
+  threshold: 0.3,
+  glyphs: { "32": 0, "9608": FULL, "9612": LEFT, "9616": RIGHT },
+};
+// Candidate indices: 0 = space, 1 = █, 2 = ▌, 3 = ▐.
+const atlas = loadAtlas(json, " █▌▐");
+const SPACE = 32;
+const FULLB = 9608;
+const LHALF = 9612;
+const RHALF = 9616;
+
+/** Same context render() builds, but lets the test pass its own atlas. */
+function ctxFor(f: Frame, o: Partial<RenderOptions>): RenderContext {
+  const opts = resolveOptions({ mode: "glyph", cellAspect: 0.5, ...o });
+  const rows = rowsFor(f.width, f.height, opts.cols, opts.cellAspect);
+  const grid = subcellGrid("glyph", opts.blockSet);
+  const field = sampleFrame(f, opts.cols, rows, grid.sx, grid.sy, opts.background);
+  return {
+    opts,
+    cols: opts.cols,
+    rows,
+    grid,
+    field,
+    tone: toneField(field, opts),
+    flip: opts.invert !== (opts.background === "light"),
+    ramp: [],
+    cells: createCellBuffer(opts.cols, rows),
+  };
+}
+
+function run(f: Frame, o: Partial<RenderOptions>, a: Atlas = atlas): RenderContext {
+  const ctx = ctxFor(f, { cols: 1, ...o });
+  renderGlyph(ctx, a);
+  return ctx;
+}
+
+const W = 255;
+const leftWhite = frame(8, 16, (x) => (x < 4 ? [W, W, W, 255] : [0, 0, 0, 255]));
+const rightWhite = frame(8, 16, (x) => (x >= 4 ? [W, W, W, 255] : [0, 0, 0, 255]));
+const dark = frame(8, 16, () => [0, 0, 0, 255]);
+const bright = frame(8, 16, () => [W, W, W, 255]);
+
+describe("cellTargetMask", () => {
+  test("thresholds the 32 subcell tones at the cell mean (bit = y*4 + x)", () => {
+    expect(cellTargetMask(ctxFor(leftWhite, { cols: 1 }), 0, 0)).toBe(LEFT);
+    expect(cellTargetMask(ctxFor(rightWhite, { cols: 1 }), 0, 0)).toBe(RIGHT);
+    const top = frame(8, 16, (_x, y) => (y < 2 ? [W, W, W, 255] : [0, 0, 0, 255]));
+    expect(cellTargetMask(ctxFor(top, { cols: 1 }), 0, 0)).toBe(0xf);
+  });
+
+  test("all-equal tones → 0, with or without flip", () => {
+    expect(cellTargetMask(ctxFor(bright, { cols: 1 }), 0, 0)).toBe(0);
+    expect(cellTargetMask(ctxFor(bright, { cols: 1, invert: true }), 0, 0)).toBe(0);
+  });
+
+  test("a flat cell (tone range < 0.1) → 0 instead of a noise-amplified pattern", () => {
+    const ramp = frame(8, 16, (x) => [200 + x, 200 + x, 200 + x, 255]);
+    expect(cellTargetMask(ctxFor(ramp, { cols: 1 }), 0, 0)).toBe(0);
+    const steep = frame(8, 16, (x) => [x * 32, x * 32, x * 32, 255]);
+    expect(cellTargetMask(ctxFor(steep, { cols: 1 }), 0, 0)).toBe(RIGHT);
+  });
+
+  test("flip maps s → 1 - s on the target", () => {
+    expect(cellTargetMask(ctxFor(leftWhite, { cols: 1, invert: true }), 0, 0)).toBe(RIGHT);
+  });
+
+  test("addresses the requested cell of a multi-cell field", () => {
+    const f = frame(16, 32, (x, y) =>
+      x >= 8 && y >= 16 && x < 12 ? [W, W, W, 255] : [0, 0, 0, 255],
+    );
+    const ctx = ctxFor(f, { cols: 2 });
+    expect(ctx.rows).toBe(2);
+    expect(cellTargetMask(ctx, 1, 1)).toBe(LEFT);
+    expect(cellTargetMask(ctx, 0, 1)).toBe(0);
+  });
+});
+
+describe("hammingShortlist", () => {
+  const idx = new Int32Array(8);
+  const inv = new Uint8Array(8);
+
+  test("orders by distance, then candidate index, then non-inverted before inverted", () => {
+    const n = hammingShortlist(LEFT, atlas, 8, idx, inv);
+    expect(n).toBe(8);
+    const got = Array.from(idx.subarray(0, n), (i, k) => [i, inv[k]]);
+    expect(got).toEqual([
+      [2, 0], // ▌ d0 = 0
+      [3, 1], // ▐ inverted d1 = 0 (same distance: lower index first)
+      [0, 0], // d = 16: space, space inverted, █, █ inverted
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [2, 1], // d = 32
+      [3, 0],
+    ]);
+  });
+
+  test("lower index wins over non-inverted at equal distance", () => {
+    // target RIGHT: ▌ inverted (index 2) and ▐ (index 3) are both at distance 0.
+    const n = hammingShortlist(RIGHT, atlas, 2, idx, inv);
+    expect(n).toBe(2);
+    expect([idx[0], inv[0], idx[1], inv[1]]).toEqual([2, 1, 3, 0]);
+  });
+
+  test("returns at most budget entries", () => {
+    expect(hammingShortlist(0, atlas, 1, idx, inv)).toBe(1);
+    expect([idx[0], inv[0]]).toEqual([0, 0]);
+  });
+});
+
+describe("renderGlyph (synthetic atlas)", () => {
+  test("left half white → ▌ with fg white, bg black in fg+bg", () => {
+    const { cells } = run(leftWhite, { colorMode: "fg+bg" });
+    expect(cells.glyphs[0]).toBe(LHALF);
+    expect(rgbAt(cells.fg, 0)).toEqual([255, 255, 255]);
+    expect(rgbAt(cells.bg, 0)).toEqual([0, 0, 0]);
+  });
+
+  test("right half white → ▐ on a fixed paper", () => {
+    expect(run(rightWhite, { colorMode: "none" }).cells.glyphs[0]).toBe(RHALF);
+    expect(run(rightWhite, { colorMode: "fg" }).cells.glyphs[0]).toBe(RHALF);
+  });
+
+  test("right half white in fg+bg: ▌ inverted ties ▐ at zero error, lower index wins → ▌ swapped", () => {
+    const { cells } = run(rightWhite, { colorMode: "fg+bg" });
+    expect(cells.glyphs[0]).toBe(LHALF);
+    expect(rgbAt(cells.fg, 0)).toEqual([0, 0, 0]);
+    expect(rgbAt(cells.bg, 0)).toEqual([255, 255, 255]);
+  });
+
+  test("uniform dark → space; uniform bright → █ when the paper is fixed", () => {
+    expect(run(dark, { colorMode: "none" }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(dark, { colorMode: "fg+bg" }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(bright, { colorMode: "none" }).cells.glyphs[0]).toBe(FULLB);
+    expect(run(bright, { colorMode: "fg" }).cells.glyphs[0]).toBe(FULLB);
+  });
+
+  test("uniform bright in fg+bg: space on a white paper ties with █ and the lower code point wins", () => {
+    const { cells } = run(bright, { colorMode: "fg+bg" });
+    expect(cells.glyphs[0]).toBe(SPACE);
+    expect(rgbAt(cells.bg, 0)).toEqual([255, 255, 255]);
+  });
+
+  test("workFactor 0 keeps a budget of 1: the Hamming-nearest entry wins", () => {
+    // Uniform bright: target 0 → the only shortlisted entry is space (d = 0, index 0),
+    // although █ would fit the fixed black paper better with a larger budget.
+    expect(run(bright, { colorMode: "none", workFactor: 0 }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(bright, { colorMode: "none", workFactor: 1 }).cells.glyphs[0]).toBe(FULLB);
+  });
+
+  test("budget = max(1, round(workFactor * size)): 0.25 * 4 = 1 entry, 0.5 * 4 = 2", () => {
+    // Uniform bright target 0 shortlist: (space, 0), (█, inv), ... → 2 entries reach █.
+    expect(run(bright, { colorMode: "none", workFactor: 0.25 }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(bright, { colorMode: "none", workFactor: 0.5 }).cells.glyphs[0]).toBe(FULLB);
+  });
+
+  test("flip with a fixed paper inverts the shape: left half white + invert → ▐", () => {
+    // flip turns the target into RIGHT; ink must sit on the (now bright) right side because the
+    // paper cannot move. ▐'s ink covers it with zero error.
+    expect(run(leftWhite, { colorMode: "none", invert: true }).cells.glyphs[0]).toBe(RHALF);
+  });
+
+  test("flip with a free paper is colour-exact: ▌ inverted wins, stored as ▌ with swapped colours", () => {
+    // Target RIGHT; ▌-inverted (index 2) and ▐ (index 3) both reproduce the cell with zero error;
+    // the tie goes to the lower candidate index, i.e. ▌. Swapping fg/bg undoes the inversion, so
+    // the output equals the non-flipped render: ▌, fg white, bg black.
+    const { cells } = run(leftWhite, { colorMode: "fg+bg", invert: true });
+    expect(cells.glyphs[0]).toBe(LHALF);
+    expect(rgbAt(cells.fg, 0)).toEqual([255, 255, 255]);
+    expect(rgbAt(cells.bg, 0)).toEqual([0, 0, 0]);
+  });
+
+  test("colorMode fg: bg is the background colour", () => {
+    const { cells } = run(leftWhite, { colorMode: "fg", background: "dark" });
+    expect(cells.glyphs[0]).toBe(LHALF);
+    expect(rgbAt(cells.fg, 0)).toEqual([255, 255, 255]);
+    expect(rgbAt(cells.bg, 0)).toEqual([0, 0, 0]);
+    const red = frame(8, 16, (x) => (x < 4 ? [W, 0, 0, 255] : [0, 0, 0, 255]));
+    const light = run(red, { colorMode: "fg", background: "light" }).cells;
+    expect(rgbAt(light.bg, 0)).toEqual([255, 255, 255]);
+  });
+
+  test("colorMode none draws ink at full strength: flat cells threshold at tone 0.5", () => {
+    const grey = (v: number): Frame => frame(8, 16, () => [v, v, v, 255]);
+    // sRGB 180 → linear ≈ 0.46, 196 → ≈ 0.55. With a free ink ('fg') both are a tinted █.
+    expect(run(grey(180), { colorMode: "none" }).cells.glyphs[0]).toBe(SPACE);
+    expect(run(grey(196), { colorMode: "none" }).cells.glyphs[0]).toBe(FULLB);
+    expect(run(grey(180), { colorMode: "fg" }).cells.glyphs[0]).toBe(FULLB);
+  });
+
+  test("deterministic across runs", () => {
+    const f = frame(32, 64, (x, y) => [(x * 37 + y * 11) % 256, (x * y) % 256, (y * 7) % 256, 255]);
+    const a = run(f, { cols: 4, colorMode: "fg+bg" }).cells;
+    const b = run(f, { cols: 4, colorMode: "fg+bg" }).cells;
+    expect(Array.from(a.glyphs)).toEqual(Array.from(b.glyphs));
+    expect(Array.from(a.fg)).toEqual(Array.from(b.fg));
+    expect(Array.from(a.bg)).toEqual(Array.from(b.bg));
+  });
+});
+
+describe("render() glyph mode", () => {
+  test("2×2 cells: dims and one glyph per cell", () => {
+    const f = frame(16, 32, (x, y) => (x < 8 !== y < 16 ? [W, W, W, 255] : [0, 0, 0, 255]));
+    const c = render(f, { mode: "glyph", cols: 2, cellAspect: 0.5, colorMode: "none" });
+    expect([c.cols, c.rows, c.glyphs.length]).toEqual([2, 2, 4]);
+    expect(Array.from(c.glyphs)).toEqual([SPACE, FULLB, FULLB, SPACE]);
+  });
+
+  test("real atlas: gradient runs from space to a dense glyph", () => {
+    const gradient = frame(256, 64, (x) => [x, x, x, 255]);
+    const c = render(gradient, { mode: "glyph", cols: 32, cellAspect: 0.5, colorMode: "none" });
+    for (let y = 0; y < c.rows; y++) {
+      expect(c.glyphs[y * 32]).toBe(SPACE);
+      expect(c.glyphs[y * 32 + 31]).toBe(FULLB);
+    }
+  });
+});

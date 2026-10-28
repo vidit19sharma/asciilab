@@ -1,5 +1,6 @@
 export const VERSION = "0.0.0";
 
+export * from "./atlas.ts";
 export * from "./cellbuffer.ts";
 export * from "./color.ts";
 export * from "./dither.ts";
@@ -8,6 +9,7 @@ export * from "./geometry.ts";
 export * from "./modes/blocks.ts";
 export * from "./modes/braille.ts";
 export * from "./modes/edge.ts";
+export * from "./modes/glyph.ts";
 export * from "./modes/subcells.ts";
 export * from "./modes/tone.ts";
 export * from "./options.ts";
