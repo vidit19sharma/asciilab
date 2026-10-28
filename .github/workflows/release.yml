@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      # Node 24 ships npm >= 11.5.1, required for OIDC trusted publishing (no NPM_TOKEN).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Version PR or publish
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: pnpm changeset version
+          publish: pnpm changeset publish
+          commit: "chore: version packages"
+          title: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
+      - name: GitHub release
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./packages/engine/package.json').version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
+            echo "Tag v$V already exists; skipping GitHub release."
+            exit 0
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const latest = (file) => {
+              const lines = fs.readFileSync(file, "utf8").split("\n");
+              const start = lines.findIndex((l) => l.startsWith("## "));
+              if (start < 0) return "";
+              const rest = lines.slice(start + 1);
+              const end = rest.findIndex((l) => l.startsWith("## "));
+              return (end < 0 ? rest : rest.slice(0, end)).join("\n").trim();
+            };
+            const notes = [
+              ["@asciilab/engine", "packages/engine/CHANGELOG.md"],
+              ["asciilab", "packages/cli/CHANGELOG.md"],
+            ].map(([name, file]) => `## ${name}\n\n${latest(file)}`).join("\n\n");
+            fs.writeFileSync("release-notes.md", notes + "\n");
+          '
+          gh release create "v$V" --title "v$V" --notes-file release-notes.md --target "$GITHUB_SHA"

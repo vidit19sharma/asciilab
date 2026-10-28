@@ -1,42 +1,126 @@
 # asciilab
 
-Privacy-first image & text to ASCII / ANSI / braille / block art converter. Runs entirely in your browser — nothing is uploaded.
+**Turn images and text into ASCII, ANSI, braille, block and FIGlet art. Free, open source, and private.**
 
-> Status: in development. See the [design spec](docs/superpowers/specs/2026-10-28-asciilab-design.md).
+[![CI](https://github.com/vidit19sharma/asciilab/actions/workflows/ci.yml/badge.svg)](https://github.com/vidit19sharma/asciilab/actions/workflows/ci.yml)
+[![npm @asciilab/engine](https://img.shields.io/npm/v/@asciilab/engine?label=%40asciilab%2Fengine)](https://www.npmjs.com/package/@asciilab/engine)
+[![npm asciilab](https://img.shields.io/npm/v/asciilab?label=asciilab)](https://www.npmjs.com/package/asciilab)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![asciilab web app](docs/assets/screenshot.png)
+
+**Runs on your device. Nothing is uploaded.** The web app is a static site that converts
+images in your browser; the CLI and library run locally too.
+
+## 30-second usage
+
+### Web
+
+Open **https://asciilab.pages.dev**, drop an image (or paste one, or pick a file), choose a
+mode, and copy or download the result. Share links encode settings only, never image bytes.
+
+### CLI
+
+```sh
+npx asciilab photo.jpg                       # tone mode, fits your terminal, colour on a TTY
+npx asciilab photo.jpg -m braille -w 100     # braille dots, 100 columns
+npx asciilab photo.jpg -c fg --depth 256 > art.ansi   # 256-colour ANSI to a file
+npx asciilab photo.jpg -m blocks -o out.png  # render to an image (.txt .ansi .html .svg .png)
+npx asciilab text "Hi" -f slant              # FIGlet banner
+```
+
+Requires Node.js ≥ 22.18. Run `asciilab --help` for every option, or see the
+[CLI README](packages/cli/README.md).
+
+### Library
+
+```sh
+npm install @asciilab/engine
+```
+
+```ts
+import { type Frame, render, toAnsi, toHtml, toText } from "@asciilab/engine";
+
+// Browser: decode with a canvas.
+const img = await createImageBitmap(await (await fetch("/cat.png")).blob());
+const canvas = new OffscreenCanvas(img.width, img.height);
+const ctx = canvas.getContext("2d")!;
+ctx.drawImage(img, 0, 0);
+const { width, height, data } = ctx.getImageData(0, 0, img.width, img.height);
+const frame: Frame = { width, height, data };
+
+const cells = render(frame, { mode: "tone", cols: 100, dither: "floyd-steinberg" });
+console.log(toText(cells)); // plain text
+
+const colored = render(frame, { mode: "blocks", cols: 100, colorMode: "fg+bg" });
+process.stdout.write(toAnsi(colored, { depth: "truecolor" })); // terminal
+document.querySelector("pre")!.innerHTML = toHtml(colored); // web
+```
+
+Zero runtime dependencies, ESM only, no DOM or Node APIs, deterministic output. Full API in
+the [engine README](packages/engine/README.md).
+
+## Features
+
+| Mode | What it does | Colour: none | fg | fg+bg |
+|---|---|:-:|:-:|:-:|
+| **Tone** | Brightness → character ramp (5 presets or your own, optionally calibrated) | ✓ | ✓ | as fg¹ |
+| **Edge** | Sobel edges → directional `- / \| \ _`, dimmed tone elsewhere | ✓ | ✓ | as fg¹ |
+| **Braille** | 2×4 dots per cell (U+2800–28FF) | ✓ | ✓ | ✓ |
+| **Blocks** | Half, quadrant or sextant blocks | ✓ | ✓² | ✓ |
+| **Glyph** | chafa-style shape matching against a glyph atlas | ✓ | ✓ | ✓ |
+
+¹ One sample per cell, so there is no separate background colour.
+² Dark saturated colours threshold to "off"; use `fg+bg` for colour-faithful blocks.
+
+- **Dithering (7):** none, Bayer 2×2 / 4×4 / 8×8, seeded noise, Floyd-Steinberg, Atkinson.
+- **Colour depths:** 16 (VGA), 256 (xterm), truecolor.
+- **Tone controls:** brightness, contrast, gamma, invert, Rec. 709 / 601 luma, dark / light /
+  transparent background.
+- **Text banners:** 10 bundled FIGlet fonts, full / fitted / smushed / controlled layouts.
+- **Exports that keep your mode and colours:** `.txt`, `.ansi`, `.html`, `.svg`, `.png`
+  (web: 1× / 2× / 4×, opaque or transparent), plus copy as text / ANSI / HTML.
+
+## How it compares
+
+| | asciilab | chafa | Asciinova |
+|---|:-:|:-:|:-:|
+| Runs in the browser, nothing uploaded | ✓ | ✗ terminal | — |
+| Five render modes (tone, edge, braille, blocks, glyph) | ✓ | — | — |
+| Dithering (ordered, noise, error diffusion) | ✓ | — | — |
+| 16 / 256 / truecolor | ✓ | — | — |
+| Exports that preserve the chosen mode | ✓ | — | — |
+| Free and open source, no paid tier | ✓ | — | ✗ AI-generation focus |
+| CLI | ✓ | ✓ | — |
+| Library | ✓ npm | — | — |
+
+As of 2026-10. "—" means not evaluated here; check each project for its own feature list.
+chafa is the quality bar for terminal graphics and asciilab's glyph mode follows its
+approach; asciilab aims to be its web equivalent, plus text banners and exports. Asciinova
+has pivoted to paid AI image generation. Corrections welcome via an issue.
 
 ## Packages
 
-| Package | Description |
-|---|---|
-| `apps/web` | Web app (Vite + React) |
-| `packages/engine` | `@asciilab/engine` — zero-dependency TypeScript rendering engine |
-| `packages/cli` | `asciilab` — command-line interface |
+| Package | Path | Description |
+|---|---|---|
+| [`@asciilab/engine`](packages/engine/README.md) | `packages/engine` | Zero-dependency TypeScript rendering engine (npm) |
+| [`asciilab`](packages/cli/README.md) | `packages/cli` | Command-line interface (npm) |
+| `@asciilab/web` | `apps/web` | Web app (Vite + React), deployed to Cloudflare Pages |
 
 ## Development
 
-Prerequisites: Node.js ≥ 22 and pnpm 10 (Node 26 ships without corepack):
-
 ```sh
-npm i -g pnpm@10
+npm i -g pnpm@10          # Node ≥ 22.18
 pnpm install
+pnpm build
+pnpm lint && pnpm typecheck && pnpm test
+pnpm --filter @asciilab/web dev
 ```
 
-| Script | What it does |
-|---|---|
-| `pnpm lint` | Biome lint + format check |
-| `pnpm format` | Biome autofix (lint + format + organize imports) |
-| `pnpm typecheck` | `tsc` in every package |
-| `pnpm test` | Vitest in every package |
-| `pnpm build` | Build every package (`tsdown` for engine/cli, Vite for web) |
-| `pnpm changeset` | Record a version bump for `@asciilab/engine` / `asciilab` |
-| `pnpm release` | Build and publish via Changesets |
-
-| Package | Path | Published |
-|---|---|---|
-| `@asciilab/engine` | `packages/engine` | npm |
-| `asciilab` | `packages/cli` | npm |
-| `@asciilab/web` | `apps/web` | no (deployed site) |
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow (changesets, goldens, e2e) and
+the [design spec](docs/superpowers/specs/2026-10-28-asciilab-design.md) for behaviour
+details. Security issues: [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

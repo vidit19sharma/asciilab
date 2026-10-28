@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Zero-dependency TypeScript engine for ASCII / ANSI / braille / block art",
   "license": "MIT",
+  "keywords": [
+    "ascii-art",
+    "ansi",
+    "braille",
+    "image-to-ascii",
+    "figlet",
+    "terminal"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -21,11 +29,15 @@
     "url": "git+https://github.com/vidit19sharma/asciilab.git",
     "directory": "packages/engine"
   },
+  "homepage": "https://github.com/vidit19sharma/asciilab/tree/main/packages/engine#readme",
+  "bugs": {
+    "url": "https://github.com/vidit19sharma/asciilab/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "build": "tsdown",

@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Convert images and text to ASCII / ANSI / braille / block art from the command line",
   "license": "MIT",
+  "keywords": [
+    "ascii-art",
+    "ansi",
+    "braille",
+    "image-to-ascii",
+    "figlet",
+    "terminal"
+  ],
   "type": "module",
   "bin": {
     "asciilab": "./dist/cli.js"
@@ -16,6 +24,10 @@
     "type": "git",
     "url": "git+https://github.com/vidit19sharma/asciilab.git",
     "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/vidit19sharma/asciilab/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/vidit19sharma/asciilab/issues"
   },
   "publishConfig": {
     "access": "public"
