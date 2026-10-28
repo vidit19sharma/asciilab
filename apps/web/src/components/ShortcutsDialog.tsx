@@ -19,7 +19,7 @@ export function ShortcutsDialog(props: {
       onOpenChange={(next) => appStore.getState().setRuntime({ helpOpen: next })}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="anim-fade fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="anim-fade fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
           data-help-dialog=""
           onCloseAutoFocus={(e) => {

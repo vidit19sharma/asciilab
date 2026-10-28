@@ -1,6 +1,16 @@
 import { toAnsi, toHtml, toSvg, toText } from "@asciilab/engine";
 import { CaretDown, Check } from "@phosphor-icons/react";
-import { type JSX, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type JSX,
+  type KeyboardEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useMediaQuery } from "../app/useMediaQuery.ts";
 import { downloadBlob, downloadText } from "../export/download.ts";
 import { exportBaseName, exportFileName } from "../export/filename.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
@@ -21,7 +31,11 @@ const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png"];
 const SCALES: readonly PngScale[] = [1, 2, 4];
 
 const itemClass =
-  "flex h-9 items-center gap-2 rounded-10 px-2.5 text-left text-label text-text outline-none transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2 aria-checked:bg-accent-soft";
+  "flex min-h-11 items-center gap-2 rounded-10 px-2.5 text-left text-label whitespace-nowrap text-text outline-none transition-[background-color,transform] duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2 active:scale-[.97] aria-checked:bg-accent-soft";
+
+/** Phones: the options live in a bottom sheet (vaul, loaded as its own chunk) instead of a popover. */
+const COMPACT_QUERY = "(max-width: 767px)";
+const Sheet = lazy(() => import("./ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
 
 /** Where the menu opens: below and right-aligned in the bar, or above a bottom-docked trigger. */
 export type MenuPlacement = "below-end" | "above-start";
@@ -113,52 +127,140 @@ async function download(
 const menuItems = (menu: HTMLElement | null): HTMLElement[] =>
   Array.from(menu?.querySelectorAll<HTMLElement>("[role^='menuitem']") ?? []);
 
+/** Arrow/Home/End roving focus across the menu's items; Escape and Tab are the caller's. */
+function moveFocus(e: KeyboardEvent<HTMLDivElement>, menu: HTMLElement | null): boolean {
+  const list = menuItems(menu);
+  const active = document.activeElement;
+  const at = active instanceof HTMLElement ? list.indexOf(active) : -1;
+  const to: Readonly<Record<string, number>> = {
+    ArrowDown: at + 1,
+    ArrowUp: at - 1,
+    Home: 0,
+    End: list.length - 1,
+  };
+  const next = to[e.key];
+  if (next === undefined) return false;
+  e.preventDefault();
+  list[(next + list.length) % list.length]?.focus();
+  return true;
+}
+
+interface MenuState {
+  scale: PngScale;
+  setScale(n: PngScale): void;
+  transparent: boolean;
+  setTransparent(t: boolean): void;
+}
+
+/** The menu's rows. `tabbable` makes every row a Tab stop (inside the sheet's focus trap). */
+function MenuItems(props: {
+  state: MenuState;
+  tabbable: boolean;
+  onPick(format: Format): void;
+}): ReactNode {
+  const { scale, setScale, transparent, setTransparent } = props.state;
+  const tabIndex = props.tabbable ? 0 : -1;
+  return (
+    <>
+      {FORMATS.map((f) => (
+        <button
+          key={f}
+          type="button"
+          role="menuitem"
+          tabIndex={tabIndex}
+          className={`${itemClass} font-mono`}
+          onClick={() => props.onPick(f)}
+        >
+          .{f}
+        </button>
+      ))}
+      <fieldset
+        aria-label={strings.export.pngScale}
+        className="mx-0 mt-1 mb-0 flex min-w-0 gap-1 border-0 border-t border-line px-0 pt-1 pb-0"
+      >
+        {SCALES.map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="menuitemradio"
+            aria-checked={scale === n}
+            tabIndex={tabIndex}
+            className={`${itemClass} flex-1 justify-center text-readout`}
+            onClick={() => setScale(n)}
+          >
+            {n}×
+          </button>
+        ))}
+      </fieldset>
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={transparent}
+        tabIndex={tabIndex}
+        className={`${itemClass} aria-checked:bg-transparent`}
+        onClick={() => setTransparent(!transparent)}
+      >
+        <span
+          aria-hidden="true"
+          className={`grid size-5 shrink-0 place-items-center rounded-6 border ${transparent ? "border-accent bg-accent text-accent-ink" : "border-control"}`}
+        >
+          {transparent && <Check size={14} weight="bold" />}
+        </span>
+        {strings.export.transparent}
+      </button>
+    </>
+  );
+}
+
 export function DownloadMenu(props: {
   disabled: boolean;
   placement?: MenuPlacement;
   size?: ButtonSize;
   className?: string;
 }): JSX.Element {
+  const compact = useMediaQuery(COMPACT_QUERY);
   const [open, setOpen] = useState(false);
+  // The desktop popover stays mounted (data-state="closed") until its exit animation ends.
+  const [mounted, setMounted] = useState(false);
   const [scale, setScale] = useState<PngScale>(1);
   const [transparent, setTransparent] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const state: MenuState = { scale, setScale, transparent, setTransparent };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || compact) return;
+    setMounted(true);
     menuItems(menuRef.current)[0]?.focus();
     const onDown = (e: PointerEvent): void => {
       if (e.target instanceof Node && !rootRef.current?.contains(e.target)) setOpen(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [open]);
+  }, [open, compact]);
 
   function close(): void {
     setOpen(false);
     triggerRef.current?.focus();
   }
 
+  function pick(format: Format): void {
+    close();
+    download(format, { scale, transparent }).catch((err: unknown) => {
+      if (import.meta.env.DEV) console.error(err);
+    });
+  }
+
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
-    const list = menuItems(menuRef.current);
-    const active = document.activeElement;
-    const at = active instanceof HTMLElement ? list.indexOf(active) : -1;
-    const move = (to: number): void => {
-      e.preventDefault();
-      list[(to + list.length) % list.length]?.focus();
-    };
+    if (moveFocus(e, menuRef.current)) return;
     if (e.key === "Escape") {
       e.preventDefault();
       close();
     } else if (e.key === "Tab") setOpen(false);
-    else if (e.key === "ArrowDown") move(at + 1);
-    else if (e.key === "ArrowUp") move(at - 1);
-    else if (e.key === "Home") move(0);
-    else if (e.key === "End") move(list.length - 1);
   }
 
+  const showPopover = !compact && (open || mounted);
   return (
     <div ref={rootRef} className={`relative ${props.className ?? ""}`}>
       <Button
@@ -169,73 +271,53 @@ export function DownloadMenu(props: {
         aria-expanded={open}
         aria-controls={open ? "download-menu" : undefined}
         size={props.size ?? "sm"}
-        className="w-full"
+        className={`w-full ${compact ? "px-3!" : ""}`}
         onClick={() => setOpen(!open)}
       >
         {strings.export.download}
-        <CaretDown size={16} weight="bold" aria-hidden="true" />
+        {/* A sheet is not a dropdown: the disclosure caret belongs to the anchored popover only. */}
+        {!compact && <CaretDown size={16} weight="bold" aria-hidden="true" />}
       </Button>
-      {open && (
+      {showPopover && (
         <div
           ref={menuRef}
           id="download-menu"
           role="menu"
           aria-label={strings.export.downloadMenu}
+          data-state={open ? "open" : "closed"}
+          inert={!open}
           onKeyDown={onKeyDown}
-          className={`anim-pop absolute z-30 flex min-w-52 flex-col rounded-14 border border-line bg-surface p-1 shadow-popover ${PLACEMENT[props.placement ?? "below-end"]}`}
+          onAnimationEnd={() => {
+            if (!open) setMounted(false);
+          }}
+          className={`anim-pop absolute z-30 flex min-w-60 flex-col rounded-14 border border-line bg-surface p-1 shadow-popover ${PLACEMENT[props.placement ?? "below-end"]}`}
         >
-          {FORMATS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              className={`${itemClass} font-mono`}
-              onClick={() => {
-                close();
-                download(f, { scale, transparent }).catch((err: unknown) => {
-                  if (import.meta.env.DEV) console.error(err);
-                });
-              }}
-            >
-              .{f}
-            </button>
-          ))}
-          <fieldset
-            aria-label={strings.export.pngScale}
-            className="mx-0 mt-1 mb-0 flex min-w-0 gap-1 border-0 border-t border-line px-0 pt-1 pb-0"
-          >
-            {SCALES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="menuitemradio"
-                aria-checked={scale === n}
-                tabIndex={-1}
-                className={`${itemClass} flex-1 justify-center text-readout`}
-                onClick={() => setScale(n)}
-              >
-                {n}×
-              </button>
-            ))}
-          </fieldset>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={transparent}
-            tabIndex={-1}
-            className={`${itemClass} aria-checked:bg-transparent`}
-            onClick={() => setTransparent(!transparent)}
-          >
-            <span
-              aria-hidden="true"
-              className={`grid size-5 place-items-center rounded-6 border ${transparent ? "border-accent bg-accent text-accent-ink" : "border-control"}`}
-            >
-              {transparent && <Check size={14} weight="bold" />}
-            </span>
-            {strings.export.transparent}
-          </button>
+          <MenuItems state={state} tabbable={false} onPick={pick} />
         </div>
+      )}
+      {compact && (
+        <Suspense fallback={null}>
+          <Sheet
+            open={open}
+            onOpenChange={setOpen}
+            title={strings.export.download}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              triggerRef.current?.focus();
+            }}
+          >
+            <div
+              ref={menuRef}
+              id="download-menu"
+              role="menu"
+              aria-label={strings.export.downloadMenu}
+              onKeyDown={(e) => moveFocus(e, menuRef.current)}
+              className="flex flex-col px-3"
+            >
+              <MenuItems state={state} tabbable onPick={pick} />
+            </div>
+          </Sheet>
+        </Suspense>
       )}
     </div>
   );

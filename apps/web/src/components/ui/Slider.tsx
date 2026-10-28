@@ -44,7 +44,7 @@ export function Slider({
         </RadixSlider.Track>
         <RadixSlider.Thumb
           aria-label={label}
-          className="block size-5 rounded-full bg-text shadow-[0_0_0_1px_var(--control),0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-120 ease-out active:scale-[1.1] cursor-grab active:cursor-grabbing"
+          className="block size-5 rounded-full bg-text shadow-[0_0_0_1px_var(--control),0_1px_3px_rgb(0_0_0/0.3)] transition-[box-shadow] duration-120 ease-out cursor-grab active:cursor-grabbing active:shadow-[0_0_0_1px_var(--control),0_0_0_6px_color-mix(in_srgb,var(--text)_14%,transparent)]"
         />
       </RadixSlider.Root>
     </div>

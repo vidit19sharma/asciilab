@@ -7,8 +7,8 @@ export interface SwitchProps {
 }
 
 /**
- * A native checkbox drawn as a switch. It keeps `role="checkbox"` on purpose: the input itself is
- * the track (so clicks, keyboard and form semantics stay native) and the thumb is decoration.
+ * A native checkbox drawn as a switch, exposed as `role="switch"` (its checked state maps to
+ * aria-checked). The input itself is the track, so clicks, keyboard and form semantics stay native.
  */
 export function Switch({ label, checked, onChange }: SwitchProps): JSX.Element {
   return (
@@ -17,9 +17,11 @@ export function Switch({ label, checked, onChange }: SwitchProps): JSX.Element {
       <span className="relative inline-flex shrink-0">
         <input
           type="checkbox"
+          role="switch"
+          aria-checked={checked}
           checked={checked}
           onChange={(e) => onChange(e.currentTarget.checked)}
-          className="peer h-6 w-11 cursor-pointer appearance-none rounded-full bg-line-strong shadow-[inset_0_0_0_1px_var(--control)] transition-colors duration-180 ease-out checked:bg-accent checked:shadow-none"
+          className="peer h-6 w-11 cursor-pointer appearance-none rounded-full bg-line-strong shadow-[inset_0_0_0_1px_var(--control)] transition-[background-color,box-shadow,transform] duration-120 ease-out active:scale-[.97] checked:bg-accent checked:shadow-none"
         />
         <span
           aria-hidden="true"

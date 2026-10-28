@@ -4,7 +4,7 @@
   Tokens per DESIGN.md. Contrast ratios (WCAG):
   dark:  text/bg 17.0:1, text-2/bg 8.1:1, accent/bg 10.6:1, accent-ink/accent 10.3:1
   light: text/bg 17.0:1, text-2/bg 6.9:1, accent/bg 4.8:1, accent-ink/accent 5.2:1
-  text-3 is for placeholders/decoration only (light 3.4:1 — never body copy).
+  text-3: dark 5.4:1 on bg / 5.2:1 on surface; light 4.9:1 on bg / 5.3:1 on surface.
   --control is the non-text edge colour (switch/slider tracks, input borders): ≥ 3:1 on bg.
 */
 
@@ -17,7 +17,7 @@
   --line-strong: #2f2f35;
   --text: #ededf0;
   --text-2: #a3a3ab;
-  --text-3: #6f6f78;
+  --text-3: #85858e;
   --accent: #f0b454;
   --accent-ink: #1a1200;
   --accent-soft: rgb(240 180 84 / 0.14);
@@ -28,6 +28,8 @@
   --shadow-sm-v: none;
   --shadow-pop-v: 0 12px 40px rgb(0 0 0 / 0.5);
   --vignette: rgb(0 0 0 / 0.06);
+  --scrim: rgb(0 0 0 / 0.55);
+  --edge-hi: rgb(255 255 255 / 0.06);
 }
 
 :root[data-theme="light"] {
@@ -38,7 +40,7 @@
   --line-strong: #c9c9cf;
   --text: #151518;
   --text-2: #55555e;
-  --text-3: #85858e;
+  --text-3: #6b6b74;
   --accent: #9a5f00;
   --accent-ink: #ffffff;
   --accent-soft: rgb(154 95 0 / 0.1);
@@ -49,6 +51,8 @@
   --shadow-sm-v: 0 1px 2px rgb(21 21 24 / 0.06);
   --shadow-pop-v: 0 12px 32px rgb(21 21 24 / 0.12);
   --vignette: rgb(21 21 24 / 0.03);
+  --scrim: rgb(20 20 24 / 0.35);
+  --edge-hi: rgb(255 255 255 / 0.5);
 }
 
 @theme {
@@ -81,6 +85,7 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-control: var(--control);
+  --color-scrim: var(--scrim);
   /* Legacy aliases for D1/D2 to migrate: muted → text-2, accent-contrast → accent-ink. */
   --color-muted: var(--text-2);
   --color-accent-contrast: var(--accent-ink);
@@ -132,18 +137,28 @@
     font-size: 19px;
   }
 }
+/* Phones get a 17/15/15 floor (Apple body/subhead); desktop keeps 16/14/13. */
 @utility text-body {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.5;
+  @media (width >= 48rem) {
+    font-size: 16px;
+  }
 }
 @utility text-label {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 1.3;
+  @media (width >= 48rem) {
+    font-size: 14px;
+  }
 }
 @utility text-caption {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.4;
+  @media (width >= 48rem) {
+    font-size: 13px;
+  }
 }
 @utility text-readout {
   font-family: var(--font-mono);
@@ -154,6 +169,10 @@
 
 html {
   color-scheme: dark;
+  /* The pre-paint theme script sets data-theme before first paint, so this only runs on a switch. */
+  transition:
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out);
 }
 
 [data-theme="light"] {
@@ -162,25 +181,54 @@ html {
 
 body {
   @apply bg-bg text-text font-sans antialiased;
+  font-optical-sizing: auto;
 }
 
-:focus-visible {
+/* Menu rows and listbox options show focus as their highlight wash, not the ring. */
+:focus-visible:not([role="option"], [role^="menuitem"]) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Translucent bar material; solid when the user asks for less transparency. */
+/* Translucent materials: bars (lighter) and sheets (heavier). Bright top edge = light on glass. */
 .material-bar {
   background-color: color-mix(in srgb, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
 }
+.material-sheet {
+  background-color: color-mix(in srgb, var(--surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(1.6);
+  backdrop-filter: blur(32px) saturate(1.6);
+  border-top: 1px solid var(--edge-hi);
+}
 @media (prefers-reduced-transparency: reduce) {
-  .material-bar {
-    background-color: var(--bg);
+  .material-bar,
+  .material-sheet {
+    background-color: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+@media (prefers-contrast: more) {
+  .material-bar,
+  .material-sheet {
+    background-color: color-mix(in srgb, var(--surface) 97%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--line-strong);
+  }
+}
+
+/* Header scroll edge: content fades under the bar instead of meeting a hard divider. */
+.scroll-edge::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 16px;
+  pointer-events: none;
+  background: linear-gradient(var(--bg), transparent);
 }
 
 /* Output stage: inset hairline ring + radial vignette (edges ~6 % darker). */
@@ -203,11 +251,23 @@ body {
   display: none;
 }
 
-/* Overlay motion: popovers scale from their trigger, sheets rise; reduced motion → plain fade. */
+/* Overlay motion: popovers scale from their trigger, sheets rise; exits run the same path at 2/3
+   the duration. Radix keeps content mounted while a data-[state=closed] animation runs. */
 @keyframes pop-in {
   from {
     opacity: 0;
     transform: scale(0.96);
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 @keyframes sheet-in {
@@ -229,17 +289,27 @@ body {
 .anim-fade {
   animation: fade-in 220ms var(--ease-out);
 }
+.anim-pop[data-state="closed"] {
+  animation: pop-out 147ms var(--ease-out) forwards;
+}
+.anim-fade[data-state="closed"] {
+  animation: fade-out 147ms var(--ease-out) forwards;
+}
 
+/* Reduced motion: drop positional/scale motion only; opacity and colour transitions keep running. */
 @media (prefers-reduced-motion: reduce) {
   .anim-pop,
   .anim-sheet {
     animation-name: fade-in;
   }
+  .anim-pop[data-state="closed"] {
+    animation-name: fade-out;
+  }
   *,
   *::before,
   *::after {
-    /* biome-ignore lint/complexity/noImportantStyles: positional transitions must be instant everywhere */
-    transition-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: no transform/translate/scale motion anywhere */
+    transition-property: color, background-color, border-color, opacity, box-shadow !important;
     scroll-behavior: auto;
   }
 }
@@ -247,7 +317,8 @@ body {
 /* D2 */
 /* Showcase rail: starts on the 1200px content edge, fades at both scroll edges, no scrollbar. */
 .rail {
-  --rail-pad: max(1.5rem, calc((100% - 1200px) / 2 + 1.5rem));
+  --rail-pad: 1rem;
+  --rail-fade: 1rem;
   display: flex;
   gap: 1rem;
   overflow-x: auto;
@@ -259,15 +330,15 @@ body {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent,
-    #000 1.5rem,
-    #000 calc(100% - 1.5rem),
+    #000 var(--rail-fade),
+    #000 calc(100% - var(--rail-fade)),
     transparent
   );
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 1.5rem,
-    #000 calc(100% - 1.5rem),
+    #000 var(--rail-fade),
+    #000 calc(100% - var(--rail-fade)),
     transparent
   );
 }
@@ -276,6 +347,8 @@ body {
 }
 @media (width >= 48rem) {
   .rail {
+    --rail-pad: max(1.5rem, calc((100% - 1200px) / 2 + 1.5rem));
+    --rail-fade: 1.5rem;
     gap: 1.5rem;
   }
 }
@@ -367,5 +440,23 @@ body {
   /* vaul slides with transitions (instant here); keep a short cross-fade instead. */
   .sheet[data-state="open"] {
     animation: fade-in 220ms var(--ease-out);
+  }
+  .sheet[data-state="closed"] {
+    animation: fade-out 147ms var(--ease-out) forwards;
+  }
+}
+
+/* Section reset: revealed on hover/focus with a fine pointer; always visible on touch. */
+@media (hover: hover) and (pointer: fine) {
+  .section .section-reset {
+    opacity: 0;
+    transition:
+      opacity 180ms var(--ease-out),
+      background-color 120ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+  .section:hover .section-reset,
+  .section:focus-within .section-reset {
+    opacity: 1;
   }
 }

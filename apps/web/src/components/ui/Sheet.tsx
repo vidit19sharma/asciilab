@@ -8,6 +8,10 @@ export interface SheetProps {
   open: boolean;
   onOpenChange(open: boolean): void;
   title: string;
+  /** Header actions, rendered between the title and Close (one header row). */
+  actions?: ReactNode;
+  /** Runs instead of Radix's focus restore when the sheet closes (call preventDefault to own it). */
+  onCloseAutoFocus?: (event: Event) => void;
   children: ReactNode;
 }
 
@@ -17,7 +21,14 @@ const SNAP_POINTS: (number | string)[] = [0.55, 0.92];
  * Bottom sheet (vaul on Radix Dialog): drag to resize or dismiss with momentum, snaps at 55 % and
  * 92 % of the viewport, scrolls its own body. Reduced motion turns the slide into a fade (index.css).
  */
-export function Sheet({ open, onOpenChange, title, children }: SheetProps): JSX.Element {
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  actions,
+  onCloseAutoFocus,
+  children,
+}: SheetProps): JSX.Element {
   return (
     <Drawer.Root
       open={open}
@@ -27,14 +38,16 @@ export function Sheet({ open, onOpenChange, title, children }: SheetProps): JSX.
       modal
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Drawer.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Drawer.Content
           aria-describedby={undefined}
-          className="sheet fixed inset-x-0 bottom-0 z-50 flex h-[92dvh] flex-col rounded-t-20 border-t border-line bg-surface text-text shadow-popover outline-none"
+          {...(onCloseAutoFocus === undefined ? {} : { onCloseAutoFocus })}
+          className="sheet fixed inset-x-0 bottom-0 z-50 flex h-[92dvh] flex-col material-sheet rounded-t-20 text-text shadow-popover outline-none"
         >
           <Drawer.Handle className="sheet-handle mt-2" />
           <div className="flex items-center justify-between gap-3 py-1 pr-2 pl-5">
             <Drawer.Title className="text-h3">{title}</Drawer.Title>
+            <div className="ml-auto flex items-center">{actions}</div>
             <Drawer.Close asChild>
               <IconButton label={strings.close} icon={<X size={20} aria-hidden="true" />} />
             </Drawer.Close>

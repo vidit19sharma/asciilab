@@ -25,21 +25,30 @@ export function useCalibration(getCtx: () => DrawCtx | null = getMeasureCtx): vo
   }, [calibrate, ramp, font, getCtx]);
 }
 
+export function ResetAllButton(): JSX.Element {
+  const resetAll = useAppStore((s) => s.resetAll);
+  return (
+    <Button variant="ghost" onClick={resetAll}>
+      {strings.controls.resetAll}
+    </Button>
+  );
+}
+
 /**
  * The render inspector: common path first (mode, size, colour), finer tuning below.
- * `titled={false}` drops the visible heading when a surrounding sheet already shows it.
+ * `titled={false}` drops the whole header row: the surrounding sheet shows the title and hosts
+ * `<ResetAllButton />` in its own header.
  */
 export function Controls(props: { titled?: boolean }): JSX.Element {
-  const resetAll = useAppStore((s) => s.resetAll);
   const titled = props.titled !== false;
   return (
     <aside aria-label={strings.controls.heading}>
-      <div className="flex min-h-14 items-center justify-between gap-3 px-3">
-        {titled && <h2 className="text-h3">{strings.controls.heading}</h2>}
-        <Button variant="ghost" onClick={resetAll} className="ml-auto">
-          {strings.controls.resetAll}
-        </Button>
-      </div>
+      {titled && (
+        <div className="flex min-h-14 items-center justify-between gap-3 px-3">
+          <h2 className="text-h3">{strings.controls.heading}</h2>
+          <ResetAllButton />
+        </div>
+      )}
       <ModeSection />
       <SizeSection />
       <ColorSection />

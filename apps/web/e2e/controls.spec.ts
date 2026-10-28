@@ -53,7 +53,7 @@ test("columns slider: End → 400, Home → 8", async ({ page }) => {
 
 test("invert changes the output", async ({ page }) => {
   const before = (await output(page).textContent()) ?? "";
-  const after = await rerender(page, () => page.getByRole("checkbox", { name: "Invert" }).check());
+  const after = await rerender(page, () => page.getByRole("switch", { name: "Invert" }).check());
   expect(after).not.toBe(before);
 });
 
@@ -87,7 +87,7 @@ test("braille is mirrored to the URL and restored on reload", async ({ page }) =
 });
 
 test("Tone reset keeps columns; Reset all reverts both", async ({ page }) => {
-  const invert = page.getByRole("checkbox", { name: "Invert" });
+  const invert = page.getByRole("switch", { name: "Invert" });
   await page.getByRole("slider", { name: "Columns" }).press("End");
   await invert.check();
   await expect(statusLine(page)).toContainText("400 ×");

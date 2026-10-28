@@ -61,9 +61,9 @@ test.describe("clipboard", () => {
     expect(await readClipboard(page)).toContain("\x1b[");
   });
 
-  test("Share link copies a URL that parses back to the same settings", async ({ page }) => {
+  test("Copy link copies a URL that parses back to the same settings", async ({ page }) => {
     await loadSample(page);
-    await bar(page).getByRole("button", { name: "Share link" }).click();
+    await bar(page).getByRole("button", { name: "Copy link" }).click();
     await expect(bar(page)).toContainText("Link copied");
     const url = new URL(await readClipboard(page));
     const settings = parseSettings(url.search);
@@ -118,7 +118,7 @@ test("export buttons are disabled with no image", async ({ page }) => {
   await gotoAndSettle(page, "/");
   await waitForRender(page);
   await page.getByRole("button", { name: "Clear" }).click();
-  for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Download", "Share link"]) {
+  for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Download", "Copy link"]) {
     await expect(bar(page).getByRole("button", { name })).toBeDisabled();
   }
 });

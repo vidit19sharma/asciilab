@@ -14,10 +14,10 @@ const NEXT_THEME: Record<ThemePref, ThemePref> = { system: "dark", dark: "light"
 const THEME_ICON: Record<ThemePref, Icon> = { system: Monitor, dark: Moon, light: Sun };
 
 const tabClass =
-  "h-9 rounded-full px-3 sm:px-4 text-label text-text-2 transition-[color,transform] duration-120 ease-out hover:text-text active:scale-[.97] data-[state=active]:bg-surface data-[state=active]:text-text data-[state=active]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/0.12)]";
+  "h-11 rounded-full px-3 sm:px-4 text-label text-text-2 transition-[color,transform] duration-120 ease-out hover:text-text active:scale-[.97] data-[state=active]:bg-surface data-[state=active]:text-text data-[state=active]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/0.12)]";
 
-/** Header icon buttons drop to 36px below `sm` so the bar fits a 360px phone. */
-const headerIcon = "max-sm:size-9";
+/** Trailing controls: 44×44 hit areas that touch (gap-0); the glyph stays 20px. */
+const press = "transition-[color,transform] duration-120 ease-out active:scale-[.97]";
 
 export function Header(props: { route: Route }): JSX.Element {
   const { pref, setPref } = useTheme();
@@ -27,9 +27,12 @@ export function Header(props: { route: Route }): JSX.Element {
   const tab = props.route.kind === "image" || props.route.kind === "text" ? props.route.kind : "";
   const ThemeIcon = THEME_ICON[pref];
   return (
-    <header className="material-bar sticky top-0 z-30 border-b border-line">
+    <header className="material-bar scroll-edge sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:gap-6 md:px-6">
-        <Link href="/" className="text-[17px] font-semibold tracking-[-0.02em] text-text">
+        <Link
+          href="/"
+          className={`inline-flex h-11 items-center text-[17px] font-semibold tracking-[-0.02em] text-text ${press}`}
+        >
           {strings.wordmark}
           <span className="text-accent">{strings.wordmarkDot}</span>
         </Link>
@@ -56,22 +59,23 @@ export function Header(props: { route: Route }): JSX.Element {
             </Tabs.Trigger>
           </Tabs.List>
         </Tabs.Root>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-0">
           <Link
             href="/privacy"
-            className="inline-flex size-9 items-center justify-center gap-2 rounded-full text-caption text-text-2 transition-colors duration-180 ease-out hover:text-text md:size-auto md:h-8 md:border md:border-line md:bg-surface-2 md:px-3"
+            className={`group inline-flex h-11 min-w-11 items-center justify-center text-caption text-text-2 hover:text-text ${press}`}
           >
-            <span
-              aria-hidden="true"
-              className="inline-block size-2 shrink-0 rounded-full bg-accent"
-            />
-            <span className="sr-only md:not-sr-only">{strings.badge}</span>
+            <span className="inline-flex items-center gap-2 rounded-full md:h-8 md:border md:border-line md:bg-surface-2 md:px-3">
+              <span
+                aria-hidden="true"
+                className="inline-block size-2 shrink-0 rounded-full bg-accent"
+              />
+              <span className="sr-only md:not-sr-only">{strings.badge}</span>
+            </span>
           </Link>
           <IconButton
             label={strings.theme.label[pref]}
             icon={<ThemeIcon size={20} aria-hidden="true" />}
             onClick={() => setPref(NEXT_THEME[pref])}
-            className={headerIcon}
           />
           <IconButton
             ref={helpButton}
@@ -81,13 +85,12 @@ export function Header(props: { route: Route }): JSX.Element {
             aria-haspopup="dialog"
             aria-expanded={helpOpen}
             onClick={() => appStore.getState().setRuntime({ helpOpen: !helpOpen })}
-            className={headerIcon}
           />
           <ShortcutsDialog returnFocus={helpButton} />
           <a
             href="https://github.com/vidit19sharma/asciilab"
             rel="noreferrer"
-            className="hidden h-11 items-center gap-2 rounded-10 px-2 text-label text-text-2 transition-colors duration-180 ease-out hover:text-text sm:inline-flex"
+            className={`hidden h-11 min-w-11 items-center justify-center gap-2 rounded-10 px-2.5 text-label text-text-2 hover:text-text sm:inline-flex ${press}`}
           >
             <GithubLogo size={20} aria-hidden="true" />
             <span className="sr-only lg:not-sr-only">{strings.github}</span>

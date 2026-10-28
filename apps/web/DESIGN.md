@@ -14,40 +14,44 @@ Both self-hosted; `font-display: swap`; never a CDN link (CSP).
 - h2:      28/24px, 600, -0.015em, 1.2                     → `text-h2`
 - h3:      20/18px, 600, -0.01em, 1.3                      → `text-h3`
 - body-lg: 19/17px, 400, 1.5                               → `text-body-lg`
-- body:    16px, 400, 1.5                                  → `text-body`
-- label:   14px, 500, sentence case                        → `text-label`
-- caption: 13px, 400, text-2                               → `text-caption`
+- body:    16/17px, 400, 1.5                               → `text-body`
+- label:   14/15px, 500, sentence case                     → `text-label`
+- caption: 13/15px, 400, text-2                            → `text-caption`
 - readout: 13px mono, tabular-nums                         → `text-readout`
+Mobile floor: below `md` body/label/caption are 17/15/15px (set in the `@utility` definitions, never per component); fix wraps by layout, never by shrinking type.
 Rules: sentence case for every label, button, tab, segment, section title. Uppercase-tracking "eyebrow" labels are allowed at most TWICE on the whole landing page and nowhere in the app chrome. Headings wrap to ≤ 2 lines on desktop. Body measure ≤ 65ch.
 
 ## Colour (CSS variables on :root[data-theme="dark"] / :root[data-theme="light"]; no pure black or white)
 Dark:  --bg #0a0a0b  --surface #111113  --surface-2 #17171a  --line #232327  --line-strong #2f2f35
-       --text #ededf0  --text-2 #a3a3ab  --text-3 #6f6f78
+       --text #ededf0  --text-2 #a3a3ab  --text-3 #85858e (5.4:1 bg · 5.2:1 surface)
        --accent #f0b454  --accent-ink #1a1200  --accent-soft rgb(240 180 84 / 0.14)
-       --stage #050506 (output surface)  --success #5dd39e  --danger #ff6b6b
+       --stage #050506 (output surface)  --success #5dd39e  --danger #ff6b6b  --scrim rgb(0 0 0 / .55)
 Light: --bg #f6f6f7  --surface #ffffff  --surface-2 #fafafa  --line #e4e4e8  --line-strong #c9c9cf
-       --text #151518  --text-2 #55555e  --text-3 #85858e
+       --text #151518  --text-2 #55555e  --text-3 #6b6b74 (4.9:1 bg · 5.3:1 surface)
        --accent #9a5f00  --accent-ink #ffffff  --accent-soft rgb(154 95 0 / 0.10)
-       --stage #fcfcfd  --success #1f8a5b  --danger #c92a2a
-Usage rules: the accent appears ONLY on (1) the one primary action per view, (2) active/selected state as a soft wash + accent glyph/text, (3) the focus ring, (4) the brand dot. Toolbars, tab bars, menus, section headers stay monochrome. Status uses glyph + colour, never colour alone. All text ≥ 4.5:1, controls/icons ≥ 3:1 in BOTH themes.
+       --stage #fcfcfd  --success #1f8a5b  --danger #c92a2a  --scrim rgb(20 20 24 / .35)
+Usage rules: the accent appears ONLY on (1) the one primary action per view, (2) active/selected state as a soft wash + accent glyph/text, (3) the focus ring, (4) the brand dot. Toolbars, tab bars, menus, section headers stay monochrome. Status uses glyph + colour, never colour alone. All text ≥ 4.5:1, controls/icons ≥ 3:1 in BOTH themes. Placeholders use `text-2`. Disabled = explicit tokens (`text-3` on `surface-2`, `line` edge), never opacity.
 
 ## Shape
 Radius scale: 6 (chips/kbd) · 10 (inputs, buttons, tiles) · 14 (panels, cards) · 20 (stage, sheets) · full (pills, segmented groups, switches).
 Concentric nesting: outer radius = inner radius + padding. 1px hairline borders (`--line`). Shadows: dark theme none except popovers/sheets `0 12px 40px rgb(0 0 0 / .5)`; light theme hairline + `0 1px 2px rgb(21 21 24 / .06)`, popovers `0 12px 32px rgb(21 21 24 / .12)`.
 
 ## Materials
-- Header: translucent `bg/72 + backdrop-blur-xl + hairline`; solid under `prefers-reduced-transparency`.
+- Header (`.material-bar`): translucent `bg/72 + blur 24px`, no bottom border — a 16px scroll-edge fade (`.scroll-edge`) sits beneath it. Pads `env(safe-area-inset-top)`.
+- Sheet (`.material-sheet`): heavier — `surface/86 + blur 32px` + 1px bright top edge (`--edge-hi`).
+- Scrim: `--scrim` behind every modal (sheets, dialogs).
+- `prefers-reduced-transparency` → both materials solid `--surface`, no blur. `prefers-contrast: more` → near-solid surface, `--line-strong` edges.
 - Stage (output surface): `--stage` + inset hairline ring + radial vignette (edges 6 % darker); light theme: paper with ring.
 - Grain: one fixed, `pointer-events-none`, SVG-noise overlay at 3 % opacity on dark only (`.grain`), never on scrolling containers.
 
 ## Spacing & layout
-4-pt scale. Page gutter 24px (16 on mobile). Section rhythm 96px desktop / 64px mobile. Landing content max-w 1200px; workspace max-w 1440px. Header 64px. Touch targets ≥ 44×44 with ≥ 8px between. One scroll owner per region.
+4-pt scale. Page gutter 24px from `md` (16 below) — header, workspace, landing and the showcase rail share it. Section rhythm 96px desktop / 64px mobile. Landing content max-w 1200px; workspace max-w 1440px. Header 64px. Touch targets ≥ 44×44 with ≥ 8px between, or contiguous (header trailing controls: 44×44, gap-0, hit areas touch). One scroll owner per region.
 
 ## Motion (Emil Kowalski rules)
-Durations: press 120ms · hover/segment indicator 180ms · popover/menu 220ms (origin-aware: scale .96→1 + fade from the trigger side) · sheet 320ms.
+Durations: press 120ms · hover/segment indicator 180ms · popover/menu 220ms (origin-aware: scale .96→1 + fade from the trigger side) · sheet 320ms. Exits run the same path at 2/3 the enter duration (`pop-out`/`fade-out`, 147ms), via `data-state="closed"`.
 Easing: `--ease-out: cubic-bezier(.23,1,.32,1)`; drawer `cubic-bezier(.32,.72,0,1)`. Animate ONLY transform/opacity; never `transition: all`.
 Press feedback: `active:scale-[.97]` on every pressable. Hover only under `@media (hover:hover)`.
-Frequent actions never animate (option changes re-render instantly, keyboard shortcuts instant). A render "develops" (rows fade in top→bottom, ~600ms total) ONLY when a NEW source is loaded. Under `prefers-reduced-motion`: positional/scale motion becomes a plain fade; nothing else changes.
+Frequent actions never animate (option changes re-render instantly, keyboard shortcuts instant). A render "develops" (rows fade in top→bottom, ~600ms total) ONLY when a NEW source is loaded. Under `prefers-reduced-motion`: transitions are limited to colour/opacity/border/shadow (no transform, translate or scale — segment indicator and switch thumb jump), pop/sheet/develop animations become fades; opacity and colour keep their normal durations.
 
 ## Fluid interfaces (Apple WWDC "Designing Fluid Interfaces", translated for the web)
 - Response: feedback on pointer-down, never on release; nothing non-essential on the input path (no debounce on option changes, no artificial waits). During a drag or slider the UI tracks 1:1 the whole way, not only at the end.
@@ -84,4 +88,4 @@ Frequent actions never animate (option changes re-render instantly, keyboard sho
 Sentence case. Action labels are outcome verbs ("Copy text", "Download", "Reset tone"); tab/segment labels are nouns. Errors say what happened and what to do, next to the object. Strings live in `src/strings.ts` (append-only keys; values may be improved).
 
 ## Component vocabulary (src/components/ui)
-Button (primary · secondary · ghost · icon; sizes sm 36px · md 44px) · IconButton · Switch (native checkbox, role="switch" visual) · Slider (Radix; value readout mono) · Select (Radix; Phosphor caret; origin-aware open) · Segmented (pill group, sliding active indicator via transform) · Section (collapsible group: `<details>`, h3 + reset icon button, `data-section`) · Sheet (Radix Dialog as bottom sheet on mobile; rounded-t-20, grabber, max-h 85dvh) · Kbd · Chip.
+Button (primary · secondary · ghost · icon; sizes sm 36px · md 44px) · IconButton · Switch (native checkbox with `role="switch"`) · Slider (Radix; value readout mono) · Select (Radix on desktop; native `<select>` below `md` or on coarse pointers; highlight = `surface-2` wash, no focus ring) · Segmented (pill group, sliding active indicator via transform) · Section (collapsible group: `<details>`, h3 + reset icon button, `data-section`) · Sheet (vaul bottom sheet on mobile; `.material-sheet`, rounded-t-20, grabber, one header row: title · `actions` · Close). Compact overlays (Controls, Download) are sheets, never anchored popovers. · Kbd · Chip.

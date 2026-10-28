@@ -3,7 +3,7 @@ import { type JSX, lazy, Suspense, useEffect, useState } from "react";
 import { hasFrame, loadBlob, loadDemo } from "../app/controller.ts";
 import { useMediaQuery } from "../app/useMediaQuery.ts";
 import { useRenderLoop } from "../app/useRenderLoop.ts";
-import { Controls, useCalibration } from "../components/Controls/Controls.tsx";
+import { Controls, ResetAllButton, useCalibration } from "../components/Controls/Controls.tsx";
 import { Dropzone } from "../components/Dropzone.tsx";
 import { ExportBar } from "../components/ExportBar.tsx";
 import { OutputPane } from "../components/OutputPane.tsx";
@@ -65,19 +65,9 @@ export function ImageWorkspace(): JSX.Element {
     demoRequested = true;
     void loadDemo();
   }, []);
-  // A file dropped outside the workspace must not navigate the tab to it.
-  useEffect(() => {
-    const block = (e: DragEvent): void => e.preventDefault();
-    window.addEventListener("dragover", block);
-    window.addEventListener("drop", block);
-    return () => {
-      window.removeEventListener("dragover", block);
-      window.removeEventListener("drop", block);
-    };
-  }, []);
 
   const adjust = (
-    <Button size="md" onClick={() => setSheetOpen(true)} className="flex-1">
+    <Button size="md" onClick={() => setSheetOpen(true)} className="flex-1 px-3!">
       <SlidersHorizontal size={20} aria-hidden="true" />
       {strings.controls.adjust}
     </Button>
@@ -86,7 +76,7 @@ export function ImageWorkspace(): JSX.Element {
   return (
     <Dropzone
       onFile={(f) => void loadBlob(f, f.name)}
-      className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-4 pb-32 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:px-6 lg:pb-12"
+      className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 px-4 pb-32 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:pb-12"
     >
       <div className="flex min-w-0 flex-col gap-3">
         <SourcePanel />
@@ -100,7 +90,12 @@ export function ImageWorkspace(): JSX.Element {
         </div>
       ) : (
         <Suspense fallback={null}>
-          <Sheet open={sheetOpen} onOpenChange={setSheetOpen} title={strings.controls.heading}>
+          <Sheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            title={strings.controls.heading}
+            actions={<ResetAllButton />}
+          >
             <Controls titled={false} />
           </Sheet>
         </Suspense>

@@ -82,7 +82,10 @@ export const strings = {
     tooLarge: "This image is too large to process in the browser (max 64 megapixels).",
     workerCrash: "Rendering failed. Reload the page — if it keeps happening,",
     issueLink: "open an issue",
+    chunkFailed: "Couldn't load this part of the app. Check your connection and try again.",
+    offline: "You're offline. Connect to the internet and try again.",
   },
+  actions: { retry: "Retry" },
   issuesUrl: "https://github.com/vidit19sharma/asciilab/issues",
   notices: {
     downscaled: (width: number, height: number): string =>
@@ -120,8 +123,8 @@ export const strings = {
     clear: "Clear",
     size: (w: number, h: number): string => `${w} × ${h}`,
     original: (w: number, h: number): string => `from ${w} × ${h}`,
-    choose: "Choose file",
-    fromUrl: "Load from URL",
+    choose: "Choose file…",
+    fromUrl: "Load from URL…",
   },
   controls: {
     heading: "Controls",
@@ -193,7 +196,7 @@ export const strings = {
     copyHtml: "Copy HTML",
     download: "Download",
     downloadMenu: "Download formats",
-    shareLink: "Share link",
+    shareLink: "Copy link",
     copied: "Copied",
     linkCopied: "Link copied",
     pngScale: "PNG scale",

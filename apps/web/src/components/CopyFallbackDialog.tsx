@@ -10,7 +10,7 @@ export function CopyFallbackDialog(props: {
   return (
     <Dialog.Root open={props.text !== null} onOpenChange={(open) => open || props.onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="anim-fade fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Overlay className="anim-fade fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
           onOpenAutoFocus={(e) => {
             e.preventDefault();

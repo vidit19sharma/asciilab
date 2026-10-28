@@ -6,7 +6,7 @@ import { Chip } from "../components/ui/Chip.tsx";
 import { faq, landing } from "./landingCopy.ts";
 import { exportFormats, getSamples, getShowcase } from "./samples.ts";
 
-const container = "mx-auto max-w-[1200px] px-6";
+const container = "mx-auto max-w-[1200px] px-4 md:px-6";
 const section = "pt-16 md:pt-24";
 const h2 = "text-h2 text-balance";
 const art = "font-mono leading-[1.2] whitespace-pre text-text";
@@ -168,7 +168,7 @@ function How(): JSX.Element {
       <ol className="mt-10 grid gap-8 md:grid-cols-3">
         {landing.howSteps.map((s, i) => (
           <li key={s.title} className="border-t border-line pt-5">
-            <span className="text-readout text-accent">{String(i + 1).padStart(2, "0")}</span>
+            <span className="text-readout text-text-3">{String(i + 1).padStart(2, "0")}</span>
             <h3 className="mt-2 text-h3">{s.title}</h3>
             <p className="mt-2 text-body text-text-2">{s.body}</p>
           </li>

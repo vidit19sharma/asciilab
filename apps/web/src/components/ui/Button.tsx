@@ -4,9 +4,10 @@ import type { ComponentProps, JSX, ReactNode } from "react";
 export const labelClass = "text-label text-text-2";
 
 const VARIANT = {
-  primary: "bg-accent text-accent-ink hover:brightness-110",
+  primary:
+    "bg-accent text-accent-ink hover:brightness-110 disabled:bg-surface-2 disabled:shadow-[inset_0_0_0_1px_var(--line)]",
   secondary:
-    "border border-line-strong bg-surface-2 text-text shadow-hairline hover:border-control",
+    "border border-line-strong bg-surface-2 text-text shadow-hairline hover:border-control disabled:border-line disabled:shadow-none",
   ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
   icon: "text-text-2 hover:bg-surface-2 hover:text-text",
 } as const;
@@ -18,7 +19,8 @@ export type ButtonVariant = keyof typeof VARIANT;
 export type ButtonSize = keyof typeof SIZE;
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-10 text-label whitespace-nowrap select-none transition-[transform,background-color,color,border-color] duration-120 ease-out active:scale-[.97] disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-10 text-label whitespace-nowrap select-none transition-[transform,background-color,color,border-color] duration-120 ease-out active:scale-[.97] disabled:pointer-events-none disabled:text-text-3";
+/* Disabled = explicit tokens, never opacity: text-3 stays ≥ 4.5:1 on surface-2 in both themes. */
 
 export interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;

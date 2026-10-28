@@ -19,7 +19,7 @@ import { Button } from "./ui/Button.tsx";
 const FLASH_MS = 1500;
 
 /**
- * Copy, download and share the current art. `docked` (phones) moves the primary actions —
+ * Copy, download and link to the current art. `docked` (phones) moves the primary actions —
  * Copy text, Download and the `dock` slot — into a translucent bar fixed to the bottom edge.
  */
 export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.Element {
@@ -82,7 +82,7 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
       size={docked ? "md" : "sm"}
       disabled={!ready}
       id="copy-text"
-      className={docked ? "flex-1" : ""}
+      className={docked ? "flex-1 px-3!" : ""}
       onClick={() => void copy("text")}
     >
       <Copy size={16} weight="bold" aria-hidden="true" />
@@ -101,13 +101,20 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
       aria-label={strings.export.label}
       className="flex flex-wrap items-center gap-2 rounded-14 border border-line bg-surface p-2"
     >
-      {!docked && copyTextButton}
+      {/* Secondary actions lead; the primary (Copy text) trails, where the eye ends. */}
       <Button disabled={!ready} id="copy-ansi" onClick={() => void copy("ansi")}>
         {strings.export.copyAnsi}
       </Button>
       <Button disabled={!ready} onClick={() => void copy("html")}>
         {strings.export.copyHtml}
       </Button>
+      {shareable && (
+        <Button disabled={!ready} onClick={() => void copy("link")}>
+          <Link size={16} weight="bold" aria-hidden="true" />
+          {strings.export.shareLink}
+        </Button>
+      )}
+      {!docked && download}
       <span
         aria-live="polite"
         className="inline-flex min-w-0 flex-1 items-center gap-1.5 px-1 text-caption text-success"
@@ -115,18 +122,12 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
         {flash !== null && <Check size={16} weight="bold" aria-hidden="true" />}
         {flash}
       </span>
-      {!docked && download}
-      {shareable && (
-        <Button variant="ghost" disabled={!ready} onClick={() => void copy("link")}>
-          <Link size={16} weight="bold" aria-hidden="true" />
-          {strings.export.shareLink}
-        </Button>
-      )}
+      {!docked && copyTextButton}
       {docked && (
         <div className="material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {copyTextButton}
-          {download}
           {props.dock}
+          {download}
+          {copyTextButton}
         </div>
       )}
       <CopyFallbackDialog text={fallback} onClose={() => setFallback(null)} />

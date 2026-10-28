@@ -59,7 +59,7 @@ function UrlForm(props: { open: boolean }): JSX.Element {
         if (url.trim() !== "") void loadUrl(url.trim());
       }}
     >
-      <label className="sr-only" htmlFor="image-url">
+      <label className="shrink-0 text-label text-text-2" htmlFor="image-url">
         {strings.source.urlLabel}
       </label>
       <input
@@ -68,7 +68,7 @@ function UrlForm(props: { open: boolean }): JSX.Element {
         value={url}
         onChange={(e) => setUrl(e.currentTarget.value)}
         placeholder={strings.source.urlPlaceholder}
-        className="h-9 min-w-0 flex-1 rounded-10 border border-control bg-bg px-3 font-mono text-[13px] text-text placeholder:text-text-3 transition-[border-color] duration-120 ease-out xl:w-60 xl:flex-none hover:border-text-2"
+        className="h-9 min-w-0 flex-1 rounded-10 border border-control bg-bg px-3 font-mono text-[13px] text-text placeholder:text-text-2 transition-[border-color] duration-120 ease-out xl:w-60 xl:flex-none hover:border-text-2"
       />
       <Button type="submit">{strings.source.load}</Button>
     </form>

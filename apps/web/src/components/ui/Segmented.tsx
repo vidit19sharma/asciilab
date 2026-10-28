@@ -116,7 +116,7 @@ export function Segmented<T extends string>({
               title={o.title}
               tabIndex={i === tabStop ? 0 : -1}
               onClick={() => onChange(o.value)}
-              className="relative min-w-0 flex-1 truncate rounded-full px-2 text-label text-text-2 transition-[color,transform] duration-120 ease-out hover:text-text active:scale-[.97] aria-checked:text-text disabled:opacity-40 disabled:hover:text-text-2"
+              className="relative min-w-0 flex-1 truncate rounded-full px-2 text-label text-text-2 transition-[color,transform] duration-120 ease-out hover:text-text active:scale-[.97] aria-checked:text-text disabled:text-text-3 disabled:hover:text-text-3"
             >
               {o.label}
             </button>

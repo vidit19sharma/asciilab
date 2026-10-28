@@ -18,8 +18,8 @@ export function Section({ name, title, children, defaultOpen = true }: SectionPr
   const resetSection = useAppStore((s) => s.resetSection);
   return (
     <section aria-labelledby={id} data-section={name} className="border-t border-line">
-      <details open={defaultOpen} className="group relative px-3 pb-4">
-        <summary className="flex h-12 cursor-pointer list-none items-center gap-2 pr-12 select-none [&::-webkit-details-marker]:hidden">
+      <details open={defaultOpen} className="section group relative px-3 pb-4">
+        <summary className="-mx-1.5 flex h-12 cursor-pointer list-none items-center gap-2 rounded-10 pr-12 pl-1.5 select-none transition-[background-color,transform] duration-120 ease-out hover:bg-surface-2 active:scale-[.97] [&::-webkit-details-marker]:hidden">
           <h3 id={id} className="text-label font-semibold text-text">
             {title}
           </h3>
@@ -35,7 +35,7 @@ export function Section({ name, title, children, defaultOpen = true }: SectionPr
           icon={<ArrowCounterClockwise size={16} weight="bold" aria-hidden="true" />}
           size="sm"
           onClick={() => resetSection(name)}
-          className="absolute top-1.5 right-1.5"
+          className="section-reset absolute top-1.5 right-1.5"
         />
         <div className="flex flex-col gap-4">{children}</div>
       </details>

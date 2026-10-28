@@ -5,7 +5,7 @@ import { gotoAndSettle } from "./helpers.ts";
 const columns = (page: Page) => page.getByRole("slider", { name: "Columns" });
 const cols = async (page: Page): Promise<number> =>
   Number(await columns(page).getAttribute("aria-valuenow"));
-const invert = (page: Page) => page.getByRole("checkbox", { name: "Invert" });
+const invert = (page: Page) => page.getByRole("switch", { name: "Invert" });
 
 test.beforeEach(async ({ page }) => {
   await gotoAndSettle(page, "/");

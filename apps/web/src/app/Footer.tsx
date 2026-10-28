@@ -3,7 +3,7 @@ import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
 
 const linkClass =
-  "inline-flex py-0.5 text-text-2 transition-colors duration-180 ease-out hover:text-text";
+  "inline-flex py-0.5 text-text-2 transition-[color,transform] duration-120 ease-out hover:text-text active:scale-[.97]";
 const REPO = "https://github.com/vidit19sharma/asciilab";
 const NPM_PACKAGES = ["asciilab", "@asciilab/engine"] as const;
 

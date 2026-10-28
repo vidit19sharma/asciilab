@@ -3,6 +3,13 @@ import { expect, type Page, test } from "@playwright/test";
 import { waitForRender } from "./helpers.render.ts";
 import { gotoAndSettle } from "./helpers.ts";
 
+/** The landing mounts only once scrolled toward; mount it so axe audits the whole page. */
+async function mountLanding(page: Page): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByRole("heading", { name: /one image, five ways/i })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 async function audit(page: Page, label: string): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).analyze();
   const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -24,6 +31,7 @@ for (const theme of ["dark", "light"] as const) {
       await gotoAndSettle(page, "/");
       await waitForRender(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await mountLanding(page);
       await audit(page, `${theme} /`);
     });
 
@@ -67,5 +75,14 @@ test.describe("phone layout", () => {
     await page.getByRole("button", { name: "Adjust" }).click();
     await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
     await audit(page, "controls sheet");
+  });
+
+  test("/ with the download sheet open", async ({ page }) => {
+    await gotoAndSettle(page, "/");
+    await waitForRender(page);
+    await page.locator("#download-trigger").click();
+    await expect(page.getByRole("dialog", { name: "Download" })).toBeVisible();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await audit(page, "download sheet");
   });
 });
