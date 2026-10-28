@@ -31,7 +31,7 @@
     "test": "vitest run",
     "test:update-goldens": "UPDATE_GOLDENS=1 vitest run",
     "gen:atlas": "node --experimental-strip-types scripts/gen-atlas.ts",
-    "gen:fonts": "node --experimental-strip-types scripts/gen-fonts.ts"
+    "gen:fonts": "node scripts/gen-fonts.ts"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.0.13",
