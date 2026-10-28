@@ -3,7 +3,7 @@ import { type JSX, type KeyboardEvent, useEffect, useRef, useState } from "react
 import { downloadBlob, downloadText } from "../export/download.ts";
 import { exportBaseName, exportFileName } from "../export/filename.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
-import { type PngScale, rasterizePng } from "../export/rasterize.ts";
+import { decidePngExport, type PngScale, planRaster, rasterizePng } from "../export/rasterize.ts";
 import { FONT_STACKS, getMeasureCtx, measureCell } from "../lib/measureFont.ts";
 import { appStore, effectiveOptions } from "../state/store.ts";
 import { strings } from "../strings.ts";
@@ -59,16 +59,38 @@ async function download(
       return downloadText(svg, name, "image/svg+xml");
     }
     case "png": {
-      const { blob, plan } = await rasterizePng(cells, {
-        fontFamily,
-        fontSize,
-        scale: png.scale,
-        background: eff.background,
-        transparent: png.transparent,
-        colorMode: eff.colorMode,
-      });
-      if (plan.clamped) s.setRuntime({ notice: strings.notices.pngClamped(plan.scale) });
-      return downloadBlob(blob, name);
+      const ctx = getMeasureCtx();
+      if (ctx === null) return;
+      const m = measureCell(ctx, fontFamily, fontSize);
+      const plan = planRaster(cells.cols, cells.rows, { cellW: m.w, cellH: m.h }, png.scale);
+      const decision = decidePngExport(plan);
+      switch (decision.kind) {
+        case "tooLarge":
+          return s.setRuntime({ notice: strings.notices.pngTooLarge });
+        case "clamped":
+          s.setRuntime({ notice: strings.notices.pngClamped(decision.scale) });
+          break;
+        case "ok":
+          break;
+        default: {
+          const unreachable: never = decision;
+          throw new Error(`unknown decision ${String(unreachable)}`);
+        }
+      }
+      try {
+        const { blob } = await rasterizePng(cells, {
+          fontFamily,
+          fontSize,
+          scale: png.scale,
+          background: eff.background,
+          transparent: png.transparent,
+          colorMode: eff.colorMode,
+        });
+        return downloadBlob(blob, name);
+      } catch (err) {
+        if (import.meta.env.DEV) console.error(err);
+        return s.setRuntime({ notice: strings.notices.pngTooLarge });
+      }
     }
     default: {
       const unreachable: never = format;
@@ -105,7 +127,8 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
     const list = menuItems(menuRef.current);
-    const at = list.indexOf(document.activeElement as HTMLElement);
+    const active = document.activeElement;
+    const at = active instanceof HTMLElement ? list.indexOf(active) : -1;
     const move = (to: number): void => {
       e.preventDefault();
       list[(to + list.length) % list.length]?.focus();
@@ -113,7 +136,8 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
     if (e.key === "Escape") {
       e.preventDefault();
       close();
-    } else if (e.key === "ArrowDown") move(at + 1);
+    } else if (e.key === "Tab") setOpen(false);
+    else if (e.key === "ArrowDown") move(at + 1);
     else if (e.key === "ArrowUp") move(at - 1);
     else if (e.key === "Home") move(0);
     else if (e.key === "End") move(list.length - 1);
@@ -151,7 +175,9 @@ export function DownloadMenu(props: { disabled: boolean }): JSX.Element {
               className={itemClass}
               onClick={() => {
                 close();
-                void download(f, { scale, transparent });
+                download(f, { scale, transparent }).catch((err: unknown) => {
+                  if (import.meta.env.DEV) console.error(err);
+                });
               }}
             >
               .{f}

@@ -1,9 +1,12 @@
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DEFAULT_OPTIONS, render, toText } from "@asciilab/engine";
 import { expect, type Page, test } from "@playwright/test";
 import { PNG } from "pngjs";
 import { parseSettings } from "../src/state/urlState.ts";
 import { decodeFixture, downloadBytes, downloadFormat, readClipboard } from "./helpers.export.ts";
-import { uploadFixture, waitForRender } from "./helpers.render.ts";
+import { statusLine, uploadFixture, waitForRender } from "./helpers.render.ts";
 import { gotoAndSettle } from "./helpers.ts";
 
 const QUERY = "?a=0.5&c=48";
@@ -73,7 +76,7 @@ test.describe("clipboard", () => {
 test("each download format has the expected name and content", async ({ page }) => {
   await loadSample(page, `${QUERY}&col=fg`);
   const text = await downloadBytes(await downloadFormat(page, "txt"));
-  expect(text.toString("utf8").split("\n")[0]).toBe(expectedText().split("\n")[0]);
+  expect(text.toString("utf8")).toBe(expectedText());
 
   const cases: [string, (b: Buffer) => void][] = [
     ["ansi", (b) => expect(b.toString("utf8")).toContain("\x1b[")],
@@ -118,4 +121,37 @@ test("export buttons are disabled with no image", async ({ page }) => {
   for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Download", "Share link"]) {
     await expect(bar(page).getByRole("button", { name })).toBeDisabled();
   }
+});
+
+test("Tab closes the Download menu", async ({ page }) => {
+  await loadSample(page);
+  const trigger = page.getByRole("button", { name: "Download" });
+  await trigger.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("a PNG too tall for the canvas shows a notice instead of failing silently", async ({
+  page,
+}, testInfo) => {
+  const png = new PNG({ width: 100, height: 5000 });
+  png.data.fill(128);
+  const path = join(tmpdir(), `asciilab-tall-${testInfo.workerIndex}-${Date.now()}.png`);
+  writeFileSync(path, PNG.sync.write(png));
+
+  await gotoAndSettle(page, "/?c=400");
+  const seq = await waitForRender(page);
+  await page.locator('input[type="file"]').setInputFiles(path);
+  await waitForRender(page, seq);
+
+  await page.getByRole("button", { name: "Download" }).click();
+  const menu = page.getByRole("menu");
+  await menu.getByRole("menuitemradio", { name: "1×" }).click();
+  const downloads: unknown[] = [];
+  page.on("download", (d) => downloads.push(d));
+  await menu.getByRole("menuitem", { name: ".png", exact: true }).click();
+  await expect(statusLine(page)).toContainText("Image is too large to export as PNG");
+  await page.waitForTimeout(2000);
+  expect(downloads).toHaveLength(0);
 });

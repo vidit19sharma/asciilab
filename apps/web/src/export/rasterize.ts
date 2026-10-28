@@ -16,6 +16,18 @@ export interface RasterPlan {
   cellW: number;
   cellH: number;
   clamped: boolean;
+  /** Even scale 1 exceeds the canvas limits: the browser cannot encode it. */
+  tooLarge: boolean;
+}
+
+export type PngDecision =
+  | { kind: "ok" }
+  | { kind: "clamped"; scale: PngScale }
+  | { kind: "tooLarge" };
+
+export function decidePngExport(plan: RasterPlan): PngDecision {
+  if (plan.tooLarge) return { kind: "tooLarge" };
+  return plan.clamped ? { kind: "clamped", scale: plan.scale } : { kind: "ok" };
 }
 
 /** Browser canvas limits (Chromium/WebKit lowest common denominator). */
@@ -42,7 +54,15 @@ export function planRaster(
     const fits = width <= MAX_SIDE && height <= MAX_SIDE && width * height <= MAX_AREA;
     const next = SMALLER[s];
     if (fits || next === null)
-      return { width, height, scale: s, cellW, cellH, clamped: s !== scale };
+      return {
+        width,
+        height,
+        scale: s,
+        cellW,
+        cellH,
+        clamped: !fits || s !== scale,
+        tooLarge: !fits,
+      };
     s = next;
   }
 }
@@ -71,6 +91,7 @@ export async function rasterizePng(cells: CellBuffer, opts: RasterOptions): Prom
   if (probe === null) throw new Error("2D canvas unavailable");
   const m = measure(probe, opts.fontFamily, opts.fontSize);
   const plan = planRaster(cells.cols, cells.rows, { cellW: m.w, cellH: m.h }, opts.scale);
+  if (plan.tooLarge) throw new Error(`PNG ${plan.width}×${plan.height} exceeds canvas limits`);
   const canvas = new OffscreenCanvas(plan.width, plan.height);
   const ctx = canvas.getContext("2d");
   if (ctx === null) throw new Error("2D canvas unavailable");

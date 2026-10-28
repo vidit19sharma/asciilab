@@ -27,7 +27,7 @@ export function wrapHtmlDocument(inner: string, style: HtmlDocStyle): string {
 <title>asciilab</title>
 <style>
 html,body{margin:0;background:${style.background}}
-pre{font-family:${style.fontFamily};line-height:1;background:${style.background};color:${style.color};margin:0;padding:1rem}
+pre{font-family:${style.fontFamily};line-height:1.2;background:${style.background};color:${style.color};margin:0;padding:1rem}
 </style>
 </head>
 <body>

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { copyHtml, copyText } from "../../src/export/clipboard.ts";
 import { exportBaseName, exportFileName } from "../../src/export/filename.ts";
 import { documentStyle, wrapHtmlDocument } from "../../src/export/html.ts";
-import { planRaster } from "../../src/export/rasterize.ts";
+import { decidePngExport, planRaster } from "../../src/export/rasterize.ts";
 
 const metrics = { cellW: 7.2, cellH: 14.4 };
 
@@ -32,6 +32,22 @@ describe("planRaster", () => {
   test("400×400 at 4× falls through both limits to 1×", () => {
     expect(planRaster(400, 400, metrics, 4)).toMatchObject({ scale: 1, clamped: true });
   });
+
+  test("400×9990 at 1× exceeds the side limit with nothing smaller: tooLarge", () => {
+    expect(planRaster(400, 9990, metrics, 1)).toMatchObject({ tooLarge: true, clamped: true });
+  });
+
+  test("a frame that fits at the requested scale is not tooLarge", () => {
+    expect(planRaster(120, 40, metrics, 1)).toMatchObject({ tooLarge: false, clamped: false });
+  });
+});
+
+describe("decidePngExport", () => {
+  test("ok / clamped / tooLarge", () => {
+    expect(decidePngExport(planRaster(120, 40, metrics, 4))).toEqual({ kind: "ok" });
+    expect(decidePngExport(planRaster(600, 10, metrics, 4))).toEqual({ kind: "clamped", scale: 2 });
+    expect(decidePngExport(planRaster(400, 9990, metrics, 4))).toEqual({ kind: "tooLarge" });
+  });
 });
 
 describe("filenames", () => {
@@ -53,6 +69,7 @@ test("wrapHtmlDocument is a UTF-8 document carrying the fragment and background"
   expect(doc).toContain('<meta charset="utf-8">');
   expect(doc).toContain('<pre class="asciilab">x</pre>');
   expect(doc).toContain("background:#fff");
+  expect(doc).toContain("line-height:1.2;");
 });
 
 describe("clipboard", () => {

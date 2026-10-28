@@ -67,6 +67,8 @@ export const strings = {
       `Glyph matching was slow, so work factor was lowered to ${value}.`,
     pngClamped: (scale: number): string =>
       `PNG scale reduced to ${scale}× to stay under the browser canvas limit.`,
+    pngTooLarge:
+      "Image is too large to export as PNG at this size — reduce columns or export SVG instead.",
   },
   output: {
     ariaLabel: (cols: number, rows: number): string =>
