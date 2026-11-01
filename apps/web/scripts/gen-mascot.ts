@@ -315,7 +315,10 @@ export function emitFramesModule(set: FrameSet): string {
 
 const n = (v: number): number => Number(v.toFixed(2));
 
-/** Ghost on the dark tile: amber glow (gradient floor 0.18 of the accent), eye holes masked out. */
+/** The dark-theme `--accent` (src/index.css): the mascot's green. Icons and the OG image use it. */
+export const ACCENT = "#7ade52";
+
+/** Ghost on the dark tile: accent glow (gradient floor 0.18 of the accent), eye holes masked out. */
 export function glyphSvg(): string {
   const half = SCALLOP / 2;
   const hem = [0, 1, 2]
@@ -333,13 +336,13 @@ export function glyphSvg(): string {
     "<title>asciilab</title>",
     "<defs>",
     `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${n(GLOW_CY)}" r="${GLOW_R1}">`,
-    '<stop offset="0" stop-color="#f0b454"/><stop offset="0.35" stop-color="#d39e4a"/><stop offset="1" stop-color="#2b200f"/>',
+    `<stop offset="0" stop-color="${ACCENT}"/><stop offset="0.35" stop-color="#6bc348"/><stop offset="1" stop-color="#16280f"/>`,
     "</radialGradient>",
     `<mask id="m"><rect x="-20" width="168" height="168" fill="#fff"/><g fill="#000">${eyes}</g></mask>`,
     '<filter id="b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>',
     "</defs>",
     '<rect x="-20" width="168" height="168" rx="24" fill="#0b0b0c"/>',
-    `<path d="${d}" fill="#f0b454" opacity="0.45" filter="url(#b)" mask="url(#m)"/>`,
+    `<path d="${d}" fill="${ACCENT}" opacity="0.45" filter="url(#b)" mask="url(#m)"/>`,
     `<path d="${d}" fill="url(#g)" mask="url(#m)"/>`,
     "</svg>",
   ].join("");

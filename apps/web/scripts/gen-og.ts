@@ -1,10 +1,10 @@
-// OG image: Glyph's 48-col idle render in amber on dark, the source-form mark and the wordmark.
+// OG image: Glyph's 48-col idle render in the accent green on dark, the source-form mark and the wordmark.
 // Run: pnpm gen:og  (imports gen-mascot.ts, so build the engine first: pnpm -C packages/engine build)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { FRAMES } from "../src/mascot/frames.ts";
-import { glyphSvg } from "./gen-mascot.ts";
+import { ACCENT, glyphSvg } from "./gen-mascot.ts";
 
 const font = (pkg: string, file: string): string =>
   readFileSync(
@@ -22,11 +22,11 @@ const html = `<!doctype html><html><head><style>
 *{box-sizing:border-box;margin:0}
 body{width:1200px;height:630px;background:#0a0a0b;color:#ededf0;font-family:Geist;display:grid;grid-template-columns:520px 1fr;align-items:center;gap:40px;padding:0 64px;overflow:hidden}
 .mark{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:600;letter-spacing:-0.02em}
-.dot{color:#f0b454}
+.dot{color:${ACCENT}}
 h1{font-size:56px;font-weight:600;letter-spacing:-0.03em;line-height:1.05;margin-top:40px}
 p{font-size:22px;line-height:1.45;color:#a3a3ab;margin-top:24px;max-width:32ch}
 .stage{background:#050506;border-radius:20px;box-shadow:inset 0 0 0 1px #232327;height:400px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-pre{font-family:JBM;font-size:10px;line-height:1.15;white-space:pre;color:#f0b454;font-variant-ligatures:none}
+pre{font-family:JBM;font-size:10px;line-height:1.15;white-space:pre;color:${ACCENT};font-variant-ligatures:none}
 </style></head><body>
 <div><div class="mark"><img src="${mark}" width="44" height="44" alt=""><span>asciilab<span class="dot">.</span></span></div>
 <h1>Image to ASCII art, in your browser</h1>

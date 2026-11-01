@@ -24,11 +24,11 @@ Rules: sentence case for every label, button, tab, segment, section title. Upper
 ## Colour (CSS variables on :root[data-theme="dark"] / :root[data-theme="light"]; no pure black or white)
 Dark:  --bg #0a0a0b  --surface #111113  --surface-2 #17171a  --line #232327  --line-strong #2f2f35
        --text #ededf0  --text-2 #a3a3ab  --text-3 #85858e (5.4:1 bg · 5.2:1 surface)
-       --accent #f0b454  --accent-ink #1a1200  --accent-soft rgb(240 180 84 / 0.14)
+       --accent #7ade52  --accent-ink #0d1a00  --accent-soft rgb(122 222 82 / 0.14)
        --stage #050506 (output surface)  --success #5dd39e  --danger #ff6b6b  --scrim rgb(0 0 0 / .55)
 Light: --bg #f6f6f7  --surface #ffffff  --surface-2 #fafafa  --line #e4e4e8  --line-strong #c9c9cf
        --text #151518  --text-2 #55555e  --text-3 #6b6b74 (4.9:1 bg · 5.3:1 surface)
-       --accent #9a5f00  --accent-ink #ffffff  --accent-soft rgb(154 95 0 / 0.10)
+       --accent #367b24  --accent-ink #ffffff  --accent-soft rgb(54 123 36 / 0.10)
        --stage #fcfcfd  --success #1f8a5b  --danger #c92a2a  --scrim rgb(20 20 24 / .35)
 Usage rules: the accent appears ONLY on (1) the one primary action per view, (2) active/selected state as a soft wash + accent glyph/text, (3) the focus ring, (4) the brand dot. Toolbars, tab bars, menus, section headers stay monochrome. Status uses glyph + colour, never colour alone. All text ≥ 4.5:1, controls/icons ≥ 3:1 in BOTH themes. Placeholders use `text-2`. Disabled = explicit tokens (`text-3` on `surface-2`, `line` edge), never opacity.
 
