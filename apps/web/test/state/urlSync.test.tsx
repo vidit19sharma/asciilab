@@ -70,7 +70,7 @@ test("useUrlSync: a settings change rewrites after the 100 ms debounce", () => {
 const demoLook = (): void =>
   act(() => {
     appStore.getState().setOptions(DEMO_LOOK);
-    appStore.getState().setRuntime({ demoLook: true });
+    appStore.getState().setRuntime({ demoLook: true, demoBackground: true });
   });
 
 test("useUrlSync: the demo's starting look never reaches the URL", () => {
@@ -83,14 +83,17 @@ test("useUrlSync: the demo's starting look never reaches the URL", () => {
   unmount();
 });
 
-test("useUrlSync: demo → Invert off writes the background the user now owns", () => {
+test("useUrlSync: demo → Invert off → URL `/`; Invert on again → `/?i=1`", () => {
   const env = fakeEnv("");
   const unmount = mount(env);
   demoLook();
   act(() => appStore.getState().setOptions({ invert: false }));
   vi.advanceTimersByTime(100);
-  // invert false is the default (no `i`); the transparent background is now the user's.
-  expect(env.calls.at(-1)).toBe("/?bg=transparent");
+  expect(env.calls.at(-1)).toBe("/");
+  act(() => appStore.getState().setOptions({ invert: true }));
+  vi.advanceTimersByTime(100);
+  expect(env.calls.at(-1)).toBe("/?i=1");
+  appStore.getState().setRuntime({ demoBackground: false });
   unmount();
 });
 

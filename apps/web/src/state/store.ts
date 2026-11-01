@@ -93,6 +93,12 @@ export interface RuntimeState {
   inspector: InspectorMode;
   /** The demo set DEMO_LOOK itself: not a user choice, so the URL omits it. */
   demoLook: boolean;
+  /**
+   * The demo's background is still its own: set with demoLook, but an invert toggle (a Simple
+   * action) leaves it, so Simple never writes the Pro-only `bg`. Cleared by a background patch,
+   * a reset owning it, or a user image replacing the demo.
+   */
+  demoBackground: boolean;
 }
 
 export interface AppState extends RuntimeState {
@@ -127,6 +133,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   defaultCols: DEFAULT_OPTIONS.cols,
   inspector: "simple",
   demoLook: false,
+  demoBackground: false,
 });
 
 const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];
@@ -153,7 +160,11 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
       const rampPreset = patch.ramp === undefined ? settings.rampPreset : presetFor(patch.ramp);
       // A background or invert set here is a choice; the demo re-flags its look after this call.
       const own =
-        patch.background === undefined && patch.invert === undefined ? {} : { demoLook: false };
+        patch.background !== undefined
+          ? { demoLook: false, demoBackground: false }
+          : patch.invert !== undefined
+            ? { demoLook: false }
+            : {};
       return { settings: { ...settings, options, rampPreset }, ...own };
     }),
   setSettings: (patch) =>
@@ -183,14 +194,21 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
       }
       const keys: readonly string[] = SECTION_KEYS[name];
       const ownsLook = keys.includes("background") || keys.includes("invert");
-      return ownsLook ? { settings: next, demoLook: false } : { settings: next };
+      return ownsLook
+        ? { settings: next, demoLook: false, demoBackground: false }
+        : { settings: next };
     }),
   resetAll: () =>
-    set(({ defaultCols }) => ({ settings: defaultSettings(defaultCols), demoLook: false })),
+    set(({ defaultCols }) => ({
+      settings: defaultSettings(defaultCols),
+      demoLook: false,
+      demoBackground: false,
+    })),
   resetRender: () =>
     set(({ defaultCols, settings: { font, fontSize, banner } }) => ({
       settings: { ...defaultSettings(defaultCols), font, fontSize, banner },
       demoLook: false,
+      demoBackground: false,
     })),
 }));
 

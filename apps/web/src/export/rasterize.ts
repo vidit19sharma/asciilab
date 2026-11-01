@@ -4,8 +4,9 @@ import {
   type CellBuffer,
   type ColorMode,
 } from "@asciilab/engine";
+import type { ResolvedTheme } from "../app/theme.ts";
 import { measureCell } from "../lib/measureFont.ts";
-import { PREVIEW_COLORS } from "./html.ts";
+import { previewColors } from "./html.ts";
 
 export type PngScale = 1 | 2 | 4;
 
@@ -74,6 +75,8 @@ export interface RasterOptions {
   background: Background;
   transparent: boolean;
   colorMode: ColorMode;
+  /** UI theme: picks the ink for a transparent render (default light = dark ink). */
+  theme?: ResolvedTheme;
   measure?: typeof measureCell;
 }
 
@@ -96,7 +99,8 @@ export async function rasterizePng(cells: CellBuffer, opts: RasterOptions): Prom
   const ctx = canvas.getContext("2d");
   if (ctx === null) throw new Error("2D canvas unavailable");
 
-  const page = opts.transparent ? null : PREVIEW_COLORS[opts.background].page;
+  const colors = previewColors(opts.background, opts.theme);
+  const page = opts.transparent ? null : colors.page;
   if (page !== null) {
     ctx.fillStyle = page;
     ctx.fillRect(0, 0, plan.width, plan.height);
@@ -129,7 +133,7 @@ export async function rasterizePng(cells: CellBuffer, opts: RasterOptions): Prom
 
   ctx.font = `${opts.fontSize * plan.scale}px ${opts.fontFamily}`;
   ctx.textBaseline = "top";
-  const plain = PREVIEW_COLORS[opts.background].text;
+  const plain = colors.text;
   const colorOf = (i: number): string => (opts.colorMode === "none" ? plain : rgb(fg, i));
   const isSpace = (i: number): boolean => glyphs[i] === 0x20;
   for (let r = 0; r < rows; r++) {

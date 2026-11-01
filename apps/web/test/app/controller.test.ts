@@ -42,7 +42,9 @@ beforeEach(() => {
   clear();
   sessionStorage.clear();
   appStore.getState().resetAll();
-  appStore.getState().setRuntime({ error: null, notice: null, demoLook: false });
+  appStore
+    .getState()
+    .setRuntime({ error: null, notice: null, demoLook: false, demoBackground: false });
 });
 afterEach(() => Object.assign(deps, real));
 
@@ -140,6 +142,7 @@ test("the demo starts transparent + inverted, flagged as the demo's look", async
   await loadDemo(1);
   expect(look()).toEqual(DEMO_LOOK);
   expect(appStore.getState().demoLook).toBe(true);
+  expect(appStore.getState().demoBackground).toBe(true);
 });
 
 test("demo → user picks Light → an upload keeps Light and the demo's invert", async () => {
@@ -151,13 +154,15 @@ test("demo → user picks Light → an upload keeps Light and the demo's invert"
   expect(look()).toEqual({ background: "light", invert: true });
 });
 
-test("demo → Invert off → an upload keeps transparent, invert off", async () => {
+test("demo → Invert off → an upload restores the background, keeps invert off", async () => {
   serveDemo();
   await loadDemo(1);
   appStore.getState().setOptions({ invert: false });
   expect(appStore.getState().demoLook).toBe(false);
+  expect(appStore.getState().demoBackground).toBe(true);
   await loadBlob(new Blob(), "sample.png");
-  expect(look()).toEqual({ background: "transparent", invert: false });
+  expect(look()).toEqual({ background: DEFAULT_OPTIONS.background, invert: false });
+  expect(appStore.getState().demoBackground).toBe(false);
 });
 
 test.each([

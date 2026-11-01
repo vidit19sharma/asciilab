@@ -55,13 +55,15 @@ export function StylePicker(): JSX.Element {
   const captionId = useId();
   const settings = useAppStore((s) => s.settings);
   const demoLook = useAppStore((s) => s.demoLook);
+  const demoBackground = useAppStore((s) => s.demoBackground);
   const defaultCols = useAppStore((s) => s.defaultCols);
   const setOptions = useAppStore((s) => s.setOptions);
   const tiles = useThumbnails();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const checked = matchPreset(settings.options);
   const proActive =
-    checked !== null && !isSimple(sharedSettings({ settings, demoLook }), defaultCols);
+    checked !== null &&
+    !isSimple(sharedSettings({ settings, demoLook, demoBackground }), defaultCols);
   const tabStop = checked === null ? 0 : PRESET_IDS.indexOf(checked);
 
   const select = (i: number): void => {

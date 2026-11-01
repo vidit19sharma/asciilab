@@ -95,3 +95,13 @@ test("six non-empty thumbnails after the demo renders", async ({ page }) => {
     .poll(() => thumbs.evaluateAll((els) => els.filter((e) => e.textContent?.trim()).length))
     .toBe(6);
 });
+
+test("demo → Simple Invert off: no Pro caption, URL stays /", async ({ page }) => {
+  await gotoAndSettle(page, "/?demo=1");
+  await waitForRender(page);
+  await page.getByLabel("Invert", { exact: true }).uncheck();
+  await expect(page.getByLabel("Invert", { exact: true })).not.toBeChecked();
+  await page.waitForTimeout(250); // past the 100 ms URL debounce
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.getByText("Some settings are set in Pro.")).toHaveCount(0);
+});

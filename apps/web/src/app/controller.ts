@@ -69,20 +69,20 @@ type LoadKind = "file" | "url" | "demo";
 
 /** The demo starts on its own look; any other image gets the defaults back if it still shows. */
 function applyDemoLook(kind: LoadKind): void {
-  const { settings, demoLook, setOptions, setRuntime } = appStore.getState();
+  const { settings, demoLook, demoBackground, setOptions, setRuntime } = appStore.getState();
   const { background, invert } = settings.options;
   switch (kind) {
     case "demo":
       // The URL or the user already chose one of them: leave both alone.
       if (background !== DEFAULT_OPTIONS.background || invert !== DEFAULT_OPTIONS.invert) return;
-      setOptions(DEMO_LOOK); // clears demoLook, so the flag is set after
-      setRuntime({ demoLook: true });
+      setOptions(DEMO_LOOK); // clears both flags, so they are set after
+      setRuntime({ demoLook: true, demoBackground: true });
       return;
     case "file":
     case "url":
-      if (!demoLook) return;
-      // Still the untouched demo look (any change cleared the flag): revert both.
-      setOptions({ background: DEFAULT_OPTIONS.background, invert: DEFAULT_OPTIONS.invert });
+      // Revert whatever of the demo look is still the demo's (a user change cleared its flag).
+      if (demoLook) setOptions({ invert: DEFAULT_OPTIONS.invert });
+      if (demoBackground) setOptions({ background: DEFAULT_OPTIONS.background });
       return;
   }
 }

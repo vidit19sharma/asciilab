@@ -1,6 +1,7 @@
 import { toAnsi, toHtml, toText } from "@asciilab/engine";
 import { Check, Copy, Link } from "@phosphor-icons/react";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
+import { currentTheme } from "../app/theme.ts";
 import { copyHtml, copyText } from "../export/clipboard.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
 import { FONT_STACKS } from "../lib/measureFont.ts";
@@ -57,7 +58,7 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
         const inner = toHtml(cells, { inline: true, colorMode });
         const doc = wrapHtmlDocument(
           inner,
-          documentStyle(eff.background, FONT_STACKS[s.settings.font]),
+          documentStyle(eff.background, FONT_STACKS[s.settings.font], currentTheme()),
         );
         result = await copyHtml(doc, plain);
         break;

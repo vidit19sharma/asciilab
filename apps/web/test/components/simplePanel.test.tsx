@@ -48,7 +48,13 @@ beforeEach(() => {
     },
   });
   appStore.getState().resetAll();
-  appStore.getState().setRuntime({ source: null, cells: null, status: "idle", demoLook: false });
+  appStore.getState().setRuntime({
+    source: null,
+    cells: null,
+    status: "idle",
+    demoLook: false,
+    demoBackground: false,
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -112,13 +118,15 @@ test("Pro-only values: caption describes the group; Reset all clears it", () => 
   expect(group?.hasAttribute("aria-describedby")).toBe(false);
 });
 
-test("the demo's own look is no Pro setting: no caption", () => {
+test("the demo's own look is no Pro setting: no caption, even after Invert off", () => {
   appStore.getState().setOptions(DEMO_LOOK);
-  appStore.getState().setRuntime({ demoLook: true });
+  appStore.getState().setRuntime({ demoLook: true, demoBackground: true });
   mountPicker();
   const group = container.querySelector('[role="radiogroup"]');
   expect(group?.hasAttribute("aria-describedby")).toBe(false);
-  act(() => appStore.getState().setRuntime({ demoLook: false }));
+  act(() => appStore.getState().setOptions({ invert: false })); // Simple's Invert switch
+  expect(group?.hasAttribute("aria-describedby")).toBe(false);
+  act(() => appStore.getState().setOptions({ background: "transparent" })); // a Pro choice
   expect(group?.hasAttribute("aria-describedby")).toBe(true);
 });
 

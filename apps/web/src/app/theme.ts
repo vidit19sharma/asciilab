@@ -41,6 +41,11 @@ function systemDark(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches;
 }
 
+/** The theme on <html> right now (set before first paint by index.html's inline script). */
+export function currentTheme(): ResolvedTheme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
 export function applyTheme(p: ThemePref): void {
   document.documentElement.dataset.theme = resolveTheme(p, systemDark());
 }

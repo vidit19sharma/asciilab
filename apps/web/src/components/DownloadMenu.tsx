@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { currentTheme } from "../app/theme.ts";
 import { useMediaQuery } from "../app/useMediaQuery.ts";
 import { downloadBlob, downloadText } from "../export/download.ts";
 import { exportBaseName, exportFileName } from "../export/filename.ts";
@@ -64,7 +65,7 @@ async function download(
     case "html": {
       const inner = toHtml(cells, { inline: true, colorMode });
       return downloadText(
-        wrapHtmlDocument(inner, documentStyle(eff.background, fontFamily)),
+        wrapHtmlDocument(inner, documentStyle(eff.background, fontFamily, currentTheme())),
         name,
         "text/html",
       );
@@ -110,6 +111,7 @@ async function download(
           background: eff.background,
           transparent: png.transparent,
           colorMode,
+          theme: currentTheme(),
         });
         return downloadBlob(blob, name);
       } catch (err) {

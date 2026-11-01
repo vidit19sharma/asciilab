@@ -54,7 +54,7 @@
   --accent-soft: rgb(54 123 36 / 0.1);
   --stage: #fcfcfd;
   --success: #0e7c83;
-  --plate-checker-a: #d4d4d8;
+  --plate-checker-a: #ececee;
   --plate-checker-b: #f4f4f5;
   --plate-checker-text: #161618;
   --danger: #c92a2a;
@@ -231,9 +231,12 @@ body {
   }
 }
 @media (prefers-contrast: more) {
-  /* The checker flattens to its first tile: glyph contrast never drops on the lighter one. */
-  :root[data-theme] {
+  /* Flatten to the tile with the most glyph contrast: the darker on dark, the lighter on light. */
+  :root[data-theme="dark"] {
     --plate-checker-b: var(--plate-checker-a);
+  }
+  :root[data-theme="light"] {
+    --plate-checker-a: var(--plate-checker-b);
   }
   .material-bar,
   .material-sheet {

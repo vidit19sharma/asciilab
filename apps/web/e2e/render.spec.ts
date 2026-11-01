@@ -34,21 +34,21 @@ test("?demo=N renders that pose and leaves no trace in the URL", async ({ page }
   await expect(page.getByLabel("Invert", { exact: true })).toBeChecked();
 });
 
-test("demo → Invert off writes the background it leaves; an upload restores the defaults", async ({
-  page,
-}) => {
+test("demo → Invert off/on in Pro; a user-chosen look survives an upload", async ({ page }) => {
   await gotoAndSettle(page, "/?demo=1");
   await waitForRender(page);
   const invert = page.getByLabel("Invert", { exact: true });
   await invert.uncheck();
-  await expect(page).toHaveURL(/\?bg=transparent$/);
+  await expect(page).toHaveURL(/\/$/); // invert off is the default; the demo's bg is not shared
   await invert.check();
-  await expect(page).toHaveURL(/\?i=1&bg=transparent$/);
-  // A user-chosen look survives an upload.
+  await expect(page).toHaveURL(/\?i=1$/);
+  const background = page.getByRole("radiogroup", { name: "Background" });
+  await background.getByRole("radio", { name: "Light", exact: true }).click();
+  await expect(page).toHaveURL(/\?i=1&bg=light$/);
   const before = await renderSeq(page);
   await uploadFixture(page, "sample.png");
   await waitForRender(page, before);
-  await expect(page).toHaveURL(/\?i=1&bg=transparent$/);
+  await expect(page).toHaveURL(/\?i=1&bg=light$/);
 });
 
 test("an upload over the untouched demo goes back to Dark, invert off", async ({ page }) => {

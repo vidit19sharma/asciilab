@@ -198,11 +198,15 @@ export function serializeSettings(
 }
 
 /** The user's settings: the demo's own starting look is not a choice to share or flag. */
-export function sharedSettings(s: Pick<AppState, "settings" | "demoLook">): Settings {
-  // demoLook clears on any background/invert patch, so while set both still hold DEMO_LOOK.
-  if (!s.demoLook) return s.settings;
-  const { background, invert } = DEFAULT_SETTINGS.options;
-  return { ...s.settings, options: { ...s.settings.options, background, invert } };
+export function sharedSettings(
+  s: Pick<AppState, "settings" | "demoLook" | "demoBackground">,
+): Settings {
+  // Each flag clears on its own patch, so while set the option still holds DEMO_LOOK's value.
+  // Accepted edge: a link shared after toggling the demo's invert off opens with the demo look.
+  const options = { ...s.settings.options };
+  if (s.demoBackground) options.background = DEFAULT_SETTINGS.options.background;
+  if (s.demoLook) options.invert = DEFAULT_SETTINGS.options.invert;
+  return s.demoBackground || s.demoLook ? { ...s.settings, options } : s.settings;
 }
 
 /** The query keys Simple can write: style presets, Size and Invert (spec §3). */

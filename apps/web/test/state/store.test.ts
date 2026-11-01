@@ -116,3 +116,21 @@ test("a reset or patch that owns neither background nor invert keeps the demo lo
   expect(st().demoLook).toBe(true);
   st().setRuntime({ demoLook: false });
 });
+
+test("an invert patch clears demoLook but keeps demoBackground", () => {
+  st().setRuntime({ demoLook: true, demoBackground: true });
+  st().setOptions({ invert: false });
+  expect([st().demoLook, st().demoBackground]).toEqual([false, true]);
+  st().setRuntime({ demoBackground: false });
+});
+
+test.each([
+  ["setOptions({ background })", () => st().setOptions({ background: "dark" })],
+  ["resetAll", () => st().resetAll()],
+  ["resetRender", () => st().resetRender()],
+  ["resetSection(tone)", () => st().resetSection("tone")],
+])("%s clears both demo flags", (_n, act) => {
+  st().setRuntime({ demoLook: true, demoBackground: true });
+  act();
+  expect([st().demoLook, st().demoBackground]).toEqual([false, false]);
+});
