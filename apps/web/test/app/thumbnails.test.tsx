@@ -25,9 +25,11 @@ class FakeClient implements RenderClient {
   manual = false;
   inFlight = 0;
   maxInFlight = 0;
+  sentDims: number[] = [];
   #frame: Frame | null = null;
   async render(frame: Frame | null, options: RenderOptions): Promise<CellBuffer | null> {
     if (frame !== null) this.#frame = frame;
+    if (frame !== null) this.sentDims = [frame.width, frame.height];
     this.calls.push({ sentFrame: frame !== null, options });
     this.maxInFlight = Math.max(this.maxInFlight, ++this.inFlight);
     if (this.manual) await new Promise<void>((r) => this.held.push(r));
@@ -91,7 +93,25 @@ test("150 ms after settling, six presets render one at a time at 24 cols; frame 
   expect(fake.calls.every((c) => c.options.cols === 24)).toBe(true);
   expect(fake.calls.map((c) => c.sentFrame)).toEqual([true, false, false, false, false, false]);
   expect(fake.maxInFlight).toBe(1);
+  expect(Math.max(...fake.sentDims)).toBeLessThanOrEqual(128);
   expect(PRESET_IDS.every((id) => latest?.[id] != null)).toBe(true);
+});
+
+test("a remount shows cached tiles only for the same frame and options", async () => {
+  await advance(150);
+  await flush();
+  const remount = (): void => {
+    act(() => root.unmount());
+    root = createRoot(document.createElement("div"));
+    act(() => root.render(<Probe />));
+  };
+  remount();
+  expect(PRESET_IDS.every((id) => latest?.[id] != null)).toBe(true);
+  act(() => root.unmount());
+  appStore.getState().setOptions({ gamma: 2 });
+  root = createRoot(document.createElement("div"));
+  act(() => root.render(<Probe />));
+  expect(PRESET_IDS.every((id) => latest?.[id] === null)).toBe(true);
 });
 
 test("changing only Size re-renders nothing; a tone change re-renders all six", async () => {

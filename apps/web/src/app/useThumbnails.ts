@@ -66,6 +66,8 @@ const thumbBase = (s: AppState): string =>
     Object.entries({ ...effectiveOptions(s), cols: THUMB_COLS }).filter(([k]) => !STYLE_SET.has(k)),
   );
 
+const frameKeyOf = (version: number): string => (hasFrame() ? `f${version}` : "scene");
+
 function sourceFrame(): Frame {
   const frame = hasFrame() ? getFrame() : null;
   sceneFrame ??= scene(THUMB_EDGE, 96);
@@ -113,10 +115,12 @@ export function useThumbnails(): Thumbnails {
   const settled = useAppStore(isSettled);
   const base = useAppStore(thumbBase);
   const frameVersion = useFrameVersion();
-  const [tiles, setTiles] = useState<Thumbnails>(() => ({ ...EMPTY, ...cache?.tiles }));
+  const [tiles, setTiles] = useState<Thumbnails>(() =>
+    cache?.key === `${frameKeyOf(frameVersion)}:${base}` ? { ...EMPTY, ...cache.tiles } : EMPTY,
+  );
   useEffect(() => {
     if (!settled) return;
-    const frameKey = hasFrame() ? `f${frameVersion}` : "scene";
+    const frameKey = frameKeyOf(frameVersion);
     let live = true;
     const timer = setTimeout(() => {
       void runBatch({
