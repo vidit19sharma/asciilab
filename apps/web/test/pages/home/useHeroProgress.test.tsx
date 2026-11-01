@@ -81,3 +81,11 @@ test("native scroll timelines and reduced motion start no observer", () => {
   mount(true);
   expect(observed).toBe(0);
 });
+
+test("fallback: a batch ending in a leave stops the loop", () => {
+  stubNative(false);
+  mount(false);
+  const entry = (isIntersecting: boolean) => ({ isIntersecting }) as IntersectionObserverEntry;
+  onIntersect?.([entry(true), entry(false)], {} as IntersectionObserver);
+  expect(frames).toHaveLength(0);
+});

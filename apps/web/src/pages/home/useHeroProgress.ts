@@ -1,7 +1,7 @@
 import { type RefObject, useEffect } from "react";
 import { heroProgress } from "./progress.ts";
 
-/** Header height: the sticky offset and the timeline's start inset (§5.3). */
+/** Header height without a notch: used only if the sticky offset cannot be read. */
 const INSET_PX = 64;
 
 export const nativeTimeline = (): boolean =>
@@ -20,18 +20,21 @@ export function useHeroProgress(
     const t = track.current;
     const el = target.current;
     if (reduced || t === null || el === null || nativeTimeline()) return;
+    // The CSS offset is calc(4rem + safe-area-inset-top): read it, never assume it.
+    const inset =
+      Number.parseFloat(getComputedStyle(el.closest(".hero-sticky") ?? el).top) || INSET_PX;
     let raf = 0;
     let last = Number.NaN;
     const tick = (): void => {
       const r = t.getBoundingClientRect();
-      const p = heroProgress(r.top, r.height, window.innerHeight, INSET_PX);
+      const p = heroProgress(r.top, r.height, window.innerHeight, inset);
       if (p !== last) el.style.setProperty("--p", String(p));
       last = p;
       raf = requestAnimationFrame(tick);
     };
     const io = new IntersectionObserver((entries) => {
       cancelAnimationFrame(raf);
-      if (entries.some((e) => e.isIntersecting)) raf = requestAnimationFrame(tick);
+      if (entries.at(-1)?.isIntersecting === true) raf = requestAnimationFrame(tick);
     });
     io.observe(t);
     return () => {

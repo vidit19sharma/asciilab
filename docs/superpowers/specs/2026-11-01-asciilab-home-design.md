@@ -88,7 +88,7 @@ export function redirectLegacyQuery(
 
 ## 4. Home page (sections in order)
 
-Container `mx-auto max-w-[1200px] px-4 md:px-6`; section rhythm `pt-24 md:pt-32`. One theme per page (the app theme); the ASCII art has no plate: it is `--text` ink on the page background in both themes (§5.4). Exactly two eyebrows on the page (hero and five modes); every heading sentence case.
+Container `mx-auto max-w-[1200px] px-4 md:px-6`; section rhythm `pt-16 md:pt-24`. One theme per page (the app theme); the ASCII art has no plate: it is `--text` ink on the page background in both themes (§5.4). Exactly two eyebrows on the page (hero and five modes); every heading sentence case.
 
 1. **Hero** (`HomeHero`)
    - Intro row: left = eyebrow, `<h1>` (`text-h1 md:text-display`), sub (`text-body-lg text-text-2`, `max-w-[52ch]`), CTAs (primary "Open the converter" → `/convert`, secondary "Make a text banner" → `/text`). Right, at ≥ 1024 px only: `<Mascot mood="idle" size={64}>` (same mount rule and classes as today's `HeroMascot`: `useMediaQuery(WIDE_QUERY)`, `-mt-10 shrink-0 text-[3.5px]`). Top padding `pt-10 md:pt-12` (same as `Workspace`).
