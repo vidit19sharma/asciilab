@@ -48,12 +48,12 @@ function usePasteToLoad(): void {
   }, []);
 }
 
-/** URL loader. Inline from 1024px (wrapping to its own row below 1280px); behind a toggle on phones. */
+/** URL loader. Inline from 1024px (wrapping to its own row below 1536px); behind a toggle on phones. */
 function UrlForm(props: { open: boolean }): JSX.Element {
   const [url, setUrl] = useState("");
   return (
     <form
-      className={`${props.open ? "flex" : "hidden"} basis-full items-center gap-2 lg:flex xl:basis-auto`}
+      className={`${props.open ? "flex" : "hidden"} basis-full items-center gap-2 lg:flex 2xl:basis-auto`}
       onSubmit={(e) => {
         e.preventDefault();
         if (url.trim() !== "") void loadUrl(url.trim());
@@ -68,7 +68,7 @@ function UrlForm(props: { open: boolean }): JSX.Element {
         value={url}
         onChange={(e) => setUrl(e.currentTarget.value)}
         placeholder={strings.source.urlPlaceholder}
-        className="h-9 min-w-0 flex-1 rounded-10 border border-control bg-bg px-3 font-mono text-[13px] text-text placeholder:text-text-2 transition-[border-color] duration-120 ease-out xl:w-60 xl:flex-none hover:border-text-2"
+        className="h-9 min-w-0 flex-1 rounded-10 border border-control bg-bg px-3 font-mono text-[13px] text-text placeholder:text-text-2 transition-[border-color] duration-120 ease-out 2xl:w-60 2xl:flex-none hover:border-text-2"
       />
       <Button type="submit">{strings.source.load}</Button>
     </form>
@@ -172,7 +172,7 @@ export function SourcePanel(): JSX.Element {
           </div>
         </>
       )}
-      <span aria-hidden="true" className="hidden h-8 w-px bg-line xl:block" />
+      <span aria-hidden="true" className="hidden h-8 w-px bg-line 2xl:block" />
       <UrlForm open={urlOpen} />
     </section>
   );

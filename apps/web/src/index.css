@@ -690,6 +690,20 @@ body {
   .home-strip:not([data-visible]) .home-strip-track {
     animation-play-state: paused;
   }
+  /* Focused or paused: a native scroller like reduced motion; the JS hands the frozen offset to scrollLeft. */
+  .home-strip[data-browsing] {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .home-strip[data-browsing][data-snap] {
+    scroll-snap-type: x mandatory;
+  }
+  .home-strip[data-browsing] .home-strip-track {
+    animation-play-state: paused;
+  }
+  .home-strip[data-browsing] .home-strip-track > li {
+    scroll-snap-align: start;
+  }
   /* Hover pause only for real pointers: a tap would otherwise leave a sticky :hover pause on touch. */
   @media (hover: hover) {
     .home-strip:hover .home-strip-track {

@@ -232,6 +232,8 @@ CSS only, compositor-only:
 3. the user pressed Pause: `.home-strip[data-paused]`;
 4. `prefers-reduced-motion: reduce` (§6.5).
 
+**Browsing while paused:** keyboard focus (`:focus-visible` on the viewport) or the Pause button also turns the strip into the same native scroller as reduced motion (`[data-browsing]`: `overflow-x: auto`, animation paused). On entering, `useBrowsing` reads the frozen `translateX` (matrix `e`), sets the track's `transform: none !important` and `scrollLeft = −e` in one layout effect, so pausing never moves a tile (measured < 1 px). ArrowLeft/ArrowRight scroll one tile pitch (`scrollBy`, smooth), Home/End jump to the ends; native scrolling keeps working. `scroll-snap-type: x mandatory` switches on only once the user scrolls by key or touch (`[data-snap]`), because snapping the handed-over offset would itself be the jump. The duplicate tiles stay (they let `scrollLeft` reach the right edge) and stay `aria-hidden`. Leaving (blur while not paused, or Play) clears the inline transform and resets `scrollLeft = 0`, so the marquee resumes from its own timeline; a small jump on resume is accepted. A mouse click focuses without `:focus-visible`: it pauses (`:focus-within`) but does not switch to scrolling. Hover and off-screen pausing are unchanged.
+
 **Why a Pause button:** WCAG 2.2.2 (Pause, Stop, Hide, level A). The strip starts automatically, moves for more than 5 s and sits next to other content, so the user must be able to pause it with a control that does not depend on hover. Hover and focus pausing are conveniences on top.
 
 ### 6.5 Reduced motion
@@ -268,18 +270,19 @@ Final strings. Sentence case, no hype. The `— asciilab` title suffix follows t
     modesEyebrow: "Render modes",
     modesTitle: "One image, five modes",
     modes: {
-      tone: { name: "Tone", body: "Brightness becomes a ramp of characters, from dense to sparse." },
-      edge: { name: "Edge", body: "Contours are traced into clean line art." },
-      braille: { name: "Braille", body: "Each cell packs a 2×4 grid of dots, with Atkinson dithering." },
-      blocks: { name: "Blocks", body: "Quadrant blocks and Floyd–Steinberg dithering keep the shading smooth." },
-      glyph: { name: "Glyph", body: "Every cell gets the character whose shape fits it best." },
+      tone: { name: "Tone", body: "Characters shade it from dark to light." },
+      edge: { name: "Edge", body: "Clean outlines, like a line drawing." },
+      braille: { name: "Braille", body: "Small dots preserve fine detail." },
+      blocks: { name: "Blocks", body: "Solid blocks preserve shapes and shading." },
+      glyph: { name: "Glyph", body: "Each character follows the shape beneath it." },
     },
     modesStrip: "The demo character in each render mode",
     pause: "Pause",
     play: "Play",
     privacyTitle: "Private by design",
+    privacyBody: "Your images are processed on your device. Nothing is uploaded. No account needed.",
     exportTitle: "Export anywhere",
-    exportBody: "Copy the result, or download the file your target expects.",
+    exportBody: "Copy your art, or download it as text, an image, or a web page.",
     exportFormatsLabel: "Export formats",
     exportFormats: ["Copy text", "Copy ANSI", "Copy HTML", ".txt", ".ansi", ".html", ".svg", ".png"],
     devTitle: "CLI and library",
@@ -295,7 +298,7 @@ Final strings. Sentence case, no hype. The `— asciilab` title suffix follows t
   },
 ```
 
-Changed existing string: `image.title` → `"Image to ASCII converter — asciilab"` (the old value moves to `home.title`; `image.h1` and `image.valueProp` are unchanged). Reused, not duplicated: `landing.privacyPromise`, `landing.privacyLink`, `landing.devBody` (“The same engine runs in your terminal and in your own code.”) and `landing.commands[0].cmd` from `pages/landingCopy.ts` (a plain constant module; importing it pulls no render code). The `exportFormats` list must equal the `ExportBar` copy labels plus `DownloadMenu` `FORMATS` with a leading dot (asserted in a unit test, §12).
+Changed existing string: `image.title` → `"Image to ASCII converter — asciilab"` (the old value moves to `home.title`; `image.h1` and `image.valueProp` are unchanged). Plain language (Apple bar): captions name the visible difference first (≤ 8 words), and the privacy paragraph states the promise without protocol detail; the Content-Security-Policy explanation lives on `/privacy` (`privacy.cspBefore`). Reused, not duplicated: `landing.privacyLink`, `landing.devBody` (“The same engine runs in your terminal and in your own code.”) and `landing.commands[0].cmd` from `pages/landingCopy.ts` (a plain constant module; importing it pulls no render code). The `exportFormats` list must equal the `ExportBar` copy labels plus `DownloadMenu` `FORMATS` with a leading dot (asserted in a unit test, §12).
 
 ## 9. Architecture
 
@@ -381,7 +384,7 @@ function useInView(el: RefObject<HTMLElement | null>): boolean;
 - **Hero art:** `.hero-art` is `role="img"` with `aria-label={strings.home.heroDescription}`; the `<img>` has `alt=""` and the `<pre>` `aria-hidden="true"` (one accessible description, no duplicate announcements, no ASCII read out). Glyph stays `aria-hidden` (existing).
 - **Strip:** the viewport is a `<section>` (region) named `strings.home.modesStrip`. Each real tile is a `<figure>` whose `<figcaption>` (name + caption) is its accessible content; its `<img alt="">` / `<pre aria-hidden="true">` are decorative. The duplicate `<li>`s are `aria-hidden="true"`, so AT reads five tiles once. The strip has no `aria-live`: its motion is decorative and announces nothing.
 - **Pause control (WCAG 2.2.2):** the 44 px Pause/Play button in the section header stops the only auto-moving content on the page; hover and focus within also pause it, and it never moves under reduced motion or off-screen (§6.4, §6.5).
-- **Focus order:** skip link → header → hero CTAs → Pause/Play → modes strip (one tab stop; focus pauses it, arrow keys scroll it under reduced motion) → section links (`/privacy`) → final CTA → footer. Nothing in the hero track is focusable; scrolling with the keyboard (Space/PageDown) drives the same scroll timeline.
+- **Focus order:** skip link → header → hero CTAs → Pause/Play → modes strip (one tab stop; keyboard focus or Pause pauses it and makes it a scroller, ArrowLeft/ArrowRight step one tile, Home/End jump to the ends, §6.4) → section links (`/privacy`) → final CTA → footer. Nothing in the hero track is focusable; scrolling with the keyboard (Space/PageDown) drives the same scroll timeline.
 - **Targets:** CTAs and the Pause/Play button `h-11` (44 px); the privacy link gets `pointer-coarse:min-h-11 inline-flex items-center`.
 - **Contrast:** all text uses existing AA tokens (`text`, `text-2`); chips and code blocks use existing tokens; the hero and tile ASCII is `--text` on `--bg` (body-text pair). The dimmed placeholder `<img>` (`opacity: 0.4`) is decorative (`alt=""`) and carries no text. axe must report no violations in dark and light.
 - **Reduced motion:** §5.5, §6.5, §7.

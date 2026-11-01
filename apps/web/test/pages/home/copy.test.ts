@@ -16,15 +16,7 @@ test("the h1 stays within 12 words", () => {
   expect(strings.home.h1.split(/\s+/).length).toBeLessThanOrEqual(12);
 });
 
-const PROPER: ReadonlySet<string> = new Set([
-  "ASCII",
-  "ANSI",
-  "HTML",
-  "CLI",
-  "READMEs",
-  "Atkinson",
-  "Floyd–Steinberg",
-]);
+const PROPER: ReadonlySet<string> = new Set(["ASCII", "ANSI", "HTML", "CLI", "READMEs"]);
 const prose = (v: unknown): string[] => {
   if (typeof v === "string") return [v];
   if (Array.isArray(v)) return v.flatMap(prose);
@@ -44,4 +36,13 @@ test("every home string is sentence case (code snippet excepted)", () => {
       expect(bare[0], `${w} in "${s}"`).toBe(bare[0]?.toLowerCase());
     }
   }
+});
+
+test("home copy is plain language: short captions, no protocol jargon", () => {
+  for (const m of Object.values(strings.home.modes)) {
+    expect(m.body.split(/\s+/).length, m.body).toBeLessThanOrEqual(8);
+  }
+  const plain = [strings.home.privacyBody, strings.home.exportBody];
+  for (const s of plain)
+    expect(s).not.toMatch(/Content-Security|connect-src|dither|Atkinson|Floyd/i);
 });

@@ -22,7 +22,7 @@ export function HomeSections(): JSX.Element {
         <h2 id="home-privacy" className="text-h2 text-balance">
           {h.privacyTitle}
         </h2>
-        <p className={BODY}>{landing.privacyPromise}</p>
+        <p className={BODY}>{h.privacyBody}</p>
         <p className="mt-4">
           <Link
             href="/privacy"

@@ -96,6 +96,82 @@ test("3 the modes strip moves on screen, pauses on hover, Pause and off-screen",
   await expect.poll(() => playState(page)).toBe("paused");
 });
 
+const scrollLeft = (page: Page): Promise<number> => strip(page).evaluate((el) => el.scrollLeft);
+/** Left edge of the first real tile, in viewport px. */
+const firstTileLeft = (page: Page): Promise<number> =>
+  strip(page)
+    .locator("li:not([data-dup])")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().left);
+/** Modes whose tile sits fully inside the strip viewport. */
+const modesInView = (page: Page): Promise<string[]> =>
+  strip(page).evaluate((s) => {
+    const r = s.getBoundingClientRect();
+    return [...s.querySelectorAll<HTMLElement>("li")]
+      .filter((li) => {
+        const t = li.querySelector("figure")?.getBoundingClientRect();
+        return t !== undefined && t.left >= r.left - 1 && t.right <= r.right + 1;
+      })
+      .map((li) => li.dataset.mode ?? "");
+  });
+
+test("3b keyboard: focus or Pause turns the strip into a scroller without a jump", async ({
+  page,
+}) => {
+  await gotoAndSettle(page, "/");
+  await scrollTo(strip(page), "centre");
+  await page.mouse.move(0, 0);
+  await expect.poll(() => transformOf(page)).not.toBe("none");
+  // Freeze by hover, then hand over to keyboard focus: the tiles must not move.
+  await strip(page).hover();
+  await expect.poll(() => playState(page)).toBe("paused");
+  const frozen = await firstTileLeft(page);
+  await page.keyboard.press("Shift");
+  await strip(page).evaluate((el) => el.focus({ focusVisible: true } as FocusOptions));
+  await expect(strip(page)).toHaveAttribute("data-browsing", "");
+  await page.waitForTimeout(300); // let any snap settle
+  expect(Math.abs((await firstTileLeft(page)) - frozen)).toBeLessThan(1);
+  await page.mouse.move(0, 0);
+  expect(await playState(page)).toBe("paused");
+  const start = await scrollLeft(page);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => scrollLeft(page)).toBeGreaterThan(start);
+  // Blur: the marquee takes over again.
+  await page.getByRole("button", { name: "Pause" }).focus();
+  await expect(strip(page)).not.toHaveAttribute("data-browsing", "");
+  await expect.poll(() => playState(page)).toBe("running");
+  // Pause: browsable without focus; arrows still work once the strip is focused.
+  await page.getByRole("button", { name: "Pause" }).press("Enter");
+  await expect(strip(page)).toHaveAttribute("data-browsing", "");
+  await page.keyboard.press("Tab");
+  await expect(strip(page)).toBeFocused();
+  const paused = await scrollLeft(page);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => scrollLeft(page)).toBeGreaterThan(paused);
+});
+
+test("3c phone: all five captions are reachable by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoAndSettle(page, "/");
+  await scrollTo(strip(page), "centre");
+  await page.getByRole("button", { name: "Pause" }).press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(strip(page)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect.poll(() => scrollLeft(page)).toBeLessThan(2);
+  const seen = new Set(await modesInView(page));
+  for (let i = 0; i < 4; i++) {
+    const before = await scrollLeft(page);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => scrollLeft(page)).toBeGreaterThan(before + 50);
+    await page.waitForTimeout(400); // smooth scroll + snap settle
+    for (const m of await modesInView(page)) seen.add(m);
+  }
+  expect([...seen].sort()).toEqual(["blocks", "braille", "edge", "glyph", "tone"]);
+  const captions = strip(page).locator("li:not([data-dup]) figcaption");
+  await expect(captions).toHaveCount(5);
+});
+
 test("4 CTA opens the converter on the same pose, transparent+invert, clean URL", async ({
   page,
 }) => {

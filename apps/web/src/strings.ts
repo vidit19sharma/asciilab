@@ -272,27 +272,20 @@ export const strings = {
     modesEyebrow: "Render modes",
     modesTitle: "One image, five modes",
     modes: {
-      tone: {
-        name: "Tone",
-        body: "Brightness becomes a ramp of characters, from dense to sparse.",
-      },
-      edge: { name: "Edge", body: "Contours are traced into clean line art." },
-      braille: {
-        name: "Braille",
-        body: "Each cell packs a 2×4 grid of dots, with Atkinson dithering.",
-      },
-      blocks: {
-        name: "Blocks",
-        body: "Quadrant blocks and Floyd–Steinberg dithering keep the shading smooth.",
-      },
-      glyph: { name: "Glyph", body: "Every cell gets the character whose shape fits it best." },
+      tone: { name: "Tone", body: "Characters shade it from dark to light." },
+      edge: { name: "Edge", body: "Clean outlines, like a line drawing." },
+      braille: { name: "Braille", body: "Small dots preserve fine detail." },
+      blocks: { name: "Blocks", body: "Solid blocks preserve shapes and shading." },
+      glyph: { name: "Glyph", body: "Each character follows the shape beneath it." },
     },
     modesStrip: "The demo character in each render mode",
     pause: "Pause",
     play: "Play",
     privacyTitle: "Private by design",
+    privacyBody:
+      "Your images are processed on your device. Nothing is uploaded. No account needed.",
     exportTitle: "Export anywhere",
-    exportBody: "Copy the result, or download the file your target expects.",
+    exportBody: "Copy your art, or download it as text, an image, or a web page.",
     exportFormatsLabel: "Export formats",
     exportFormats: [
       "Copy text",

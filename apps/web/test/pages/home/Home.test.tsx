@@ -114,6 +114,8 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollBy");
   Object.assign(homeDeps, real);
 });
 
@@ -181,6 +183,48 @@ test("Pause stops the strip and becomes Play; Play resumes it", () => {
   act(() => pauseButton()?.click());
   expect(strip?.hasAttribute("data-paused")).toBe(false);
   expect(pauseButton()?.textContent).toBe(h.pause);
+});
+
+/** Spies `scrollBy` on every element and fixes the tile pitch at 300 px. */
+function spyScroll(): ReturnType<typeof vi.fn> {
+  const scrollBy = vi.fn();
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
+  Object.defineProperty(HTMLElement.prototype, "scrollBy", { value: scrollBy, configurable: true });
+  return scrollBy;
+}
+const key = (el: Element, k: string): void => {
+  act(() => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  });
+};
+
+test("keyboard focus makes the strip a browsable scroller; arrows step one tile", () => {
+  const scrollBy = spyScroll();
+  mount();
+  const strip = q("[data-strip]");
+  if (strip === null) throw new Error("no strip");
+  expect(strip.hasAttribute("data-browsing")).toBe(false);
+  act(() => strip.focus());
+  expect(strip.hasAttribute("data-browsing")).toBe(true);
+  key(strip, "ArrowRight");
+  expect(scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: "smooth" });
+  key(strip, "ArrowLeft");
+  expect(scrollBy).toHaveBeenLastCalledWith({ left: -300, behavior: "smooth" });
+  act(() => strip.blur());
+  expect(strip.hasAttribute("data-browsing")).toBe(false);
+});
+
+test("Pause also makes the strip browsable; Play hands it back to the animation", () => {
+  const scrollBy = spyScroll();
+  mount();
+  const strip = q("[data-strip]");
+  if (strip === null) throw new Error("no strip");
+  act(() => pauseButton()?.click());
+  expect(strip.hasAttribute("data-browsing")).toBe(true);
+  key(strip, "ArrowRight");
+  expect(scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: "smooth" });
+  act(() => pauseButton()?.click());
+  expect(strip.hasAttribute("data-browsing")).toBe(false);
 });
 
 test("the strip runs only while it is on screen", () => {

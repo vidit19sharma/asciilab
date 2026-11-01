@@ -1,5 +1,13 @@
 import { Pause, Play } from "@phosphor-icons/react";
-import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type JSX,
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "../../components/ui/Button.tsx";
 import { strings } from "../../strings.ts";
 import { eyebrowClass } from "./HomeHero.tsx";
@@ -20,6 +28,61 @@ function useInView(el: RefObject<HTMLElement | null>): boolean {
     return () => io.disconnect();
   }, [el]);
   return inView;
+}
+
+/** Running `translateX` of the track (matrix `e`); 0 for `none`. */
+function translateXOf(el: HTMLElement): number {
+  const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform);
+  return m === null ? 0 : Number(m[1]?.split(",")[4] ?? 0);
+}
+
+/**
+ * While browsing (focused or paused) the strip is a native scroller: the frozen marquee offset is
+ * handed over to `scrollLeft` in one frame, so pausing never jumps; leaving hands it back to the animation.
+ */
+function useBrowsing(
+  strip: RefObject<HTMLElement | null>,
+  track: RefObject<HTMLElement | null>,
+  on: boolean,
+): void {
+  useLayoutEffect(() => {
+    const s = strip.current;
+    const t = track.current;
+    if (s === null || t === null) return;
+    // Snap only after the user scrolls: snapping the handed-over offset would itself be the jump.
+    delete s.dataset.snap;
+    if (on) {
+      const x = translateXOf(t);
+      // `!important`: a running animation outranks a normal inline declaration.
+      t.style.setProperty("transform", "none", "important");
+      s.scrollLeft = -x;
+    } else {
+      t.style.removeProperty("transform");
+      s.scrollLeft = 0;
+    }
+  }, [strip, track, on]);
+}
+
+/** Keyboard focus only: a mouse click still pauses (`:focus-within`) but does not turn it into a scroller. */
+function focusVisible(el: HTMLElement): boolean {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return true; // engines without `:focus-visible` support
+  }
+}
+
+/** Arrow keys step one tile pitch, Home/End jump to the ends; other keys keep native scrolling. */
+function onStripKey(e: KeyboardEvent<HTMLElement>): void {
+  const s = e.currentTarget;
+  const pitch = s.querySelector("li")?.offsetWidth ?? 0;
+  const step = { ArrowRight: pitch, ArrowLeft: -pitch }[e.key];
+  const to = { Home: 0, End: s.scrollWidth }[e.key];
+  if (step === undefined && to === undefined) return;
+  e.preventDefault();
+  s.dataset.snap = "";
+  if (step !== undefined) s.scrollBy({ left: step, behavior: "smooth" });
+  else if (to !== undefined) s.scrollTo({ left: to, behavior: "smooth" });
 }
 
 /** One strip tile: dimmed demo image until its render lands, then the ASCII; caption below (§6.2). */
@@ -60,7 +123,11 @@ export function HomeModes(props: { renders: HomeRenders; reduced: boolean }): JS
   const h = strings.home;
   const strip = useRef<HTMLElement>(null);
   const visible = useInView(strip);
+  const track = useRef<HTMLUListElement>(null);
   const [paused, setPaused] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const browsing = !props.reduced && (focused || paused);
+  useBrowsing(strip, track, browsing);
   // Under motion the five tiles render twice for a seamless −50 % loop; reduced motion: one copy (D26).
   const copies = props.reduced ? [false] : [false, true];
   return (
@@ -87,14 +154,23 @@ export function HomeModes(props: { renders: HomeRenders; reduced: boolean }): JS
       <section
         ref={strip}
         aria-label={h.modesStrip}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: focus pauses the strip; under reduced motion it is the keyboard scroller (D27)
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: focus pauses the strip and makes it the keyboard scroller (D27)
         tabIndex={0}
         data-strip=""
         data-visible={visible ? "" : undefined}
         data-paused={paused ? "" : undefined}
+        data-browsing={browsing ? "" : undefined}
+        onFocus={(e) => {
+          if (e.target === e.currentTarget) setFocused(focusVisible(e.currentTarget));
+        }}
+        onBlur={() => setFocused(false)}
+        onKeyDown={onStripKey}
+        onTouchStart={(e) => {
+          e.currentTarget.dataset.snap = "";
+        }}
         className="home-strip mt-10"
       >
-        <ul className="home-strip-track">
+        <ul ref={track} className="home-strip-track">
           {copies.flatMap((dup) =>
             HOME_MODES.map((m) => (
               <Tile key={dup ? `${m.id}-dup` : m.id} id={m.id} renders={props.renders} dup={dup} />
