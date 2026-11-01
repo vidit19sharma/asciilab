@@ -11,6 +11,7 @@ import {
 import { useEffect } from "react";
 import * as z from "zod/mini";
 import { useRoute } from "../app/router.ts";
+import { matchPreset } from "./presets.ts";
 import { appStore, DEFAULT_SETTINGS, type FontChoice, presetFor, type Settings } from "./store.ts";
 
 type Target = keyof RenderOptions | "aspectAuto" | "rampPreset" | "calibrate" | "font" | "fontSize";
@@ -189,6 +190,23 @@ export function serializeSettings(
   return qs === "" ? "" : `?${qs}`;
 }
 
+/** The query keys Simple can write: style presets, Size and Invert (spec §3). */
+export const SIMPLE_URL_KEYS: ReadonlySet<string> = new Set([
+  "m",
+  "rc",
+  "d",
+  "col",
+  "bs",
+  "c",
+  "i",
+]);
+
+/** True when Simple can show `s` exactly: a preset matches and nothing Pro-only is in the URL. */
+export function isSimple(s: Settings, defaultCols: number): boolean {
+  if (matchPreset(s.options) === null) return false;
+  return ENTRIES.every((e) => !relevant(e, s, defaultCols) || SIMPLE_URL_KEYS.has(e.key));
+}
+
 const DEBOUNCE_MS = 100;
 
 export interface UrlEnv {
@@ -214,6 +232,11 @@ export function useUrlSync(env: UrlEnv = window): void {
     };
     const { settings, setSettings } = appStore.getState();
     setSettings(parseSettings(env.location.search, settings));
+    // A shared link with Pro-only values opens Pro for this session; the stored choice is kept.
+    const parsed = appStore.getState();
+    if (env.location.search !== "" && !isSimple(parsed.settings, parsed.defaultCols)) {
+      parsed.setRuntime({ inspector: "pro" });
+    }
     write();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribe = appStore.subscribe((state, prev) => {

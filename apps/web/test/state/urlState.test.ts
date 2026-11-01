@@ -1,7 +1,7 @@
 import { DEFAULT_OPTIONS } from "@asciilab/engine";
 import { expect, test } from "vitest";
 import { DEFAULT_SETTINGS, type Settings } from "../../src/state/store.ts";
-import { parseSettings, serializeSettings } from "../../src/state/urlState.ts";
+import { isSimple, parseSettings, serializeSettings } from "../../src/state/urlState.ts";
 
 test("round-trips non-default settings", () => {
   const s: Settings = {
@@ -89,4 +89,20 @@ test("ramp over 256 chars is ignored", () => {
 test("rc preset overrides r", () => {
   const s = parseSettings("?r=abc&rc=blocks");
   expect([s.rampPreset, s.options.ramp]).toEqual(["blocks", " ░▒▓█"]);
+});
+
+const COLS = DEFAULT_OPTIONS.cols;
+const simple = (qs: string): boolean => isSimple(parseSettings(qs), COLS);
+
+test("isSimple: defaults and Simple-expressible links", () => {
+  expect(isSimple(DEFAULT_SETTINGS, COLS)).toBe(true);
+  expect(simple("?m=braille&d=atkinson&c=90&i=1")).toBe(true);
+  expect(simple("?m=blocks&col=fg%2Bbg&bs=half")).toBe(true);
+  expect(simple("?b=0")).toBe(true); // default value: not serialised
+});
+
+test("isSimple: Pro-only values or a style that is no preset", () => {
+  for (const qs of ["?b=0.3", "?r=ab", "?m=edge&rc=long70", "?bg=light", "?fs=14"]) {
+    expect(simple(qs), qs).toBe(false);
+  }
 });

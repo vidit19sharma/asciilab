@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { INSPECTOR_KEY } from "../../src/state/inspector.ts";
 import { appStore, DEFAULT_SETTINGS } from "../../src/state/store.ts";
 import { serializeSettings, type UrlEnv, useUrlSync } from "../../src/state/urlState.ts";
 
@@ -75,4 +76,32 @@ test("useUrlSync: off / it neither parses nor writes", () => {
   expect(appStore.getState().settings).toEqual(DEFAULT_SETTINGS);
   unmount();
   window.history.replaceState(null, "", "/");
+});
+
+test("useUrlSync: a Pro-only link forces Pro for the session without persisting", () => {
+  window.history.replaceState(null, "", "/");
+  localStorage.clear();
+  appStore.getState().setRuntime({ inspector: "simple" });
+  const unmount = mount(fakeEnv("?b=0.3"));
+  expect(appStore.getState().inspector).toBe("pro");
+  expect(localStorage.getItem(INSPECTOR_KEY)).toBeNull();
+  unmount();
+});
+
+test("useUrlSync: a Simple link keeps the current view", () => {
+  window.history.replaceState(null, "", "/");
+  appStore.getState().setRuntime({ inspector: "simple" });
+  const unmount = mount(fakeEnv("?m=braille&d=atkinson"));
+  expect(appStore.getState().inspector).toBe("simple");
+  unmount();
+});
+
+test("useUrlSync: entering / with no query never forces Pro (in-app navigation)", () => {
+  window.history.replaceState(null, "", "/");
+  const s = appStore.getState().settings;
+  appStore.getState().setSettings({ ...s, options: { ...s.options, gamma: 2 } });
+  appStore.getState().setRuntime({ inspector: "simple" });
+  const unmount = mount(fakeEnv(""));
+  expect(appStore.getState().inspector).toBe("simple");
+  unmount();
 });
