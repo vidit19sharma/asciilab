@@ -1,6 +1,12 @@
 import { BLOCK_SETS, COLOR_MODES, DEFAULT_OPTIONS, DITHERS, MODES, RAMPS } from "@asciilab/engine";
 import { beforeEach, expect, test } from "vitest";
-import { matchPreset, PRESET_IDS, PRESETS, STYLE_KEYS } from "../../src/state/presets.ts";
+import {
+  matchPreset,
+  PRESET_IDS,
+  PRESETS,
+  STYLE_KEYS,
+  type Style,
+} from "../../src/state/presets.ts";
 import { appStore } from "../../src/state/store.ts";
 
 const st = () => appStore.getState();
@@ -50,4 +56,51 @@ test("presets keep cols, invert and gamma; A → B → A restores A exactly", ()
 test("applying Detailed re-derives the ramp preset", () => {
   st().setOptions(PRESETS.detailed);
   expect(st().settings.rampPreset).toBe("long70");
+});
+
+test("PRESETS is exactly the §4.1 table", () => {
+  const s = RAMPS.standard;
+  expect(PRESETS).toEqual({
+    classic: { mode: "tone", ramp: s, dither: "none", colorMode: "none", blockSet: "quadrant" },
+    detailed: {
+      mode: "tone",
+      ramp: RAMPS.long70,
+      dither: "none",
+      colorMode: "none",
+      blockSet: "quadrant",
+    },
+    braille: {
+      mode: "braille",
+      ramp: s,
+      dither: "atkinson",
+      colorMode: "none",
+      blockSet: "quadrant",
+    },
+    blocks: {
+      mode: "blocks",
+      ramp: s,
+      dither: "floyd-steinberg",
+      colorMode: "none",
+      blockSet: "quadrant",
+    },
+    color: { mode: "blocks", ramp: s, dither: "none", colorMode: "fg+bg", blockSet: "half" },
+    sketch: { mode: "edge", ramp: s, dither: "none", colorMode: "none", blockSet: "quadrant" },
+  });
+});
+
+test("matchPreset checks every style key", () => {
+  // Values no preset uses, so changing any single key of any preset must break the match.
+  const off: Style = {
+    mode: "glyph",
+    ramp: RAMPS.minimal,
+    dither: "bayer4",
+    colorMode: "fg",
+    blockSet: "sextant",
+  };
+  for (const k of STYLE_KEYS) {
+    for (const id of PRESET_IDS) {
+      expect(PRESETS[id][k]).not.toBe(off[k]);
+      expect(matchPreset({ ...PRESETS[id], [k]: off[k] })).toBeNull();
+    }
+  }
 });
