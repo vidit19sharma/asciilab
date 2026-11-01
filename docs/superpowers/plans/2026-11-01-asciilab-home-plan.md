@@ -2239,8 +2239,6 @@ test("4 CTA opens the converter on the same pose, transparent+invert, clean URL"
   expect(search).not.toMatch(/[?&]bg=/);
   expect(search).not.toMatch(/[?&]i=/);
 });
-  await expect(background.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
-});
 ```
 
 `e2e/home.spec.ts` (part 2 of 2 — append)
