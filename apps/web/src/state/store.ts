@@ -149,7 +149,9 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
     set(({ settings }) => {
       const options = { ...settings.options, ...patch };
       const rampPreset = patch.ramp === undefined ? settings.rampPreset : presetFor(patch.ramp);
-      return { settings: { ...settings, options, rampPreset } };
+      // Any background set here is a choice; the demo re-flags its own look after this call.
+      const own = patch.background === undefined ? {} : { demoLook: false };
+      return { settings: { ...settings, options, rampPreset }, ...own };
     }),
   setSettings: (patch) =>
     set(({ settings }) => {
@@ -176,12 +178,15 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
         next.rampPreset = DEFAULT_SETTINGS.rampPreset;
         next.calibrate = DEFAULT_SETTINGS.calibrate;
       }
-      return { settings: next };
+      const ownsBackground = SECTION_KEYS[name].includes("background");
+      return ownsBackground ? { settings: next, demoLook: false } : { settings: next };
     }),
-  resetAll: () => set(({ defaultCols }) => ({ settings: defaultSettings(defaultCols) })),
+  resetAll: () =>
+    set(({ defaultCols }) => ({ settings: defaultSettings(defaultCols), demoLook: false })),
   resetRender: () =>
     set(({ defaultCols, settings: { font, fontSize, banner } }) => ({
       settings: { ...defaultSettings(defaultCols), font, fontSize, banner },
+      demoLook: false,
     })),
 }));
 

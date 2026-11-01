@@ -96,3 +96,22 @@ test("banner preview font size: defaults to 20 within 12–40, banner Reset rest
   setSettings({ banner: { ...DEFAULT_SETTINGS.banner } });
   expect(appStore.getState().settings.banner.fontSize).toBe(20);
 });
+
+test.each([
+  ["resetAll", () => st().resetAll()],
+  ["resetRender", () => st().resetRender()],
+  ["resetSection(tone)", () => st().resetSection("tone")],
+  ["setOptions({ background })", () => st().setOptions({ background: "light" })],
+])("%s clears the demo look", (_name, act) => {
+  st().setRuntime({ demoLook: true });
+  act();
+  expect(st().demoLook).toBe(false);
+});
+
+test("a reset that does not own background keeps the demo look", () => {
+  st().setRuntime({ demoLook: true });
+  st().resetSection("size");
+  st().setOptions({ cols: 90 });
+  expect(st().demoLook).toBe(true);
+  st().setRuntime({ demoLook: false });
+});

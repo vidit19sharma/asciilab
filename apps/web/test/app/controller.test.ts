@@ -138,6 +138,16 @@ test("the demo starts on the light background, flagged as the demo's look", asyn
   expect(appStore.getState().demoLook).toBe(true);
 });
 
+test("choosing Light after the demo is the user's choice: an upload keeps it", async () => {
+  serveDemo();
+  await loadDemo(1);
+  appStore.getState().setOptions({ background: "dark" });
+  appStore.getState().setOptions({ background: "light" });
+  expect(appStore.getState().demoLook).toBe(false);
+  await loadBlob(new Blob(), "sample.png");
+  expect(background()).toBe("light");
+});
+
 test("the demo keeps a background the URL or the user already chose", async () => {
   serveDemo();
   appStore.getState().setOptions({ background: "transparent" });

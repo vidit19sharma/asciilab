@@ -6,6 +6,8 @@
   light: text/bg 17.0:1, text-2/bg 6.9:1, accent/bg 4.8:1, accent-ink/accent 5.2:1
   accent: the mascot's headphone/hoodie green (OKLCH h 138–140), at the old amber pair's
   lightness (dark L 0.81 C 0.20, light L 0.52 C 0.14).
+  success: teal (h ≈ 187 / 202), kept apart from the green accent; dark 10.6:1 on bg,
+  light 4.6:1 on bg.
   text-3: dark 5.4:1 on bg / 5.2:1 on surface; light 4.9:1 on bg / 5.3:1 on surface.
   --control is the non-text edge colour (switch/slider tracks, input borders): ≥ 3:1 on bg.
 */
@@ -24,7 +26,7 @@
   --accent-ink: #0d1a00;
   --accent-soft: rgb(122 222 82 / 0.14);
   --stage: #050506;
-  --success: #5dd39e;
+  --success: #4fd1c5;
   --danger: #ff6b6b;
   --control: #6f6f78;
   --shadow-sm-v: none;
@@ -47,7 +49,7 @@
   --accent-ink: #ffffff;
   --accent-soft: rgb(54 123 36 / 0.1);
   --stage: #fcfcfd;
-  --success: #1f8a5b;
+  --success: #0e7c83;
   --danger: #c92a2a;
   --control: #85858e;
   --shadow-sm-v: 0 1px 2px rgb(21 21 24 / 0.06);

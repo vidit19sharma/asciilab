@@ -80,6 +80,20 @@ test("useUrlSync: the demo's starting background never reaches the URL", () => {
   unmount();
 });
 
+test("useUrlSync: Dark → Light after the demo is written as the user's choice", () => {
+  const env = fakeEnv("");
+  const unmount = mount(env);
+  act(() => {
+    appStore.getState().setOptions({ background: DEMO_BACKGROUND });
+    appStore.getState().setRuntime({ demoLook: true });
+  });
+  act(() => appStore.getState().setOptions({ background: "dark" }));
+  act(() => appStore.getState().setOptions({ background: "light" }));
+  vi.advanceTimersByTime(100);
+  expect(env.calls.at(-1)).toBe("/?bg=light");
+  unmount();
+});
+
 test("useUrlSync: the same background picked by the user is written", () => {
   const env = fakeEnv("");
   const unmount = mount(env);
