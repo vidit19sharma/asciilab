@@ -172,6 +172,62 @@ test("3c phone: all five captions are reachable by keyboard", async ({ page }) =
   await expect(captions).toHaveCount(5);
 });
 
+/** First tile fully inside the strip viewport: its mode and left edge. */
+const firstInView = (page: Page): Promise<{ mode: string; left: number }> =>
+  strip(page).evaluate((s) => {
+    const r = s.getBoundingClientRect();
+    for (const li of s.querySelectorAll<HTMLElement>("li")) {
+      const t = li.querySelector("figure")?.getBoundingClientRect();
+      if (t !== undefined && t.left >= r.left - 1 && t.right <= r.right + 1)
+        return { mode: li.dataset.mode ?? "", left: t.left };
+    }
+    return { mode: "", left: Number.NaN };
+  });
+const twoFrames = (page: Page): Promise<void> =>
+  page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
+
+test("3d phone: resuming keeps the browsed position (blur and Play)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoAndSettle(page, "/");
+  await scrollTo(strip(page), "centre");
+  await page.mouse.move(0, 0);
+  const pause = page.getByRole("button", { name: "Pause" });
+  // Flow 1: keyboard focus → Home → 4 × ArrowRight → Tab away.
+  await pause.focus();
+  await page.keyboard.press("Tab");
+  await expect(strip(page)).toHaveAttribute("data-browsing", "");
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 4; i++) {
+    const before = await scrollLeft(page);
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => scrollLeft(page)).toBeGreaterThan(before + 50);
+  }
+  await page.waitForTimeout(600); // smooth scroll + snap settle
+  const browsed = await firstInView(page);
+  expect(browsed.mode).toBe("glyph");
+  await page.keyboard.press("Tab");
+  await expect(strip(page)).not.toHaveAttribute("data-browsing", "");
+  await twoFrames(page);
+  const resumed = await firstInView(page);
+  expect(resumed.mode).toBe("glyph");
+  expect(Math.abs(resumed.left - browsed.left)).toBeLessThanOrEqual(1);
+  // Flow 2: Pause → browse → Play.
+  await pause.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(600);
+  const paused = await firstInView(page);
+  await page.keyboard.press("Shift+Tab");
+  await page.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(strip(page)).not.toHaveAttribute("data-browsing", "");
+  await twoFrames(page);
+  const played = await firstInView(page);
+  expect(played.mode).toBe(paused.mode);
+  expect(Math.abs(played.left - paused.left)).toBeLessThanOrEqual(1);
+});
+
 test("4 CTA opens the converter on the same pose, transparent+invert, clean URL", async ({
   page,
 }) => {

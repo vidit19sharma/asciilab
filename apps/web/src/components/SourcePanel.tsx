@@ -125,7 +125,8 @@ export function SourcePanel(): JSX.Element {
             <ImageSquare size={24} aria-hidden="true" />
           </span>
           <p className="min-w-0 flex-1 basis-40 text-label text-text">{strings.output.empty}</p>
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Keyed apart: reusing one node for both groups reports their swap as a layout shift. */}
+          <div key="start" className="flex flex-wrap items-center gap-2">
             <Button variant="primary" onClick={() => void loadDemo()}>
               {strings.output.loadDemo}
             </Button>
@@ -163,7 +164,7 @@ export function SourcePanel(): JSX.Element {
                 ` (${strings.source.original(source.originalWidth, source.originalHeight)})`}
             </p>
           </div>
-          <div className="flex items-center gap-1">
+          <div key="loaded" className="flex items-center gap-1">
             <Button onClick={pick}>{strings.source.replace}</Button>
             <Button variant="ghost" onClick={clear}>
               {strings.source.clear}

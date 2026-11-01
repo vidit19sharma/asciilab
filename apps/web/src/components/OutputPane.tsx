@@ -113,7 +113,9 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     const out = outRef.current;
     if (out === null) return;
     const text = cells === null ? "" : toText(cells);
-    const cols = cells?.cols ?? 0;
+    // Widest row, not `cols`: rows end trimmed, and an intrinsic size wider than the laid-out
+    // text makes the centred plate shrink (a layout shift) once its blocks render.
+    const cols = text === "" ? 0 : Math.max(...text.split("\n").map((r) => r.length));
     // Paint on new cells only: every colour-mode change triggers a re-render, so reacting to it
     // here would first repaint the stale buffer, then paint again when the new cells land.
     const colorMode = activeColorMode(appStore.getState());

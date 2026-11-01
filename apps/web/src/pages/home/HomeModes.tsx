@@ -36,6 +36,18 @@ function translateXOf(el: HTMLElement): number {
   return m === null ? 0 : Number(m[1]?.split(",")[4] ?? 0);
 }
 
+/** Seek the marquee to the browsed offset, so resuming starts where the user left it. */
+function resumeFrom(track: HTMLElement, left: number): void {
+  if (left === 0) return; // nothing browsed: the animation already sits where it froze
+  const anim = track
+    .getAnimations?.()
+    .find((a) => (a as CSSAnimation).animationName === "home-marquee");
+  const duration = Number(anim?.effect?.getTiming().duration);
+  const cycle = track.scrollWidth / 2; // one five-tile copy: the −50 % distance
+  if (anim === undefined || !(duration > 0) || !(cycle > 0)) return; // reduced motion: no animation
+  anim.currentTime = ((left % cycle) / cycle) * duration;
+}
+
 /**
  * While browsing (focused or paused) the strip is a native scroller: the frozen marquee offset is
  * handed over to `scrollLeft` in one frame, so pausing never jumps; leaving hands it back to the animation.
@@ -57,6 +69,7 @@ function useBrowsing(
       t.style.setProperty("transform", "none", "important");
       s.scrollLeft = -x;
     } else {
+      resumeFrom(t, s.scrollLeft);
       t.style.removeProperty("transform");
       s.scrollLeft = 0;
     }

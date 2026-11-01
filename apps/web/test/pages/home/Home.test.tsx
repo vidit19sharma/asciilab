@@ -227,6 +227,28 @@ test("Pause also makes the strip browsable; Play hands it back to the animation"
   expect(strip.hasAttribute("data-browsing")).toBe(false);
 });
 
+test("leaving browse mode seeks the marquee to the browsed offset (none when at 0)", () => {
+  mount();
+  const strip = q("[data-strip]");
+  const track = q(".home-strip-track");
+  if (strip === null || track === null) throw new Error("no strip");
+  const anim = {
+    animationName: "home-marquee",
+    currentTime: null as number | null,
+    effect: { getTiming: () => ({ duration: 80_000 }) },
+  };
+  Object.defineProperty(track, "getAnimations", { value: () => [anim], configurable: true });
+  Object.defineProperty(track, "scrollWidth", { value: 2000, configurable: true });
+  act(() => strip.focus());
+  act(() => strip.blur()); // scrollLeft 0: nothing to hand back
+  expect(anim.currentTime).toBeNull();
+  act(() => strip.focus());
+  strip.scrollLeft = 1250; // one cycle (1000) + 250 → a quarter of the loop
+  act(() => strip.blur());
+  expect(anim.currentTime).toBe(20_000);
+  expect(strip.scrollLeft).toBe(0);
+});
+
 test("the strip runs only while it is on screen", () => {
   mount();
   const strip = q("[data-strip]");
