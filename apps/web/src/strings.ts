@@ -25,7 +25,7 @@ export const strings = {
   },
   close: "Close",
   image: {
-    title: "Image to ASCII art, in your browser — asciilab",
+    title: "Image to ASCII converter — asciilab",
     h1: "Image to ASCII art, in your browser",
     valueProp:
       "Tone, edge, braille, block and glyph-match modes with real dithering and colour. Runs entirely on your device — nothing is uploaded.",

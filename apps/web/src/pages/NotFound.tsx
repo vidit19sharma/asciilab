@@ -17,7 +17,7 @@ export function NotFound(): JSX.Element {
       </p>
       <h1 className="mt-2 text-h1">{s.h1}</h1>
       <p className="mt-6">
-        <Link href="/" className="prose-link text-label">
+        <Link href="/convert" className="prose-link text-label">
           {s.home}
         </Link>
       </p>

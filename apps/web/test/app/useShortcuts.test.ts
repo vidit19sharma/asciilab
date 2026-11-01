@@ -66,3 +66,11 @@ test("R on / resets render settings but keeps banner, font and font size", () =>
   expect(after.font).toBe("courier");
   expect(after.fontSize).toBe(16);
 });
+
+test("on the home page only ? works", () => {
+  mount({ kind: "home" });
+  press("2");
+  expect(appStore.getState().settings.options.mode).toBe(DEFAULT_SETTINGS.options.mode);
+  press("?");
+  expect(appStore.getState().helpOpen).toBe(true);
+});

@@ -40,7 +40,7 @@ export function Footer(): JSX.Element {
         </div>
         <Group title={f.product}>
           <li>
-            <Link className={linkClass} href="/">
+            <Link className={linkClass} href="/convert">
               {f.image}
             </Link>
           </li>

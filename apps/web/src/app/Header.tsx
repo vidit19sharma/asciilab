@@ -45,7 +45,7 @@ export function Header(props: { route: Route }): JSX.Element {
               value="image"
               aria-controls="main"
               className={tabClass}
-              onClick={() => navigate("/")}
+              onClick={() => navigate("/convert")}
             >
               {strings.tabs.image}
             </Tabs.Trigger>

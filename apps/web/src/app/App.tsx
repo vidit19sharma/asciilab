@@ -15,18 +15,49 @@ import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
-import { type Route, useRoute } from "./router.ts";
+import { matchRoute, type Route, useRoute } from "./router.ts";
 import { useMediaQuery, WIDE_QUERY } from "./useMediaQuery.ts";
 
 // The FIGlet fonts are the bulk of the bundle; keep them off the `/` critical path.
 const loadText = () =>
   import("../workspaces/TextWorkspace.tsx").then((m) => ({ default: m.TextWorkspace }));
 const TextWorkspace = lazy(loadText);
+
+// Each page is its own chunk: converter code never loads on `/`, home code never on `/convert`.
+const loadHome = () => import("../pages/home/Home.tsx");
+const Home = lazy(() => loadHome().then((m) => ({ default: m.Home })));
+const loadImage = () => import("../workspaces/ImageWorkspace.tsx");
+const ImageWorkspace = lazy(() => loadImage().then((m) => ({ default: m.ImageWorkspace })));
+
+/** Starts the current route's chunk at boot, in parallel with React's first render (§9.1). */
+export function preloadRoute(path: string): void {
+  switch (matchRoute(path).kind) {
+    case "home":
+      loadHome().catch(() => undefined); // lazy() retries; the ErrorBoundary reports (D19)
+      return;
+    case "image":
+      loadImage().catch(() => undefined);
+      return;
+    case "text":
+    case "privacy":
+    case "about":
+    case "notFound":
+      return;
+  }
+}
+
+/** One viewport tall: the footer stays below the fold until the page swaps in (no visible shift). */
+function RouteFallback(): JSX.Element {
+  return (
+    <div role="status" aria-busy="true" className="min-h-dvh">
+      <span className="sr-only">{strings.status.loading}</span>
+    </div>
+  );
+}
 
 /** Same grid and stage height as TextWorkspace, so the chunk swaps in without a layout shift. */
 export function TextWorkspaceSkeleton(): JSX.Element {
@@ -62,7 +93,7 @@ export function TextWorkspaceSkeleton(): JSX.Element {
   );
 }
 
-// The landing sits below the fold and renders its engine samples (5 modes + dither) on the main
+// The landing sits below the fold and renders its engine dither sample on the main
 // thread. Its chunk is prefetched once the demo render (the LCP) has landed and the browser is
 // idle; it mounts only when the user scrolls or it enters the viewport, so neither the download
 // nor the sample renders compete with the demo render.
@@ -155,6 +186,14 @@ function HeroMascot(): JSX.Element | null {
 function Page(props: { route: Route }): JSX.Element {
   const r = props.route;
   switch (r.kind) {
+    case "home":
+      return (
+        <ErrorBoundary onRetry={reload}>
+          <Suspense fallback={<RouteFallback />}>
+            <Home />
+          </Suspense>
+        </ErrorBoundary>
+      );
     case "image":
       return (
         <>
@@ -166,7 +205,11 @@ function Page(props: { route: Route }): JSX.Element {
             display
             aside={<HeroMascot />}
           >
-            <ImageWorkspace />
+            <ErrorBoundary onRetry={reload}>
+              <Suspense fallback={<RouteFallback />}>
+                <ImageWorkspace />
+              </Suspense>
+            </ErrorBoundary>
           </Workspace>
           <DeferredLanding />
         </>

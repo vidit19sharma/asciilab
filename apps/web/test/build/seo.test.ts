@@ -14,11 +14,12 @@ test("sitemap.xml lists every indexable route with the build date", () => {
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   expect(locs).toEqual([
     "https://example.test/",
+    "https://example.test/convert",
     "https://example.test/text",
     "https://example.test/privacy",
     "https://example.test/about",
   ]);
-  expect(xml.match(/<lastmod>2026-10-28<\/lastmod>/g)).toHaveLength(4);
+  expect(xml.match(/<lastmod>2026-10-28<\/lastmod>/g)).toHaveLength(5);
   expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
 });
 

@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
 
-export const SITEMAP_PATHS: readonly string[] = ["/", "/text", "/privacy", "/about"];
+export const SITEMAP_PATHS: readonly string[] = ["/", "/convert", "/text", "/privacy", "/about"];
 
 export function robotsTxt(siteUrl: string): string {
   return `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`;
