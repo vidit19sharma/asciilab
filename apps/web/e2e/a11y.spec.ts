@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { waitForRender } from "./helpers.render.ts";
-import { gotoAndSettle } from "./helpers.ts";
+import { asPro, gotoAndSettle } from "./helpers.ts";
 
 /** The landing mounts only once scrolled toward; mount it so axe audits the whole page. */
 async function mountLanding(page: Page): Promise<void> {
@@ -11,7 +11,8 @@ async function mountLanding(page: Page): Promise<void> {
 }
 
 async function audit(page: Page, label: string): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // Thumbnails are aria-hidden decorative art (WCAG 1.4.3 incidental exception, D15).
+  const { violations } = await new AxeBuilder({ page }).exclude("[data-thumb]").analyze();
   const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   for (const v of violations.filter((x) => !blocking.includes(x))) {
     console.log(`[axe ${label}] ${v.impact ?? "?"} ${v.id}: ${v.help} (${v.nodes.length})`);
@@ -30,9 +31,19 @@ for (const theme of ["dark", "light"] as const) {
     test("/ has no serious or critical violations", async ({ page }) => {
       await gotoAndSettle(page, "/");
       await waitForRender(page);
+      await expect(page.getByRole("radiogroup", { name: "Style" })).toBeVisible();
+      await expect(page.locator("[data-thumb] > span:empty")).toHaveCount(0);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await mountLanding(page);
       await audit(page, `${theme} /`);
+    });
+
+    test("/ in Pro has no serious or critical violations", async ({ page }) => {
+      await asPro(page);
+      await gotoAndSettle(page, "/");
+      await waitForRender(page);
+      await expect(page.getByRole("combobox", { name: "Dither" })).toBeVisible();
+      await audit(page, `${theme} / pro`);
     });
 
     test("/text has no serious or critical violations", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { output, renderSeq, statusLine, uploadFixture, waitForRender } from "./helpers.render.ts";
-import { gotoAndSettle } from "./helpers.ts";
+import { asPro, gotoAndSettle } from "./helpers.ts";
 
 const trimRows = (s: string): string =>
   s
@@ -10,6 +10,7 @@ const trimRows = (s: string): string =>
     .trimEnd();
 
 test.beforeEach(async ({ page }) => {
+  await asPro(page);
   await gotoAndSettle(page, "/");
   await waitForRender(page);
 });

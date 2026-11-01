@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { output, waitForRender } from "./helpers.render.ts";
-import { gotoAndSettle } from "./helpers.ts";
+import { asPro, gotoAndSettle } from "./helpers.ts";
 
 const columns = (page: Page) => page.getByRole("slider", { name: "Columns" });
 const cols = async (page: Page): Promise<number> =>
@@ -8,6 +8,7 @@ const cols = async (page: Page): Promise<number> =>
 const invert = (page: Page) => page.getByRole("switch", { name: "Invert" });
 
 test.beforeEach(async ({ page }) => {
+  await asPro(page);
   await gotoAndSettle(page, "/");
   await waitForRender(page);
   await page.locator("body").click({ position: { x: 1, y: 1 } });

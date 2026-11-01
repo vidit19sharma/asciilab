@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { output, renderSeq, statusLine, waitForRender } from "./helpers.render.ts";
-import { gotoAndSettle } from "./helpers.ts";
+import { asPro, gotoAndSettle } from "./helpers.ts";
 
 const modeRadio = (page: Page, name: string): Locator =>
   page.getByRole("radiogroup", { name: "Mode" }).getByRole("radio", { name, exact: true });
@@ -21,6 +21,7 @@ async function rerender(page: Page, action: () => Promise<void>): Promise<string
 }
 
 test.beforeEach(async ({ page }) => {
+  await asPro(page);
   await gotoAndSettle(page, "/?a=0.5");
   await waitForRender(page);
 });

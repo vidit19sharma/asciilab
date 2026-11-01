@@ -1,7 +1,7 @@
 import { type BrowserContext, expect, type Page, type Request, test } from "@playwright/test";
 import { downloadFormat } from "./helpers.export.ts";
 import { output, renderSeq, uploadFixture, waitForRender } from "./helpers.render.ts";
-import { gotoAndSettle } from "./helpers.ts";
+import { asPro, gotoAndSettle } from "./helpers.ts";
 
 // Spec §4.6: after the initial load, no interaction may cause a network request other than a
 // same-origin GET of a hashed build asset (lazy route chunks, fonts). blob:/data: never leave
@@ -143,6 +143,10 @@ async function exerciseExports(page: Page, clipboard: boolean): Promise<void> {
   await page.keyboard.press("Escape");
   await downloadFormat(page, "png");
 }
+
+test.beforeEach(async ({ page }) => {
+  await asPro(page); // exerciseControls drives every Pro control
+});
 
 test("no network requests leave the device after load", async ({
   page,
