@@ -144,7 +144,8 @@ draw the bitmap from §2.2.
 ## 6. Theming and typography
 
 - Colour: `--accent` (amber `#f0b454`) on dark; `--text` ink on light. Existing tokens only.
-- `prefers-contrast: more`: `--text` in both themes.
+- `@media (prefers-contrast: more)` (existing block in `apps/web/src/index.css`): `--text` in
+  both themes.
 - Every `<pre>` showing Glyph sets `font-variant-ligatures: none` (JetBrains Mono merges `==`
   and `++` otherwise).
 - Line-height: 1.15 for rendered frames, 1 for the typographic mark.
@@ -220,8 +221,17 @@ moods (`waiting`, `done`, `sleeping`) are passed directly by the owning page/toa
 
 ### 7.5 Generation
 
+Add a package script to `apps/web/package.json` (`@asciilab/web`), same runner as
+`gen:fixtures`:
+
+```json
+"gen:mascot": "node scripts/gen-mascot.ts"
+```
+
+Run it with:
+
 ```bash
-pnpm --filter web exec tsx scripts/gen-mascot.ts
+pnpm -C apps/web gen:mascot
 ```
 
 Regeneration is deliberate: run the command, review the diff of `frames.ts`, update the
@@ -230,7 +240,8 @@ snapshot (§8). CI does not regenerate.
 ## 8. Testing
 
 - **Unit:** snapshot of `FRAMES` (and a check that `gen-mascot.ts` output equals the committed
-  file). Update with `pnpm --filter web test -u` after regenerating.
+  file). The `test` script is `vitest run`; update snapshots after regenerating with
+  `pnpm -C apps/web test -u` (forwards `-u` to `vitest run`).
 - **Component:** mood mapping in `useMascotMood`; reduced motion renders `idle` frame 0 and
   never advances.
 - **E2E:** hero mascot visible; static under emulated reduced motion; axe clean.
