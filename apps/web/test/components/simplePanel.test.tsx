@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetThumbnails, thumbDeps } from "../../src/app/useThumbnails.ts";
 import { StylePicker } from "../../src/components/Controls/StylePicker.tsx";
-import { appStore, DEMO_BACKGROUND } from "../../src/state/store.ts";
+import { appStore, DEMO_LOOK } from "../../src/state/store.ts";
 import { strings } from "../../src/strings.ts";
 
 declare global {
@@ -112,8 +112,8 @@ test("Pro-only values: caption describes the group; Reset all clears it", () => 
   expect(group?.hasAttribute("aria-describedby")).toBe(false);
 });
 
-test("the demo's own background is no Pro setting: no caption", () => {
-  appStore.getState().setOptions({ background: DEMO_BACKGROUND });
+test("the demo's own look is no Pro setting: no caption", () => {
+  appStore.getState().setOptions(DEMO_LOOK);
   appStore.getState().setRuntime({ demoLook: true });
   mountPicker();
   const group = container.querySelector('[role="radiogroup"]');

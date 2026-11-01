@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { INSPECTOR_KEY } from "../../src/state/inspector.ts";
-import { appStore, DEFAULT_SETTINGS, DEMO_BACKGROUND } from "../../src/state/store.ts";
+import { appStore, DEFAULT_SETTINGS, DEMO_LOOK } from "../../src/state/store.ts";
 import { serializeSettings, type UrlEnv, useUrlSync } from "../../src/state/urlState.ts";
 
 declare global {
@@ -67,39 +67,49 @@ test("useUrlSync: a settings change rewrites after the 100 ms debounce", () => {
   unmount();
 });
 
-test("useUrlSync: the demo's starting background never reaches the URL", () => {
-  const env = fakeEnv("");
-  const unmount = mount(env);
+const demoLook = (): void =>
   act(() => {
-    appStore.getState().setOptions({ background: DEMO_BACKGROUND });
+    appStore.getState().setOptions(DEMO_LOOK);
     appStore.getState().setRuntime({ demoLook: true });
   });
+
+test("useUrlSync: the demo's starting look never reaches the URL", () => {
+  const env = fakeEnv("");
+  const unmount = mount(env);
+  demoLook();
   vi.advanceTimersByTime(100);
   expect(env.calls.at(-1)).toBe("/");
   appStore.getState().setRuntime({ demoLook: false });
   unmount();
 });
 
-test("useUrlSync: Dark → Light after the demo is written as the user's choice", () => {
+test("useUrlSync: demo → Invert off writes the background the user now owns", () => {
   const env = fakeEnv("");
   const unmount = mount(env);
-  act(() => {
-    appStore.getState().setOptions({ background: DEMO_BACKGROUND });
-    appStore.getState().setRuntime({ demoLook: true });
-  });
-  act(() => appStore.getState().setOptions({ background: "dark" }));
-  act(() => appStore.getState().setOptions({ background: "light" }));
+  demoLook();
+  act(() => appStore.getState().setOptions({ invert: false }));
   vi.advanceTimersByTime(100);
-  expect(env.calls.at(-1)).toBe("/?bg=light");
+  // invert false is the default (no `i`); the transparent background is now the user's.
+  expect(env.calls.at(-1)).toBe("/?bg=transparent");
   unmount();
 });
 
-test("useUrlSync: the same background picked by the user is written", () => {
+test("useUrlSync: demo → Light is written with the demo's invert", () => {
   const env = fakeEnv("");
   const unmount = mount(env);
-  act(() => appStore.getState().setOptions({ background: DEMO_BACKGROUND }));
+  demoLook();
+  act(() => appStore.getState().setOptions({ background: "light" }));
   vi.advanceTimersByTime(100);
-  expect(env.calls.at(-1)).toBe("/?bg=light");
+  expect(env.calls.at(-1)).toBe("/?i=1&bg=light");
+  unmount();
+});
+
+test("useUrlSync: the same look set by the user is written", () => {
+  const env = fakeEnv("");
+  const unmount = mount(env);
+  act(() => appStore.getState().setOptions(DEMO_LOOK));
+  vi.advanceTimersByTime(100);
+  expect(env.calls.at(-1)).toBe("/?i=1&bg=transparent");
   unmount();
 });
 

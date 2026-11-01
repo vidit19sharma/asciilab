@@ -16,7 +16,6 @@ import {
   type AppState,
   appStore,
   DEFAULT_SETTINGS,
-  DEMO_BACKGROUND,
   type FontChoice,
   presetFor,
   type Settings,
@@ -198,12 +197,12 @@ export function serializeSettings(
   return qs === "" ? "" : `?${qs}`;
 }
 
-/** The user's settings: the demo's own starting background is not a choice to share or flag. */
+/** The user's settings: the demo's own starting look is not a choice to share or flag. */
 export function sharedSettings(s: Pick<AppState, "settings" | "demoLook">): Settings {
-  const { settings } = s;
-  if (!s.demoLook || settings.options.background !== DEMO_BACKGROUND) return settings;
-  const background = DEFAULT_SETTINGS.options.background;
-  return { ...settings, options: { ...settings.options, background } };
+  // demoLook clears on any background/invert patch, so while set both still hold DEMO_LOOK.
+  if (!s.demoLook) return s.settings;
+  const { background, invert } = DEFAULT_SETTINGS.options;
+  return { ...s.settings, options: { ...s.settings.options, background, invert } };
 }
 
 /** The query keys Simple can write: style presets, Size and Invert (spec §3). */

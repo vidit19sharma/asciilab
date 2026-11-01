@@ -102,13 +102,14 @@ test.each([
   ["resetRender", () => st().resetRender()],
   ["resetSection(tone)", () => st().resetSection("tone")],
   ["setOptions({ background })", () => st().setOptions({ background: "light" })],
+  ["setOptions({ invert })", () => st().setOptions({ invert: false })],
 ])("%s clears the demo look", (_name, act) => {
   st().setRuntime({ demoLook: true });
   act();
   expect(st().demoLook).toBe(false);
 });
 
-test("a reset that does not own background keeps the demo look", () => {
+test("a reset or patch that owns neither background nor invert keeps the demo look", () => {
   st().setRuntime({ demoLook: true });
   st().resetSection("size");
   st().setOptions({ cols: 90 });

@@ -12,7 +12,7 @@ import {
 } from "../../src/app/controller.ts";
 import { DEMO_KEY } from "../../src/app/demoPick.ts";
 import { type FrameSource, SourceError, type SourceInfo } from "../../src/sources/FrameSource.ts";
-import { appStore, DEMO_BACKGROUND } from "../../src/state/store.ts";
+import { appStore, DEMO_LOOK } from "../../src/state/store.ts";
 import { strings } from "../../src/strings.ts";
 
 const real = { ...deps };
@@ -114,7 +114,11 @@ function serveDemo(): { urls: string[]; names: string[] } {
   return { urls, names };
 }
 
-const background = (): string => appStore.getState().settings.options.background;
+const look = (): { background: string; invert: boolean } => {
+  const { background, invert } = appStore.getState().settings.options;
+  return { background, invert };
+};
+const DEFAULT_LOOK = { background: DEFAULT_OPTIONS.background, invert: DEFAULT_OPTIONS.invert };
 
 test("loadDemo(n) fetches /demo/n.png and decodes it as demo.png", async () => {
   const { urls, names } = serveDemo();
@@ -131,59 +135,63 @@ test("loadDemo() fetches the session's pose", async () => {
   expect(urls).toEqual(["/demo/4.png", "/demo/4.png"]);
 });
 
-test("the demo starts on the light background, flagged as the demo's look", async () => {
+test("the demo starts transparent + inverted, flagged as the demo's look", async () => {
   serveDemo();
   await loadDemo(1);
-  expect(background()).toBe(DEMO_BACKGROUND);
+  expect(look()).toEqual(DEMO_LOOK);
   expect(appStore.getState().demoLook).toBe(true);
 });
 
-test("choosing Light after the demo is the user's choice: an upload keeps it", async () => {
+test("demo → user picks Light → an upload keeps Light and the demo's invert", async () => {
   serveDemo();
   await loadDemo(1);
-  appStore.getState().setOptions({ background: "dark" });
   appStore.getState().setOptions({ background: "light" });
   expect(appStore.getState().demoLook).toBe(false);
   await loadBlob(new Blob(), "sample.png");
-  expect(background()).toBe("light");
+  expect(look()).toEqual({ background: "light", invert: true });
 });
 
-test("the demo keeps a background the URL or the user already chose", async () => {
+test("demo → Invert off → an upload keeps transparent, invert off", async () => {
   serveDemo();
-  appStore.getState().setOptions({ background: "transparent" });
   await loadDemo(1);
-  expect(background()).toBe("transparent");
+  appStore.getState().setOptions({ invert: false });
+  expect(appStore.getState().demoLook).toBe(false);
+  await loadBlob(new Blob(), "sample.png");
+  expect(look()).toEqual({ background: "transparent", invert: false });
+});
+
+test.each([
+  ["background", { background: "light" }],
+  ["invert", { invert: true }],
+] as const)("the demo keeps its look off when the URL or user set %s", async (_k, patch) => {
+  serveDemo();
+  appStore.getState().setOptions(patch);
+  const before = look();
+  await loadDemo(1);
+  expect(look()).toEqual(before);
   expect(appStore.getState().demoLook).toBe(false);
 });
 
-test("a failed demo load leaves the background alone", async () => {
+test("a failed demo load leaves the look alone", async () => {
   deps.fetch = () => Promise.resolve(new Response(null, { status: 404 }));
   await loadDemo(2);
-  expect(background()).toBe(DEFAULT_OPTIONS.background);
+  expect(look()).toEqual(DEFAULT_LOOK);
   expect(appStore.getState().demoLook).toBe(false);
 });
 
-test("a dropped image after the demo gets the default background back", async () => {
+test("a dropped image after the untouched demo gets both defaults back", async () => {
   serveDemo();
   await loadDemo(1);
   await loadBlob(new Blob(), "mine.png");
-  expect(background()).toBe(DEFAULT_OPTIONS.background);
+  expect(look()).toEqual(DEFAULT_LOOK);
   expect(appStore.getState().demoLook).toBe(false);
 });
 
-test("a dropped image keeps a background the user picked over the demo's", async () => {
-  serveDemo();
-  await loadDemo(1);
-  appStore.getState().setOptions({ background: "transparent" });
-  await loadBlob(new Blob(), "mine.png");
-  expect(background()).toBe("transparent");
-});
-
-test("Reset all restores the default background and keeps the demo image", async () => {
+test("Reset all restores the default look and keeps the demo image", async () => {
   serveDemo();
   await loadDemo(1);
   appStore.getState().resetAll();
-  expect(background()).toBe(DEFAULT_OPTIONS.background);
+  expect(look()).toEqual(DEFAULT_LOOK);
   expect(hasFrame()).toBe(true);
 });
 

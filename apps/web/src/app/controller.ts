@@ -2,7 +2,7 @@ import { type CellBuffer, DEFAULT_OPTIONS, type Frame, type RenderOptions } from
 import { useSyncExternalStore } from "react";
 import { type FrameSource, SourceError } from "../sources/FrameSource.ts";
 import { ImageSource } from "../sources/ImageSource.ts";
-import { appStore, DEMO_BACKGROUND } from "../state/store.ts";
+import { appStore, DEMO_LOOK } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { EngineClient } from "../worker/client.ts";
 import { type DemoPick, pickDemo } from "./demoPick.ts";
@@ -67,21 +67,22 @@ function replace(next: FrameSource | null): void {
 /** `remote` loads (demo, URL) fail as decode/CORS errors when offline; say what actually happened. */
 type LoadKind = "file" | "url" | "demo";
 
-/** The demo starts on its own background; any other image gets the default back. */
+/** The demo starts on its own look; any other image gets the defaults back if it still shows. */
 function applyDemoLook(kind: LoadKind): void {
   const { settings, demoLook, setOptions, setRuntime } = appStore.getState();
-  const { background } = settings.options;
+  const { background, invert } = settings.options;
   switch (kind) {
     case "demo":
-      if (background !== DEFAULT_OPTIONS.background) return; // the URL or the user chose one
-      setOptions({ background: DEMO_BACKGROUND });
+      // The URL or the user already chose one of them: leave both alone.
+      if (background !== DEFAULT_OPTIONS.background || invert !== DEFAULT_OPTIONS.invert) return;
+      setOptions(DEMO_LOOK); // clears demoLook, so the flag is set after
       setRuntime({ demoLook: true });
       return;
     case "file":
     case "url":
       if (!demoLook) return;
-      setRuntime({ demoLook: false });
-      if (background === DEMO_BACKGROUND) setOptions({ background: DEFAULT_OPTIONS.background });
+      // Still the untouched demo look (any change cleared the flag): revert both.
+      setOptions({ background: DEFAULT_OPTIONS.background, invert: DEFAULT_OPTIONS.invert });
       return;
   }
 }

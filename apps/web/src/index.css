@@ -27,6 +27,10 @@
   --accent-soft: rgb(122 222 82 / 0.14);
   --stage: #050506;
   --success: #4fd1c5;
+  /* Transparent-render plate: a checker to be felt, not seen. */
+  --plate-checker-a: #121214;
+  --plate-checker-b: #161619;
+  --plate-checker-text: var(--text);
   --danger: #ff6b6b;
   --control: #6f6f78;
   --shadow-sm-v: none;
@@ -50,6 +54,9 @@
   --accent-soft: rgb(54 123 36 / 0.1);
   --stage: #fcfcfd;
   --success: #0e7c83;
+  --plate-checker-a: #d4d4d8;
+  --plate-checker-b: #f4f4f5;
+  --plate-checker-text: #161618;
   --danger: #c92a2a;
   --control: #85858e;
   --shadow-sm-v: 0 1px 2px rgb(21 21 24 / 0.06);
@@ -224,6 +231,10 @@ body {
   }
 }
 @media (prefers-contrast: more) {
+  /* The checker flattens to its first tile: glyph contrast never drops on the lighter one. */
+  :root[data-theme] {
+    --plate-checker-b: var(--plate-checker-a);
+  }
   .material-bar,
   .material-sheet {
     background-color: color-mix(in srgb, var(--surface) 97%, transparent);

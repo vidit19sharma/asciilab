@@ -1,5 +1,4 @@
 import {
-  type Background,
   type CellBuffer,
   DEFAULT_OPTIONS,
   type FontName,
@@ -59,11 +58,14 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
 });
 
 /**
- * The demo's starting background. The mascot's near-black hair and shirt sit on transparency:
- * on the dark plate both composite to black and vanish, and invert turns the backdrop into a
- * wall of `@`. On white paper the backdrop is blank and the dark areas draw as ink.
+ * The demo's starting look. The mascot's near-black hair and shirt sit on transparency: on a
+ * dark plate they vanish. Inverted on the transparent plate the dark areas draw dense, the
+ * backdrop stays blank, and the stage's theme-aware checker shows through (no white rectangle).
  */
-export const DEMO_BACKGROUND: Background = "light";
+export const DEMO_LOOK: Readonly<{ background: "transparent"; invert: true }> = Object.freeze({
+  background: "transparent",
+  invert: true,
+} as const satisfies Partial<RenderOptions>);
 
 export type Status = "idle" | "loading" | "rendering" | "ready" | "error";
 
@@ -89,7 +91,7 @@ export interface RuntimeState {
   defaultCols: number;
   /** Simple or Pro inspector; a URL with Pro-only values forces Pro for the session only. */
   inspector: InspectorMode;
-  /** The demo set DEMO_BACKGROUND itself: not a user choice, so the URL omits it. */
+  /** The demo set DEMO_LOOK itself: not a user choice, so the URL omits it. */
   demoLook: boolean;
 }
 
@@ -149,8 +151,9 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
     set(({ settings }) => {
       const options = { ...settings.options, ...patch };
       const rampPreset = patch.ramp === undefined ? settings.rampPreset : presetFor(patch.ramp);
-      // Any background set here is a choice; the demo re-flags its own look after this call.
-      const own = patch.background === undefined ? {} : { demoLook: false };
+      // A background or invert set here is a choice; the demo re-flags its look after this call.
+      const own =
+        patch.background === undefined && patch.invert === undefined ? {} : { demoLook: false };
       return { settings: { ...settings, options, rampPreset }, ...own };
     }),
   setSettings: (patch) =>
@@ -178,8 +181,9 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
         next.rampPreset = DEFAULT_SETTINGS.rampPreset;
         next.calibrate = DEFAULT_SETTINGS.calibrate;
       }
-      const ownsBackground = SECTION_KEYS[name].includes("background");
-      return ownsBackground ? { settings: next, demoLook: false } : { settings: next };
+      const keys: readonly string[] = SECTION_KEYS[name];
+      const ownsLook = keys.includes("background") || keys.includes("invert");
+      return ownsLook ? { settings: next, demoLook: false } : { settings: next };
     }),
   resetAll: () =>
     set(({ defaultCols }) => ({ settings: defaultSettings(defaultCols), demoLook: false })),

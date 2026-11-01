@@ -26,8 +26,10 @@ const SURFACE: Record<Background, CSSProperties> = {
   dark: { background: "#000", color: "#e8e8ea" },
   light: { background: "#fff", color: "#161618" },
   transparent: {
-    background: "repeating-conic-gradient(#d4d4d8 0 25%, #f4f4f5 0 50%) 0 0 / 16px 16px",
-    color: "#161618",
+    // Theme-aware tokens (index.css): a subtle dark checker on the dark UI, light on light.
+    background:
+      "repeating-conic-gradient(var(--plate-checker-a) 0 25%, var(--plate-checker-b) 0 50%) 0 0 / 16px 16px",
+    color: "var(--plate-checker-text)",
   },
 };
 

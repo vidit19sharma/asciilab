@@ -28,9 +28,39 @@ test("?demo=N renders that pose and leaves no trace in the URL", async ({ page }
   await waitForRender(page);
   await expect(statusLine(page)).toHaveText(/\d+ × \d+ cells · tone · \d+ ms/);
   expect(new URL(page.url()).search).toBe("");
-  // The demo starts on white paper; the setting shows it, the URL does not.
+  // The demo starts transparent + inverted; the controls show it, the URL does not.
   const background = page.getByRole("radiogroup", { name: "Background" });
-  await expect(background.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
+  await expect(background.getByRole("radio", { name: "Transparent", exact: true })).toBeChecked();
+  await expect(page.getByLabel("Invert", { exact: true })).toBeChecked();
+});
+
+test("demo → Invert off writes the background it leaves; an upload restores the defaults", async ({
+  page,
+}) => {
+  await gotoAndSettle(page, "/?demo=1");
+  await waitForRender(page);
+  const invert = page.getByLabel("Invert", { exact: true });
+  await invert.uncheck();
+  await expect(page).toHaveURL(/\?bg=transparent$/);
+  await invert.check();
+  await expect(page).toHaveURL(/\?i=1&bg=transparent$/);
+  // A user-chosen look survives an upload.
+  const before = await renderSeq(page);
+  await uploadFixture(page, "sample.png");
+  await waitForRender(page, before);
+  await expect(page).toHaveURL(/\?i=1&bg=transparent$/);
+});
+
+test("an upload over the untouched demo goes back to Dark, invert off", async ({ page }) => {
+  await gotoAndSettle(page, "/?demo=1");
+  await waitForRender(page);
+  const before = await renderSeq(page);
+  await uploadFixture(page, "sample.png");
+  await waitForRender(page, before);
+  const background = page.getByRole("radiogroup", { name: "Background" });
+  await expect(background.getByRole("radio", { name: "Dark", exact: true })).toBeChecked();
+  await expect(page.getByLabel("Invert", { exact: true })).not.toBeChecked();
+  expect(new URL(page.url()).search).toBe("");
 });
 
 test("the random pose sticks for the session", async ({ page }) => {
