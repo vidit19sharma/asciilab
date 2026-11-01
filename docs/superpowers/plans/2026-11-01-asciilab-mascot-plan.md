@@ -52,7 +52,7 @@ Node ≥ 22.18 (type stripping, `import.meta.main`). **No new dependencies.**
 | D8 | Stage placements | `StageMascot` overlays the OutputPane scroller when the image stage has no cells (mood from store: working / error / waiting) or the `/text` banner text is empty (waiting → sleeping after 30 s); `TextWorkspaceSkeleton` shows `working`. |
 | D9 | §8 "snapshot of FRAMES" | Snapshot a compact per-mood digest (`cols`, `fps`, `length`, `frames[0]`) — reviewable; full equality is the regenerate test. |
 | D10 | `frames.ts` formatting | The generator runs the repo's Biome binary on the file it writes, so `pnpm lint` stays green and the regenerate test compares data (`toEqual`), not bytes. |
-| D11 | Error slit "1 px high", squint stroke | Implemented literally (`SLIT_H = 1`, squint stroke 4 px). If the eyes do not read in the 40-col frame when reviewed in Task 2, stop and file a `SPEC NOTE` — do not silently change the spec. |
+| D11 | Error slit "1 px high", squint stroke | **Resolved:** `SLIT_H = 1` was invisible at 40 cols (Task 2 review), so it is now `SLIT_H = 6` (≥ 1.3 cell rows at ~4.2 px/row; eye width kept; spec §4 amended). Squint stroke stays 4 px. |
 
 ---
 

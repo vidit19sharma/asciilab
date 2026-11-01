@@ -28,7 +28,7 @@ const GLOW_R1 = 84;
 const FLOOR = Math.round(255 * 0.18);
 /** 4×4 subsamples per pixel stand in for canvas antialiasing. */
 const SS = 4;
-const SLIT_H = 1;
+const SLIT_H = 6;
 const SQUINT_W = 4;
 
 export type Eyes = "open" | "closed" | "squint" | "slit";

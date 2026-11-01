@@ -104,7 +104,7 @@ Decisions on the table:
 - "Gamma eases back" in `working` means: on landing, the component drops to `idle` frames. No
   interpolated frames.
 - `error` uses `contrast: -0.4` relative to the default. Flat-line eyes = eye holes become a
-  1 px high slit.
+  6 px high slit (eye width), because ≥ 1.3 cell rows at 40 cols (~4.2 px/row) is needed to read; 1 px averaged away.
 - Blink dim frame = the idle frame re-rendered at `gamma: 1.3`.
 - `sleeping` `z` glyphs are overlaid on the frame strings at generation time, one frame per
   row step (fps 1).
