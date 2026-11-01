@@ -44,7 +44,7 @@ export function TextWorkspaceSkeleton(): JSX.Element {
           <Mascot
             mood="working"
             size={40}
-            className="pointer-events-none absolute inset-0 m-auto h-max w-max text-[6px]"
+            className="pointer-events-none absolute inset-0 m-auto h-max w-max text-[7px]"
           />
         </div>
         <div className="min-h-5" />
@@ -127,7 +127,7 @@ function Workspace(props: {
   usePageMeta(props.title);
   return (
     <>
-      <div className="mx-auto flex max-w-[1440px] items-end justify-between gap-8 px-4 pt-10 md:px-6 pb-8 md:pt-12">
+      <div className="mx-auto flex max-w-[1440px] items-end justify-start gap-10 px-4 pt-10 md:px-6 pb-8 md:pt-12">
         <div className="min-w-0">
           <h1 className={`text-h1 text-balance ${props.display === true ? "md:text-display" : ""}`}>
             {props.h1}

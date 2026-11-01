@@ -12,7 +12,8 @@ const font = (pkg: string, file: string): string =>
   ).toString("base64");
 
 // Standard-ramp glyphs only (" .:-=+*#%@"): nothing to HTML-escape.
-const art = FRAMES[48].idle!.frames[0]!;
+// Frame 1: of the first 3 breathe seeds its right scallop tapers without stray-dot debris at 600 px.
+const art = FRAMES[48].idle!.frames[1]!;
 const mark = `data:image/svg+xml;base64,${Buffer.from(glyphSvg()).toString("base64")}`;
 
 const html = `<!doctype html><html><head><style>

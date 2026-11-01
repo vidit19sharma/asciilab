@@ -20,7 +20,7 @@ test("only the §5 placements are generated", () => {
   const moods = (s: MascotSize): string[] => Object.keys(FRAMES[s]).sort();
   expect(moods(40)).toEqual(["done", "error", "idle", "sleeping", "waiting", "working"]);
   expect(moods(48)).toEqual(["idle", "sleeping"]);
-  expect(moods(64)).toEqual(["idle"]);
+  expect(moods(64)).toEqual(["done", "idle"]);
 });
 
 test("every frame is a cols-wide grid of standard-ramp glyphs with a fixed row count", () => {

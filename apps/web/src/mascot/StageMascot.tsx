@@ -12,7 +12,7 @@ export function StageMascot(props: { banner: boolean }): JSX.Element {
     <Mascot
       mood={live === "idle" ? resting : live}
       size={40}
-      className="pointer-events-none absolute inset-0 m-auto h-max w-max text-[6px]"
+      className="pointer-events-none absolute inset-0 m-auto h-max w-max text-[7px]"
     />
   );
 }

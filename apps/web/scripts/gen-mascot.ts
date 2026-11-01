@@ -29,7 +29,7 @@ const FLOOR = Math.round(255 * 0.18);
 /** 4×4 subsamples per pixel stand in for canvas antialiasing. */
 const SS = 4;
 const SLIT_H = 6;
-const SQUINT_W = 4;
+const SQUINT_W = 6;
 
 export type Eyes = "open" | "closed" | "squint" | "slit";
 export interface Pose {
@@ -181,10 +181,10 @@ function idleShot(i: number): Shot {
 
 const PLANS: Readonly<Record<Mood, MoodPlan>> = {
   idle: { fps: 5, shots: seq(20, idleShot) },
-  // 6 s at 5 fps; the last 3 frames glance 2 px toward the drop zone / text field.
+  // 6 s at 5 fps; the last 3 frames glance 4 px toward the drop zone / text field.
   waiting: {
     fps: 5,
-    shots: seq(30, (i) => (i >= 27 ? { seed: seed(i), pose: { eyeShift: 2 } } : { seed: seed(i) })),
+    shots: seq(30, (i) => (i >= 27 ? { seed: seed(i), pose: { eyeShift: 4 } } : { seed: seed(i) })),
   },
   working: { fps: 10, shots: seq(3, (i) => ({ seed: seed(i), opts: { ditherStrength: 1 } })) },
   // Flash at gamma 1.6, hold the squint 400 ms, land on idle frame 0 (non-looping).
@@ -212,7 +212,7 @@ const PLANS: Readonly<Record<Mood, MoodPlan>> = {
 const PLACED: Readonly<Record<MascotSize, readonly Mood[]>> = {
   40: ["idle", "waiting", "working", "done", "error", "sleeping"],
   48: ["idle", "sleeping"],
-  64: ["idle"],
+  64: ["idle", "done"],
 };
 const SIZES: readonly MascotSize[] = [40, 48, 64];
 

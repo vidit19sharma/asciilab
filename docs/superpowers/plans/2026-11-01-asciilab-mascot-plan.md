@@ -44,15 +44,15 @@ Node ≥ 22.18 (type stripping, `import.meta.main`). **No new dependencies.**
 |---|---|---|
 | D1 | Spec §7.1 says the bitmap lives inside `gen-mascot.ts`, §5 says icons/OG draw it too | `gen-mascot.ts` exports `glyphBitmap()`, `buildFrames()`, `glyphSvg()`; its write step runs only under `import.meta.main`, so `gen-icons.ts`/`gen-og.ts`/tests import it without side effects. No separate module. |
 | D2 | Pure-TS raster vs `render.mjs` canvas output | Same geometry/gradient constants as `/tmp/mascot/C/render.mjs` (candidate 1: radial, `cy 0.52`, floor 0.18); output matches `out.json` visually, not byte-for-byte (antialiasing differs). Review by eye in Task 2. |
-| D3 | Frame sequences (§4 timing "encoded by frame index") | `idle` 5 fps × 20 (18 breathe, 1 eyes-filled, 1 dim at gamma 0.6); `waiting` 5 fps × 30 (27 breathe, 3 glance +2 px right); `working` 10 fps × 3; `done` 5 fps × 4 (flash at gamma 1.6 + `^ ^`, 2 squint, idle frame 0 — non-looping, holds last); `error` 1 frame; `sleeping` 1 fps × 4 (gamma 0.6, `z` drift; engine gamma < 1 darkens). Duplicate strings are emitted once as `const fN` and referenced, keeping the §7.2 shape. |
+| D3 | Frame sequences (§4 timing "encoded by frame index") | `idle` 5 fps × 20 (18 breathe, 1 eyes-filled, 1 dim at gamma 0.6); `waiting` 5 fps × 30 (27 breathe, 3 glance +4 px right); `working` 10 fps × 3; `done` 5 fps × 4 (flash at gamma 1.6 + `^ ^`, 2 squint, idle frame 0 — non-looping, holds last); `error` 1 frame; `sleeping` 1 fps × 4 (gamma 0.6, `z` drift; engine gamma < 1 darkens). Duplicate strings are emitted once as `const fN` and referenced, keeping the §7.2 shape. |
 | D4 | `done` loops? | Only `done` is non-looping (`ONCE` set in the component). |
 | D5 | "Later instance shows a static frame" — which frame | Frame 0 of its own mood (reduced motion still forces `idle` frame 0). Ownership is claimed at mount, released at unmount; no hand-off. |
 | D6 | Hero "beside the demo image" without a redesign | Optional `aside` slot on `Workspace` (App.tsx): mascot right of the h1/lede, `hidden lg:block`, 5 px glyphs. |
-| D7 | Toast placement for a 40-col frame | **Revised (Task 5 review):** no toast ghost (a 3 px frame was a smudge over the art and never held the lock). Copy / link-copied success bumps runtime `celebrations`; `useMascotMood` returns `done` for 900 ms after a bump and the 64-col hero plays it (≥ 1024 px; nothing below — accepted restraint). |
+| D7 | Toast placement for a 40-col frame | **Revised (Task 5 review):** no toast ghost (a 3 px frame was a smudge over the art and never held the lock). Copy / link-copied success bumps runtime `celebrations`; `useMascotMood` returns `done` for 900 ms after a bump and the 64-col hero plays it — size 64 carries `idle` + `done` (≥ 1024 px; nothing below — accepted restraint). |
 | D8 | Stage placements | `StageMascot` overlays the OutputPane scroller when the image stage has no cells (mood from store: working / error / waiting) or the `/text` banner text is empty (waiting → sleeping after 30 s); `TextWorkspaceSkeleton` shows `working`. |
 | D9 | §8 "snapshot of FRAMES" | Snapshot a compact per-mood digest (`cols`, `fps`, `length`, `frames[0]`) — reviewable; full equality is the regenerate test. |
 | D10 | `frames.ts` formatting | The generator runs the repo's Biome binary on the file it writes, so `pnpm lint` stays green and the regenerate test compares data (`toEqual`), not bytes. |
-| D11 | Error slit "1 px high", squint stroke | **Resolved:** `SLIT_H = 1` was invisible at 40 cols (Task 2 review), so it is now `SLIT_H = 6` (≥ 1.3 cell rows at ~4.2 px/row; eye width kept; spec §4 amended). Squint stroke stays 4 px. |
+| D11 | Error slit "1 px high", squint stroke | **Resolved:** `SLIT_H = 1` was invisible at 40 cols (Task 2 review), so it is now `SLIT_H = 6` (≥ 1.3 cell rows at ~4.2 px/row; eye width kept; spec §4 amended). Squint stroke is 6 px and the glance 4 px (4 px / 2 px did not read at hero / 40 cols — visual QA). |
 
 ---
 
@@ -345,7 +345,7 @@ test("only the §5 placements are generated", () => {
   const moods = (s: MascotSize): string[] => Object.keys(FRAMES[s]).sort();
   expect(moods(40)).toEqual(["done", "error", "idle", "sleeping", "waiting", "working"]);
   expect(moods(48)).toEqual(["idle", "sleeping"]);
-  expect(moods(64)).toEqual(["idle"]);
+  expect(moods(64)).toEqual(["done", "idle"]);
 });
 
 test("every frame is a cols-wide grid of standard-ramp glyphs with a fixed row count", () => {
@@ -473,7 +473,7 @@ const PLANS: Readonly<Record<Mood, MoodPlan>> = {
 const PLACED: Readonly<Record<MascotSize, readonly Mood[]>> = {
   40: ["idle", "waiting", "working", "done", "error", "sleeping"],
   48: ["idle", "sleeping"],
-  64: ["idle"],
+  64: ["idle", "done"],
 };
 const SIZES: readonly MascotSize[] = [40, 48, 64];
 
