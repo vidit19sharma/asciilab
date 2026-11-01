@@ -95,9 +95,9 @@ build time. Seeds are fixed, so output is deterministic.
 | `idle` | default, home hero, 404 | Breathe: 3 noise seeds cycle at 5 fps. Blink every 4 s: eyes fill for 150 ms, then the whole body dims for one frame (cursor-blink). |
 | `waiting` | empty stage, `/text` placeholder | Breathe + eyes glance toward the drop zone / text area every 6 s (eye holes shift 2 px in the bitmap). |
 | `working` | render in flight | `ditherStrength` 0.7 → 1.0, seeds cycle at 10 fps (body "boils"). Returns to base when the frame lands. |
-| `done` | export / copy succeeded | One frame at `gamma: 0.6` (body flashes to dense glyphs), eyes become `^ ^` squints, held 400 ms, then back to `idle`. |
+| `done` | export / copy succeeded | One frame at `gamma: 1.6` (body flashes to dense glyphs), eyes become `^ ^` squints, held 400 ms, then back to `idle`. |
 | `error` | render / load failed | `contrast` drops, bitmap squashed 10 % vertically (deflates), flat-line eyes. Persists until dismissed. |
-| `sleeping` | 404 after 10 s idle; `/text` with nothing typed for 30 s | `gamma: 1.3` (dim), eyes closed, two `z` glyphs drift up-right one row per second. |
+| `sleeping` | 404 after 10 s idle; `/text` with nothing typed for 30 s | `gamma: 0.6` (dim), eyes closed, two `z` glyphs drift up-right one row per second. |
 
 Decisions on the table:
 
@@ -105,7 +105,7 @@ Decisions on the table:
   interpolated frames.
 - `error` uses `contrast: -0.4` relative to the default. Flat-line eyes = eye holes become a
   6 px high slit (eye width), because ≥ 1.3 cell rows at 40 cols (~4.2 px/row) is needed to read; 1 px averaged away.
-- Blink dim frame = the idle frame re-rendered at `gamma: 1.3`.
+- Blink dim frame = the idle frame re-rendered at `gamma: 0.6` (engine gamma < 1 darkens → sparser glyphs, > 1 brightens → denser).
 - `sleeping` `z` glyphs are overlaid on the frame strings at generation time, one frame per
   row step (fps 1).
 - Timing for blink, glance, and the `done` hold is driven by the component's frame index, not

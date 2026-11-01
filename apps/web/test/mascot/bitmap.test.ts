@@ -1,3 +1,4 @@
+// @vitest-environment node
 // apps/web/test/mascot/bitmap.test.ts
 import { describe, expect, test } from "vitest";
 import { BASE_POSE, glyphBitmap, H, W } from "../../scripts/gen-mascot.ts";
@@ -45,11 +46,13 @@ describe("glyphBitmap", () => {
     expect(alpha(glance, 52, 58)).toBe(0);
   });
 
-  test("squint eyes punch a chevron apex; slit eyes are 1 px high", () => {
+  test("squint eyes punch a chevron apex; slit eyes are a 6 px band", () => {
     expect(alpha(glyphBitmap({ ...BASE_POSE, eyes: "squint" }), 47, 52)).toBeLessThan(64);
     const slit = glyphBitmap({ ...BASE_POSE, eyes: "slit" });
-    expect(alpha(slit, 47, 58)).toBeLessThan(200);
-    expect(alpha(slit, 47, 52)).toBe(255);
+    expect(alpha(slit, 47, 55)).toBe(0);
+    expect(alpha(slit, 47, 60)).toBe(0);
+    expect(alpha(slit, 47, 54)).toBe(255);
+    expect(alpha(slit, 47, 61)).toBe(255);
   });
 
   test("squash 0.9 deflates the body toward the bottom edge", () => {

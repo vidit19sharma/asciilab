@@ -41,7 +41,9 @@ test("sequences encode breathing, blink, the done hold and the sleeping z's", ()
   expect(idle[1]).not.toBe(idle[0]);
   expect(idle[18]).not.toBe(idle[0]);
   expect(FRAMES[40].done!.frames.at(-1)).toBe(idle[0]);
-  for (const f of FRAMES[48].sleeping!.frames) expect(f.match(/z/g)).toHaveLength(2);
+  for (const s of [40, 48] as const) {
+    for (const f of FRAMES[s].sleeping!.frames) expect(f.match(/z/g)).toHaveLength(2);
+  }
 });
 
 test("frames.ts stays under 15 KB gzipped", () => {

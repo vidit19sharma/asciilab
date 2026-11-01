@@ -175,7 +175,7 @@ const SQUINT: Partial<Pose> = { eyes: "squint" };
 /** 4 s at 5 fps: breathe, then eyes fill (blink), then one dim frame (cursor-blink). */
 function idleShot(i: number): Shot {
   if (i === 18) return { seed: 1, pose: { eyes: "closed" } };
-  if (i === 19) return { seed: 1, opts: { gamma: 1.3 } };
+  if (i === 19) return { seed: 1, opts: { gamma: 0.6 } };
   return { seed: seed(i) };
 }
 
@@ -187,11 +187,11 @@ const PLANS: Readonly<Record<Mood, MoodPlan>> = {
     shots: seq(30, (i) => (i >= 27 ? { seed: seed(i), pose: { eyeShift: 2 } } : { seed: seed(i) })),
   },
   working: { fps: 10, shots: seq(3, (i) => ({ seed: seed(i), opts: { ditherStrength: 1 } })) },
-  // Flash at gamma 0.6, hold the squint 400 ms, land on idle frame 0 (non-looping).
+  // Flash at gamma 1.6, hold the squint 400 ms, land on idle frame 0 (non-looping).
   done: {
     fps: 5,
     shots: [
-      { seed: 1, pose: SQUINT, opts: { gamma: 0.6 } },
+      { seed: 1, pose: SQUINT, opts: { gamma: 1.6 } },
       { seed: 2, pose: SQUINT },
       { seed: 3, pose: SQUINT },
       { seed: 1 },
@@ -203,7 +203,7 @@ const PLANS: Readonly<Record<Mood, MoodPlan>> = {
   },
   sleeping: {
     fps: 1,
-    shots: seq(4, () => ({ seed: 1, pose: { eyes: "closed" }, opts: { gamma: 1.3 } })),
+    shots: seq(4, () => ({ seed: 1, pose: { eyes: "closed" }, opts: { gamma: 0.6 } })),
     zzz: true,
   },
 };
