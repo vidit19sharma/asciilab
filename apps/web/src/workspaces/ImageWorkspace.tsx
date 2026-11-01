@@ -30,7 +30,6 @@ function padX(el: Element): number {
 /** Phones only: vaul and the sheet load as their own chunk, off the desktop critical path. */
 const Sheet = lazy(() => import("../components/ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
 
-
 /** Without a `c` URL param, make the default column count fit the pane at the current font. */
 function fitDefaultCols(): void {
   if (colsFitted) return;
