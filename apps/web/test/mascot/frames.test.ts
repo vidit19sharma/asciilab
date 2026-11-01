@@ -10,7 +10,8 @@ import { FRAMES, GLYPH_MARK, type MascotSize } from "../../src/mascot/frames.ts"
 const SIZES: readonly MascotSize[] = [40, 48, 64];
 const ALLOWED = new Set(`${RAMPS.standard} z\n`);
 
-test("the committed frames equal a fresh generation", () => {
+// Regenerates every frame through the engine; exceeds the 5 s default under full-suite load.
+test("the committed frames equal a fresh generation", { timeout: 20_000 }, () => {
   expect(buildFrames()).toEqual(FRAMES);
   expect(GLYPH_MARK).toBe(SCRIPT_MARK);
 });

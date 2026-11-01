@@ -129,8 +129,8 @@ Exhaustive. Anything not listed here does not get Glyph.
 | Converter empty stage | rendered | 40 | `waiting` |
 | `/text` placeholder | rendered | 40 | `waiting` → `sleeping` |
 | Loading skeleton | rendered | 40 | `working` |
-| Export / copy success toast | rendered | 40 | `done` |
-| Render / load failure | rendered | 40 | `error` |
+| Export / copy success → the hero plays `done` (≥ 1024 px; no surface below) | rendered | 64 | `done` |
+| Render / load failure (when the stage has no art; with art present the existing status line reports the error) | rendered | 40 | `error` |
 | 404 | rendered | 48 | `idle` → `sleeping` |
 | CLI `--help` banner | typographic | — | — |
 | README header | typographic | — | — |

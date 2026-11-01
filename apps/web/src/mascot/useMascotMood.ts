@@ -25,8 +25,20 @@ export function moodFor(status: Status): Mood {
   }
 }
 
+/** How long a copy success shows `done` before the status mood returns. */
+export const DONE_MS = 900;
+
+/** Status mood, or `done` for DONE_MS after each `celebrations` bump since mount. */
 export function useMascotMood(): Mood {
-  return useAppStore((s) => moodFor(activeStatus(s)));
+  const status = useAppStore((s) => moodFor(activeStatus(s)));
+  const celebrations = useAppStore((s) => s.celebrations);
+  const [seen, setSeen] = useState(celebrations);
+  useEffect(() => {
+    if (celebrations === seen) return;
+    const id = setTimeout(() => setSeen(celebrations), DONE_MS);
+    return () => clearTimeout(id);
+  }, [celebrations, seen]);
+  return celebrations === seen ? status : "done";
 }
 
 /** True once `ms` have passed since mount; owners remount (or unmount) to reset it. */

@@ -70,6 +70,8 @@ export interface RuntimeState {
   error: string | null;
   notice: string | null;
   flash: string | null;
+  /** Bumped on every copy success; the hero plays `done` once per bump. */
+  celebrations: number;
   plainText: boolean;
   measuredAspect: number | null;
   calibratedRamp: string | null;
@@ -100,6 +102,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   error: null,
   notice: null,
   flash: null,
+  celebrations: 0,
   plainText: false,
   measuredAspect: null,
   calibratedRamp: null,

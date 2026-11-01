@@ -48,7 +48,7 @@ Node ≥ 22.18 (type stripping, `import.meta.main`). **No new dependencies.**
 | D4 | `done` loops? | Only `done` is non-looping (`ONCE` set in the component). |
 | D5 | "Later instance shows a static frame" — which frame | Frame 0 of its own mood (reduced motion still forces `idle` frame 0). Ownership is claimed at mount, released at unmount; no hand-off. |
 | D6 | Hero "beside the demo image" without a redesign | Optional `aside` slot on `Workspace` (App.tsx): mascot right of the h1/lede, `hidden lg:block`, 5 px glyphs. |
-| D7 | Toast placement for a 40-col frame | Floats above the ExportBar flash text (`absolute bottom-full`, 3 px glyphs) only while the flash is `copied`/`linkCopied`. |
+| D7 | Toast placement for a 40-col frame | **Revised (Task 5 review):** no toast ghost (a 3 px frame was a smudge over the art and never held the lock). Copy / link-copied success bumps runtime `celebrations`; `useMascotMood` returns `done` for 900 ms after a bump and the 64-col hero plays it (≥ 1024 px; nothing below — accepted restraint). |
 | D8 | Stage placements | `StageMascot` overlays the OutputPane scroller when the image stage has no cells (mood from store: working / error / waiting) or the `/text` banner text is empty (waiting → sleeping after 30 s); `TextWorkspaceSkeleton` shows `working`. |
 | D9 | §8 "snapshot of FRAMES" | Snapshot a compact per-mood digest (`cols`, `fps`, `length`, `frames[0]`) — reviewable; full equality is the regenerate test. |
 | D10 | `frames.ts` formatting | The generator runs the repo's Biome binary on the file it writes, so `pnpm lint` stays green and the regenerate test compares data (`toEqual`), not bytes. |

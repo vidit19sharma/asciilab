@@ -52,6 +52,7 @@ afterEach(() => {
   window.matchMedia = realMatchMedia;
   runtime({ status: "idle", tab: "image", flash: null, cells: null, error: null });
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 test("image stage: a 40-col mascot while there is no art, mood from the pipeline", () => {
@@ -83,13 +84,16 @@ test("the /text loading skeleton shows Glyph working", () => {
   expect(mascot()?.dataset.mascot).toBe("working");
 });
 
-test("copy success shows done above the toast; other flashes do not", () => {
-  runtime({ cells: createCellBuffer(3, 2) });
+test("a copy success bumps celebrations; a non-copy flash does not", async () => {
+  vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
+  runtime({ cells: createCellBuffer(3, 2), celebrations: 0 });
   mount(<ExportBar />);
   runtime({ flash: strings.shortcuts.pasteHint });
+  expect(appStore.getState().celebrations).toBe(0);
+  await act(async () => host.querySelector<HTMLButtonElement>("#copy-text")?.click());
+  expect(appStore.getState().flash).toBe(strings.export.copied);
+  expect(appStore.getState().celebrations).toBe(1);
   expect(mascot()).toBeNull();
-  runtime({ flash: strings.export.copied });
-  expect(mascot()?.dataset.mascot).toBe("done");
 });
 
 test("404: 48-col idle, sleeping after 10 s", () => {
@@ -118,4 +122,17 @@ test("home hero is not mounted below lg, so it never takes the animation lock", 
   deps.fetch = () => new Promise(() => undefined);
   mount(<App />);
   expect(hero()).toBeNull();
+});
+
+test("the desktop hero plays done after a copy success, then returns to idle", () => {
+  vi.useFakeTimers();
+  stubWide(true);
+  window.history.replaceState(null, "", "/");
+  deps.fetch = () => new Promise(() => undefined);
+  mount(<App />);
+  expect(hero()?.dataset.mascot).toBe("idle");
+  runtime({ celebrations: appStore.getState().celebrations + 1 });
+  expect(hero()?.dataset.mascot).toBe("done");
+  act(() => vi.advanceTimersByTime(900));
+  expect(hero()?.dataset.mascot).toBe("idle");
 });

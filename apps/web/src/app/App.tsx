@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Mascot } from "../mascot/Mascot.tsx";
+import { useMascotMood } from "../mascot/useMascotMood.ts";
 import { About } from "../pages/About.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
@@ -140,10 +141,15 @@ function Workspace(props: {
   );
 }
 
-/** Mounted only at lg+: a CSS-hidden instance would still claim the one animation lock. */
+/**
+ * Mounted only at lg+: a CSS-hidden instance would still claim the one animation lock.
+ * 3.5 px glyphs (~169 px) and a 40 px lift keep the header row as tall as h1 + lede alone.
+ */
 function HeroMascot(): JSX.Element | null {
   const wide = useMediaQuery(WIDE_QUERY);
-  return wide ? <Mascot mood="idle" size={64} className="shrink-0 text-[5px]" /> : null;
+  // The stage ghost already reports working/error; the hero only rests or celebrates.
+  const mood = useMascotMood() === "done" ? "done" : "idle";
+  return wide ? <Mascot mood={mood} size={64} className="-mt-10 shrink-0 text-[3.5px]" /> : null;
 }
 
 function Page(props: { route: Route }): JSX.Element {

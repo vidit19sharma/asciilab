@@ -146,7 +146,8 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     fontFamily: FONT_STACKS[font],
     fontSize: `${fontSize}px`,
   };
-  const empty = cells === null && offerDemo;
+  // An empty /text field hides both plates too, so no black square sits in Glyph's belly.
+  const empty = (cells === null && offerDemo) || bannerEmpty;
   const showMascot = isBanner ? bannerEmpty : cells === null;
 
   return (

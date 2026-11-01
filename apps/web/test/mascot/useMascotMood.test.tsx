@@ -46,6 +46,22 @@ test("useMascotMood follows the image pipeline and ignores it on /text", () => {
   expect(host.textContent).toBe("idle");
 });
 
+test("useMascotMood plays done for 900 ms after each celebration", () => {
+  vi.useFakeTimers();
+  act(() => root.render(<MoodProbe />));
+  expect(host.textContent).toBe("idle");
+  act(() => appStore.getState().setRuntime({ celebrations: appStore.getState().celebrations + 1 }));
+  expect(host.textContent).toBe("done");
+  act(() => {
+    vi.advanceTimersByTime(899);
+  });
+  expect(host.textContent).toBe("done");
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(host.textContent).toBe("idle");
+});
+
 function DozeProbe(): JSX.Element {
   return <span>{String(useDozed(1000))}</span>;
 }
