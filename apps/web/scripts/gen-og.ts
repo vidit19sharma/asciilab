@@ -1,42 +1,33 @@
-// Composites a real engine render (the landing showcase scene) into public/og.png.
-// Run: pnpm gen:og  (needs the engine built: pnpm -C packages/engine build)
+// OG image: Glyph's 48-col idle render in amber on dark, the source-form mark and the wordmark.
+// Run: pnpm gen:og  (imports gen-mascot.ts, so build the engine first: pnpm -C packages/engine build)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { render, toHtml } from "@asciilab/engine";
 import { chromium } from "@playwright/test";
-import { scene } from "../src/pages/samples.ts";
+import { FRAMES } from "../src/mascot/frames.ts";
+import { glyphSvg } from "./gen-mascot.ts";
 
 const font = (pkg: string, file: string): string =>
   readFileSync(
     new URL(`../node_modules/@fontsource-variable/${pkg}/files/${file}`, import.meta.url),
   ).toString("base64");
 
-const art = toHtml(
-  render(scene(96, 54), {
-    cols: 58,
-    cellAspect: 0.5,
-    mode: "tone",
-    colorMode: "fg",
-    brightness: 0.15,
-    colorDepth: "truecolor",
-    dither: "floyd-steinberg",
-  }),
-  { colorMode: "fg" },
-).replace(/^<pre[^>]*>|<\/pre>$/g, "");
+// Standard-ramp glyphs only (" .:-=+*#%@"): nothing to HTML-escape.
+const art = FRAMES[48].idle!.frames[0]!;
+const mark = `data:image/svg+xml;base64,${Buffer.from(glyphSvg()).toString("base64")}`;
 
 const html = `<!doctype html><html><head><style>
 @font-face{font-family:Geist;src:url(data:font/woff2;base64,${font("geist", "geist-latin-wght-normal.woff2")}) format("woff2");font-weight:100 900}
 @font-face{font-family:JBM;src:url(data:font/woff2;base64,${font("jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2")}) format("woff2");font-weight:100 800}
 *{box-sizing:border-box;margin:0}
 body{width:1200px;height:630px;background:#0a0a0b;color:#ededf0;font-family:Geist;display:grid;grid-template-columns:520px 1fr;align-items:center;gap:40px;padding:0 64px;overflow:hidden}
-.mark{font-size:30px;font-weight:600;letter-spacing:-0.02em}
+.mark{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:600;letter-spacing:-0.02em}
 .dot{color:#f0b454}
 h1{font-size:56px;font-weight:600;letter-spacing:-0.03em;line-height:1.05;margin-top:40px}
 p{font-size:22px;line-height:1.45;color:#a3a3ab;margin-top:24px;max-width:32ch}
 .stage{background:#050506;border-radius:20px;box-shadow:inset 0 0 0 1px #232327;height:400px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-pre{font-family:JBM;font-size:12.5px;line-height:1.2;white-space:pre}
+pre{font-family:JBM;font-size:10px;line-height:1.15;white-space:pre;color:#f0b454;font-variant-ligatures:none}
 </style></head><body>
-<div><div class="mark">asciilab<span class="dot">.</span></div>
+<div><div class="mark"><img src="${mark}" width="44" height="44" alt="">asciilab<span class="dot">.</span></div>
 <h1>Image to ASCII art, in your browser</h1>
 <p>Runs on your device. Nothing is uploaded.</p></div>
 <div class="stage"><pre>${art}</pre></div>

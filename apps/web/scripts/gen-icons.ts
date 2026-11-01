@@ -1,10 +1,14 @@
-// favicon.svg → favicon-32.png + apple-touch-icon.png via headless Chromium. Run: pnpm gen:icons
-import { readFileSync } from "node:fs";
+// Glyph source form → favicon.svg + favicon-32.png + apple-touch-icon.png via headless Chromium.
+// Run: pnpm gen:icons  (imports gen-mascot.ts, so build the engine first: pnpm -C packages/engine build)
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { glyphSvg } from "./gen-mascot.ts";
 
 const pub = (name: string): string => fileURLToPath(new URL(`../public/${name}`, import.meta.url));
-const svg = readFileSync(pub("favicon.svg"), "utf8");
+const svg = glyphSvg();
+writeFileSync(pub("favicon.svg"), `${svg}\n`);
+console.log("wrote public/favicon.svg");
 
 const targets: readonly { readonly file: string; readonly size: number; readonly bg: string }[] = [
   { file: "favicon-32.png", size: 32, bg: "transparent" },

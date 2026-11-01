@@ -311,6 +311,40 @@ export function emitFramesModule(set: FrameSet): string {
   ].join("\n");
 }
 
+// ---- Source form (§3.3): the same silhouette as SVG for icons and the OG mark --------------------
+
+const n = (v: number): number => Number(v.toFixed(2));
+
+/** Ghost on the dark tile: amber glow (gradient floor 0.18 of the accent), eye holes masked out. */
+export function glyphSvg(): string {
+  const half = SCALLOP / 2;
+  const hem = [0, 1, 2]
+    .map((i) => {
+      const x0 = R - i * SCALLOP;
+      return `Q${n(x0 - half / 2)} ${HEM + 30} ${n(x0 - half)} ${HEM + 8}Q${n(x0 - 1.5 * half)} ${HEM - 12} ${n(x0 - SCALLOP)} ${HEM}`;
+    })
+    .join("");
+  const d = `M${L} ${HEM}L${L} ${DOME_Y}A${RAD} ${RAD} 0 0 1 ${R} ${DOME_Y}L${R} ${HEM}${hem}Z`;
+  const eyes = EYE_X.map(
+    (x) => `<ellipse cx="${x}" cy="${EYE_Y}" rx="${EYE_RX}" ry="${EYE_RY}"/>`,
+  ).join("");
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="-20 0 168 168">',
+    "<title>asciilab</title>",
+    "<defs>",
+    `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${W / 2}" cy="${n(GLOW_CY)}" r="${GLOW_R1}">`,
+    '<stop offset="0" stop-color="#f0b454"/><stop offset="0.35" stop-color="#d39e4a"/><stop offset="1" stop-color="#2b200f"/>',
+    "</radialGradient>",
+    `<mask id="m"><rect x="-20" width="168" height="168" fill="#fff"/><g fill="#000">${eyes}</g></mask>`,
+    '<filter id="b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>',
+    "</defs>",
+    '<rect x="-20" width="168" height="168" rx="24" fill="#0b0b0c"/>',
+    `<path d="${d}" fill="#f0b454" opacity="0.45" filter="url(#b)"/>`,
+    `<path d="${d}" fill="url(#g)" mask="url(#m)"/>`,
+    "</svg>",
+  ].join("");
+}
+
 if (import.meta.main) {
   const out = fileURLToPath(new URL("../src/mascot/frames.ts", import.meta.url));
   const biome = fileURLToPath(new URL("../../../node_modules/.bin/biome", import.meta.url));
