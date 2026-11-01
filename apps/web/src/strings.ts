@@ -238,4 +238,25 @@ export const strings = {
     note: "Shortcuts are off while typing in a text field.",
     close: "Close",
   },
+  inspector: {
+    label: "Controls view",
+    simple: "Simple",
+    pro: "Pro",
+  },
+  simple: {
+    style: "Style",
+    styles: {
+      classic: "Classic",
+      detailed: "Detailed",
+      braille: "Braille",
+      blocks: "Blocks",
+      color: "Color",
+      sketch: "Sketch",
+    },
+    custom: "Custom",
+    proActive: "Some settings are set in Pro.",
+    size: "Size",
+    sizeValue: (n: number): string => `${n} cols`,
+    invert: "Invert",
+  },
 } as const;

@@ -18,7 +18,7 @@ export interface SegmentedProps<T extends string> {
   hideLabel?: boolean;
 }
 
-const STEP: Readonly<Record<string, number>> = {
+export const STEP: Readonly<Record<string, number>> = {
   ArrowRight: 1,
   ArrowDown: 1,
   ArrowLeft: -1,
