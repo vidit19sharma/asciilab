@@ -44,6 +44,12 @@ for (const theme of ["dark", "light"] as const) {
       await gotoAndSettle(page, "/privacy");
       await audit(page, `${theme} /privacy`);
     });
+
+    test("404 has no serious or critical violations", async ({ page }) => {
+      await gotoAndSettle(page, "/no-such-page");
+      await expect(page.locator('pre[data-mascot][data-size="48"]')).toBeVisible();
+      await audit(page, `${theme} 404`);
+    });
   });
 }
 
