@@ -194,3 +194,36 @@ test("a static instance mounted first does not take the lock", () => {
   expect(pre(0).hasAttribute("data-animated")).toBe(false);
   expect(pre(1).hasAttribute("data-animated")).toBe(true);
 });
+
+test("turning reduced motion on mid-loop drops to idle frame 0", () => {
+  let reduce = false;
+  const listeners = new Set<() => void>();
+  window.matchMedia = (q: string) =>
+    ({
+      get matches() {
+        return reduce && q.includes("reduce");
+      },
+      media: q,
+      addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+      removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+    }) as unknown as MediaQueryList;
+  mount(<Mascot mood="idle" size={40} />);
+  advance(1100);
+  expect(pre().textContent).toBe(idle40[5]);
+  reduce = true;
+  act(() => {
+    for (const cb of listeners) cb();
+  });
+  advance(1000);
+  expect(pre().hasAttribute("data-animated")).toBe(false);
+  expect(pre().textContent).toBe(idle40[0]);
+});
+
+test("switching away and back before a tick restarts at frame 0", () => {
+  mount(<Mascot mood="idle" size={40} />);
+  advance(1100);
+  expect(pre().textContent).toBe(idle40[5]);
+  mount(<Mascot mood="done" size={40} />);
+  mount(<Mascot mood="idle" size={40} />);
+  expect(pre().textContent).toBe(idle40[0]);
+});

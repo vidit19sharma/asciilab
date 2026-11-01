@@ -31,10 +31,10 @@ export function Mascot(props: MascotProps): JSX.Element {
   const [token] = useState(() => Symbol("mascot"));
   const [lead, setLead] = useState(false);
   const [frame, setFrame] = useState({ clip, i: 0 });
-  // A new clip renders its frame 0 immediately instead of one frame at the stale index.
-  const index = frame.clip === clip ? frame.i : 0;
   const wants = !reduced && clip.frames.length > 1;
   const animate = lead && wants;
+  // Static or switched clips show frame 0, never a stale index from an earlier loop.
+  const index = animate && frame.clip === clip ? frame.i : 0;
 
   // Only instances that would animate claim the lock, so static ones never starve others.
   useEffect(() => {
@@ -48,6 +48,7 @@ export function Mascot(props: MascotProps): JSX.Element {
   }, [token, wants]);
 
   useEffect(() => {
+    setFrame({ clip, i: 0 });
     const el = ref.current;
     if (!animate || el === null) return;
     const { fps, frames } = clip;
