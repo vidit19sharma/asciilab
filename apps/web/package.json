@@ -12,6 +12,7 @@
     "gen:fixtures": "node scripts/gen-fixtures.ts",
     "gen:icons": "node scripts/gen-icons.ts",
     "gen:og": "node scripts/gen-og.ts",
+    "gen:mascot": "node scripts/gen-mascot.ts",
     "qa:screenshots": "node scripts/qa-screenshots.ts",
     "lighthouse": "lhci autorun"
   },

@@ -2,7 +2,11 @@
 // Glyph mascot frames — spec docs/superpowers/specs/2026-11-01-asciilab-mascot-design.md.
 // Port of /tmp/mascot/C/render.mjs, rasterized in plain TS (no canvas dependency in apps/web).
 // Run: pnpm -C apps/web gen:mascot   (needs the engine built: pnpm -C packages/engine build)
-import type { Frame } from "@asciilab/engine";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { type Frame, RAMPS, type RenderOptions, render, toText } from "@asciilab/engine";
 
 export const W = 128;
 export const H = 168;
@@ -127,4 +131,191 @@ export function glyphBitmap(pose: Pose = BASE_POSE): Frame {
     }
   }
   return { width: W, height: H, data };
+}
+
+// ---- Moods (§4): engine option changes + bitmap poses, fixed seeds ------------------------------
+
+export type Mood = "idle" | "waiting" | "working" | "done" | "error" | "sleeping";
+export type MascotSize = 40 | 48 | 64;
+export interface MoodFrames {
+  cols: number;
+  fps: number;
+  frames: string[];
+}
+export type FrameSet = Record<MascotSize, Partial<Record<Mood, MoodFrames>>>;
+
+/** §2.3 base options; everything else is the engine default. Never `background: "light"`/`invert`. */
+const BASE: Partial<RenderOptions> = Object.freeze({
+  mode: "tone",
+  ramp: RAMPS.standard,
+  dither: "noise",
+  ditherStrength: 0.7,
+  gamma: 0.9,
+  background: "transparent",
+});
+const SEEDS: readonly number[] = [1, 2, 3];
+const seed = (i: number): number => SEEDS[i % SEEDS.length]!;
+
+interface Shot {
+  readonly seed: number;
+  readonly pose?: Partial<Pose>;
+  readonly opts?: Partial<RenderOptions>;
+}
+interface MoodPlan {
+  readonly fps: number;
+  readonly shots: readonly Shot[];
+  /** Overlay the drifting `z` glyphs (sleeping). */
+  readonly zzz?: true;
+}
+
+const seq = (n: number, f: (i: number) => Shot): Shot[] =>
+  Array.from({ length: n }, (_, i) => f(i));
+const SQUINT: Partial<Pose> = { eyes: "squint" };
+
+/** 4 s at 5 fps: breathe, then eyes fill (blink), then one dim frame (cursor-blink). */
+function idleShot(i: number): Shot {
+  if (i === 18) return { seed: 1, pose: { eyes: "closed" } };
+  if (i === 19) return { seed: 1, opts: { gamma: 1.3 } };
+  return { seed: seed(i) };
+}
+
+const PLANS: Readonly<Record<Mood, MoodPlan>> = {
+  idle: { fps: 5, shots: seq(20, idleShot) },
+  // 6 s at 5 fps; the last 3 frames glance 2 px toward the drop zone / text field.
+  waiting: {
+    fps: 5,
+    shots: seq(30, (i) => (i >= 27 ? { seed: seed(i), pose: { eyeShift: 2 } } : { seed: seed(i) })),
+  },
+  working: { fps: 10, shots: seq(3, (i) => ({ seed: seed(i), opts: { ditherStrength: 1 } })) },
+  // Flash at gamma 0.6, hold the squint 400 ms, land on idle frame 0 (non-looping).
+  done: {
+    fps: 5,
+    shots: [
+      { seed: 1, pose: SQUINT, opts: { gamma: 0.6 } },
+      { seed: 2, pose: SQUINT },
+      { seed: 3, pose: SQUINT },
+      { seed: 1 },
+    ],
+  },
+  error: {
+    fps: 1,
+    shots: [{ seed: 1, pose: { eyes: "slit", squash: 0.9 }, opts: { contrast: -0.4 } }],
+  },
+  sleeping: {
+    fps: 1,
+    shots: seq(4, () => ({ seed: 1, pose: { eyes: "closed" }, opts: { gamma: 1.3 } })),
+    zzz: true,
+  },
+};
+
+/** §5: only the pairs a placement uses are generated (§7.2 budget). */
+const PLACED: Readonly<Record<MascotSize, readonly Mood[]>> = {
+  40: ["idle", "waiting", "working", "done", "error", "sleeping"],
+  48: ["idle", "sleeping"],
+  64: ["idle"],
+};
+const SIZES: readonly MascotSize[] = [40, 48, 64];
+
+/** One engine render as `rows` lines, each padded to exactly `cols`. */
+function shoot(cols: number, shot: Shot): string {
+  const frame = glyphBitmap({ ...BASE_POSE, ...shot.pose });
+  const cells = render(frame, { ...BASE, ...shot.opts, cols, seed: shot.seed });
+  return toText(cells)
+    .split("\n")
+    .map((row) => row.padEnd(cols))
+    .join("\n");
+}
+
+/** Two `z`s on a 4-step up-right diagonal, half a cycle apart, right of the dome. */
+function withZ(frame: string, cols: number, step: number): string {
+  const rows = frame.split("\n");
+  for (const k of [step % 4, (step + 2) % 4]) {
+    const r = 4 - k;
+    const c = cols - 5 + k;
+    const row = rows[r];
+    if (row !== undefined) rows[r] = `${row.slice(0, c)}z${row.slice(c + 1)}`;
+  }
+  return rows.join("\n");
+}
+
+function moodFrames(cols: MascotSize, mood: Mood): MoodFrames {
+  const plan = PLANS[mood];
+  const frames = plan.shots.map((shot, i) => {
+    const text = shoot(cols, shot);
+    return plan.zzz === true ? withZ(text, cols, i) : text;
+  });
+  return { cols, fps: plan.fps, frames };
+}
+
+export function buildFrames(): FrameSet {
+  const forSize = (cols: MascotSize): Partial<Record<Mood, MoodFrames>> => {
+    const set: Partial<Record<Mood, MoodFrames>> = {};
+    for (const mood of PLACED[cols]) set[mood] = moodFrames(cols, mood);
+    return set;
+  };
+  return { 40: forSize(40), 48: forSize(48), 64: forSize(64) };
+}
+
+// ---- Typographic mark (§2.4), emitter, CLI entry -------------------------------------------------
+
+/** Hand-set 5-line mark, verbatim. Also in packages/cli/src/banner.ts and README.md (tests). */
+export const GLYPH_MARK: string = [
+  '   .-"""-.',
+  "  /  o o  \\",
+  " |   .:.   |",
+  " |  :%@%:  |",
+  "  \\/\\/^\\/\\/",
+].join("\n");
+
+const HEADER = `// GENERATED by scripts/gen-mascot.ts — do not edit
+// Regenerate: pnpm -C apps/web gen:mascot, review this diff, then pnpm -C apps/web test -u
+
+export type Mood = "idle" | "waiting" | "working" | "done" | "error" | "sleeping";
+export type MascotSize = 40 | 48 | 64;
+
+export interface MoodFrames {
+  cols: number;
+  fps: number;
+  frames: string[]; // each frame is newline-joined rows
+}
+`;
+
+/** frames.ts source: each distinct frame string once (`const fN`), referenced by the lists. */
+export function emitFramesModule(set: FrameSet): string {
+  const ids = new Map<string, string>();
+  const ref = (s: string): string => {
+    const known = ids.get(s);
+    if (known !== undefined) return known;
+    const id = `f${ids.size}`;
+    ids.set(s, id);
+    return id;
+  };
+  const sizes = SIZES.map((size) => {
+    const moods = PLACED[size].map((mood) => {
+      const m = set[size][mood]!;
+      return `    ${mood}: { cols: ${m.cols}, fps: ${m.fps}, frames: [${m.frames.map(ref).join(", ")}] },`;
+    });
+    return `  ${size}: {\n${moods.join("\n")}\n  },`;
+  });
+  const consts = [...ids].map(([text, id]) => `const ${id} = ${JSON.stringify(text)};`);
+  return [
+    HEADER,
+    consts.join("\n"),
+    "",
+    `export const GLYPH_MARK: string = ${JSON.stringify(GLYPH_MARK)};`,
+    "",
+    "export const FRAMES: Record<MascotSize, Partial<Record<Mood, MoodFrames>>> = {",
+    ...sizes,
+    "};",
+    "",
+  ].join("\n");
+}
+
+if (import.meta.main) {
+  const out = fileURLToPath(new URL("../src/mascot/frames.ts", import.meta.url));
+  const biome = fileURLToPath(new URL("../../../node_modules/.bin/biome", import.meta.url));
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, emitFramesModule(buildFrames()));
+  execFileSync(biome, ["format", "--write", out], { stdio: "inherit" });
+  console.log("wrote src/mascot/frames.ts");
 }
