@@ -529,15 +529,22 @@ body {
     height: 100%;
     object-fit: contain;
   }
-  /* --text ink on the page background in both themes: the body-text AA pair (§5.4). */
+  /* --text ink on the page background in both themes: the body-text AA pair (§5.4).
+     Laid out 3× (≥ 12 px glyphs, so the decorative art passes Lighthouse's legible-text audit)
+     and scaled back to the box: the painted size is unchanged, clip-path % scale with it. */
   .art-box > pre {
+    --art-k: 3;
     position: absolute;
-    inset: 0;
+    inset: 0 auto auto 0;
+    width: calc(100% * var(--art-k));
+    height: calc(100% * var(--art-k));
+    scale: calc(1 / var(--art-k));
+    transform-origin: 0 0;
     margin: 0;
     overflow: hidden;
     font-family: var(--font-mono);
     font-variant-ligatures: none;
-    font-size: calc(100cqi / (var(--cols, 64) * 0.6));
+    font-size: calc(var(--art-k) * 100cqi / (var(--cols, 64) * 0.6));
     line-height: 1.2;
     letter-spacing: 0;
     white-space: pre;

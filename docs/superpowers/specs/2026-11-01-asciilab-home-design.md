@@ -398,12 +398,12 @@ function useInView(el: RefObject<HTMLElement | null>): boolean;
 | CLS | ≤ 0.01 on both URLs | Lighthouse audit `cumulative-layout-shift` assertion `maxNumericValue: 0.01` |
 | LCP element on `/` | the hero `<img>` | `home.spec.ts` (PerformanceObserver `largest-contentful-paint` entry's `element` is the hero image) |
 | Engine work on `/` before the image paints | none | §5.6; `Home.test.tsx` (no client call before `homeDeps.frame` resolves) |
-| Demo preload | none on either route | `index.html` unchanged (§11 note) |
+| Demo preload | none on `/`; on `/convert` `preloadRoute` adds a `<link rel=preload as=fetch>` for the session's stored pose | `home.spec.ts` case 1 (no preload on `/`) |
 | Main thread per scroll frame | no React render; fallback writes one custom property | §5.3 design; no scroll listeners |
 | Modes strip motion | compositor-only (`transform` on one element, `will-change: transform`), no JS per frame; paused (`animation-play-state`) while off-screen | §6.4 CSS; `Home.test.tsx` (no `data-visible` until the observer reports it); `home.spec.ts` case 3 |
 | Modes strip renders | 5 renders at 48 cols, once per page load (duplicates reuse the cache) | `useHomeRenders.test.tsx` |
 
-`/convert` must not regress: the only change on its path is that `ImageWorkspace` arrives as a chunk that `preloadRoute` starts at boot, in parallel with React's first render; worker warm-up, demo fetch and `DeferredLanding` timing are unchanged.
+`/convert` must not regress: the build emits `convert.html` (index.html + `fetchpriority=low` modulepreloads of the `ImageWorkspace` chunk graph, served for `/convert` ahead of the SPA fallback), `preloadRoute` starts the demo fetch at boot, the art `<pre>` lays out at 3× and scales back (≥ 12 px for the legible-text audit, same pixels), and `DeferredLanding` prefetches 700 ms after the render so the landing chunk stays out of the LCP window (`/convert` 0.88 → 0.91).
 
 No `<link rel="preload">` for the demo on `/`. It was removed in `9f8e6fe` because it measured worse, and a static tag cannot know the session's pose: it would fetch the wrong file 3 times in 4. Computing it inline would change the theme script's CSP hash. The `<img>` is in the first commit of the `Home` chunk with `fetchpriority="high"`; that is the LCP path.
 

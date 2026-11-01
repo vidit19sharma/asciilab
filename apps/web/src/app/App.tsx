@@ -15,6 +15,7 @@ import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
+import { pickDemo, sessionStore } from "./demoPick.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
@@ -33,6 +34,23 @@ const Home = lazy(() => loadHome().then((m) => ({ default: m.Home })));
 const loadImage = () => import("../workspaces/ImageWorkspace.tsx");
 const ImageWorkspace = lazy(() => loadImage().then((m) => ({ default: m.ImageWorkspace })));
 
+/**
+ * The converter's demo fetch (its LCP input) starts at boot instead of after the lazy chunk.
+ * pickDemo stores the pose, so the controller's own pickDemo later reads the same one; without
+ * storage it would re-roll, so nothing is warmed. `as=fetch` + CORS matches the controller's fetch().
+ */
+function preloadDemo(): void {
+  const store = sessionStore();
+  if (store === null) return;
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = "fetch";
+  link.crossOrigin = "anonymous";
+  link.fetchPriority = "high";
+  link.href = `/demo/${pickDemo(window.location.search, store, Math.random)}.png`;
+  document.head.append(link);
+}
+
 /** Starts the current route's chunk at boot, in parallel with React's first render (§9.1). */
 export function preloadRoute(path: string): void {
   switch (matchRoute(path).kind) {
@@ -41,6 +59,7 @@ export function preloadRoute(path: string): void {
       return;
     case "image":
       loadImage().catch(() => undefined);
+      preloadDemo();
       return;
     case "text":
     case "privacy":
@@ -133,8 +152,17 @@ function DeferredLanding(): JSX.Element {
     const prefetch = (): void => void loadLanding();
     // WebKit has no requestIdleCallback.
     const idle = "requestIdleCallback" in window;
-    const id = idle ? requestIdleCallback(prefetch) : window.setTimeout(prefetch, 1);
-    return () => (idle ? cancelIdleCallback(id) : window.clearTimeout(id));
+    let id = 0;
+    // The output's 600 ms `.develop` clip reveal (index.css) is what grows into the LCP: idle time
+    // during it would pull the landing chunk into the LCP window, so prefetch only after it.
+    const wait = window.setTimeout(() => {
+      id = idle ? requestIdleCallback(prefetch) : window.setTimeout(prefetch, 1);
+    }, 700);
+    return () => {
+      window.clearTimeout(wait);
+      if (idle) cancelIdleCallback(id);
+      else window.clearTimeout(id);
+    };
   }, [rendered]);
   if (!mounted) return <LandingPlaceholder ref={ref} />;
   return (
