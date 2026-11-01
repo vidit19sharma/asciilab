@@ -1,16 +1,4 @@
 export const landing = {
-  showcaseHeading: "One image, five ways",
-  showcaseBody:
-    "The same scene through every render mode. Each tile is live engine output, drawn when this page loads.",
-  showcaseRail: "Render mode examples, scrollable",
-  showcase: {
-    tone: { title: "Tone", body: "Brightness mapped onto a character ramp." },
-    edge: { title: "Edge", body: "Contours traced as line art." },
-    braille: { title: "Braille", body: "2×4 dots per cell, with Bayer 4×4 dithering." },
-    blocks: { title: "Blocks", body: "Unicode half, quadrant and sextant blocks." },
-    glyph: { title: "Glyph", body: "The best-fitting character shape, in truecolour." },
-  },
-  showcaseLabel: (mode: string): string => `The demo scene rendered in ${mode} mode`,
   featuresHeading: "What it does",
   features: [
     {

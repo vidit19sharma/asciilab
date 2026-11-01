@@ -4,7 +4,7 @@ import { Link } from "../app/Link.tsx";
 import { IconButton } from "../components/ui/Button.tsx";
 import { Chip } from "../components/ui/Chip.tsx";
 import { faq, landing } from "./landingCopy.ts";
-import { exportFormats, getSamples, getShowcase } from "./samples.ts";
+import { exportFormats, getSamples } from "./samples.ts";
 
 const container = "mx-auto max-w-[1200px] px-4 md:px-6";
 const section = "pt-16 md:pt-24";
@@ -24,54 +24,6 @@ const faqJsonLd = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 const [dither, exportsFeature, bannerFeature] = landing.features;
-
-function Showcase(): JSX.Element {
-  const tiles = getShowcase();
-  return (
-    <section aria-labelledby="showcase" className={section}>
-      <div className={container}>
-        <h2 id="showcase" className={h2}>
-          {landing.showcaseHeading}
-        </h2>
-        <p className="mt-3 max-w-[56ch] text-body text-text-2">{landing.showcaseBody}</p>
-      </div>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable rail must be keyboard-scrollable */}
-      <ul tabIndex={0} aria-label={landing.showcaseRail} className="rail mt-10">
-        {tiles.map((t) => {
-          const copy = landing.showcase[t.mode];
-          return (
-            <li key={t.mode} className="shrink-0 snap-start">
-              <figure>
-                <div
-                  role="img"
-                  aria-label={landing.showcaseLabel(copy.title)}
-                  className="flex h-[220px] w-[300px] items-center justify-center overflow-hidden rounded-14 bg-stage ring-1 ring-line md:h-[260px] md:w-[360px]"
-                >
-                  {t.html ? (
-                    <pre
-                      aria-hidden="true"
-                      className={`${art} text-[7.5px] md:text-[9px]`}
-                      // biome-ignore lint/security/noDangerouslySetInnerHtml: engine output, every glyph HTML-escaped
-                      dangerouslySetInnerHTML={{ __html: t.art }}
-                    />
-                  ) : (
-                    <pre aria-hidden="true" className={`${art} text-[7.5px] md:text-[9px]`}>
-                      {t.art}
-                    </pre>
-                  )}
-                </div>
-                <figcaption className="mt-3 flex flex-col gap-0.5">
-                  <span className="text-label text-text">{copy.title}</span>
-                  <span className="text-caption text-text-2">{copy.body}</span>
-                </figcaption>
-              </figure>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
 
 function useSlantBanner(): string {
   const [text, setText] = useState("");
@@ -279,7 +231,6 @@ function Developers(): JSX.Element {
 export function Landing(): JSX.Element {
   return (
     <div className="border-t border-line">
-      <Showcase />
       <Capabilities />
       <How />
       <Faq />

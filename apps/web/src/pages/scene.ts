@@ -7,7 +7,7 @@ export function hue(t: number): [number, number, number] {
     : [1 - 1.8 * (t - 0.5), 0.7 + 0.2 * (t - 0.5), 0.1 + 1.6 * (t - 0.5)];
 }
 
-/** A wider scene for the showcase rail: lit sphere on a receding floor under a bright moon. */
+/** A wide procedural scene (Simple-mode thumbnail fallback): lit sphere on a receding floor under a bright moon. */
 export function scene(w: number, h: number): Frame {
   const data = new Uint8ClampedArray(w * h * 4);
   const horizon = h * 0.62;

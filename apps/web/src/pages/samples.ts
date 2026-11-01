@@ -1,5 +1,5 @@
 import { type Frame, render, toHtml, toText } from "@asciilab/engine";
-import { hue, scene } from "./scene.ts";
+import { hue } from "./scene.ts";
 
 /** A lit sphere on a dark backdrop, drawn procedurally so the landing samples are real renders. */
 function sphere(size: number, colour: boolean): Frame {
@@ -64,45 +64,3 @@ export function getSamples(): Samples {
 }
 
 export const exportFormats: readonly string[] = [".txt", ".ansi", ".html", ".svg", ".png"];
-
-export interface ShowcaseTile {
-  readonly mode: "tone" | "edge" | "braille" | "blocks" | "glyph";
-  /** Plain text, or engine-escaped HTML spans when `html` is true. */
-  readonly art: string;
-  readonly html: boolean;
-}
-
-let sceneCache: readonly ShowcaseTile[] | null = null;
-
-/** The same scene in all five modes; rendered on first call, like `getSamples`. */
-export function getShowcase(): readonly ShowcaseTile[] {
-  if (sceneCache !== null) return sceneCache;
-  const frame = scene(96, 54);
-  const base = { cols: 64, cellAspect: 0.5, colorMode: "none" } as const;
-  const plain = (mode: "tone" | "edge" | "braille" | "blocks"): ShowcaseTile => ({
-    mode,
-    art: toText(
-      render(frame, { ...base, mode, ...(mode === "braille" ? { dither: "bayer4" } : {}) }),
-    ),
-    html: false,
-  });
-  const glyph = render(frame, {
-    ...base,
-    mode: "glyph",
-    colorMode: "fg",
-    colorDepth: "truecolor",
-    dither: "bayer4",
-  });
-  sceneCache = [
-    plain("tone"),
-    plain("edge"),
-    plain("braille"),
-    plain("blocks"),
-    {
-      mode: "glyph",
-      art: toHtml(glyph, { colorMode: "fg" }).replace(/^<pre[^>]*>|<\/pre>$/g, ""),
-      html: true,
-    },
-  ];
-  return sceneCache;
-}

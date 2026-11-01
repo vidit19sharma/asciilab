@@ -6,7 +6,7 @@ import { asPro, gotoAndSettle } from "./helpers.ts";
 /** The landing mounts only once scrolled toward; mount it so axe audits the whole page. */
 async function mountLanding(page: Page): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.getByRole("heading", { name: /one image, five ways/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /what it does/i })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
