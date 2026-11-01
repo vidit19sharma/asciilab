@@ -5,7 +5,7 @@ import { ImageSource } from "../sources/ImageSource.ts";
 import { appStore, DEMO_LOOK } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { EngineClient } from "../worker/client.ts";
-import { type DemoPick, pickDemo } from "./demoPick.ts";
+import { type DemoPick, pickDemo, sessionStore } from "./demoPick.ts";
 
 export interface RenderClient {
   render(frame: Frame | null, options: RenderOptions): Promise<CellBuffer | null>;
@@ -127,14 +127,6 @@ export const loadUrl = (url: string): Promise<void> => load(() => deps.fromUrl(u
 
 /** Read before useUrlSync rewrites the query: `?demo=N` is not a setting, so it is dropped. */
 const LANDING_SEARCH = window.location.search;
-
-function sessionStore(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null; // storage disabled: a fresh random pose per load
-  }
-}
 
 export function loadDemo(
   pick: DemoPick = pickDemo(LANDING_SEARCH, sessionStore(), Math.random),

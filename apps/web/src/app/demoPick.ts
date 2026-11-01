@@ -40,3 +40,12 @@ export function pickDemo(
   }
   return pick;
 }
+
+/** `sessionStorage`, or null where access throws (disabled storage): a fresh pose per load. */
+export function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}

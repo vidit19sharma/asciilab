@@ -105,10 +105,14 @@ export class ImageSource implements FrameSource {
     }
   }
 
+  /** An already-decoded same-origin `<img>`: nothing is requested twice (home hero, spec §5.1). */
+  static async fromImage(img: HTMLImageElement, name: string): Promise<ImageSource> {
+    return fromBitmap(await dom.createImageBitmap(img), name);
+  }
+
   static async fromUrl(url: string): Promise<ImageSource> {
     try {
-      const img = await dom.loadImage(url);
-      return await fromBitmap(await dom.createImageBitmap(img), nameFromUrl(url));
+      return await ImageSource.fromImage(await dom.loadImage(url), nameFromUrl(url));
     } catch (err) {
       // Load failure, CORS refusal, or a tainted canvas (SecurityError on getImageData).
       throw postDecodeError(err, () => new SourceError("url", strings.errors.url));

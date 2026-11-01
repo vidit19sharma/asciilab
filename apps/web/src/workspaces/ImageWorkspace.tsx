@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { type JSX, lazy, Suspense, useEffect, useState } from "react";
 import { hasFrame, loadBlob, loadDemo } from "../app/controller.ts";
-import { useMediaQuery } from "../app/useMediaQuery.ts";
+import { useMediaQuery, WIDE_QUERY } from "../app/useMediaQuery.ts";
 import { useRenderLoop } from "../app/useRenderLoop.ts";
 import { Controls, ResetAllButton, useCalibration } from "../components/Controls/Controls.tsx";
 import { Dropzone } from "../components/Dropzone.tsx";
@@ -30,8 +30,6 @@ function padX(el: Element): number {
 /** Phones only: vaul and the sheet load as their own chunk, off the desktop critical path. */
 const Sheet = lazy(() => import("../components/ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
 
-/** Inspector beside the stage from here up; below it the controls live in a bottom sheet. */
-export const WIDE_QUERY = "(min-width: 1024px)";
 
 /** Without a `c` URL param, make the default column count fit the pane at the current font. */
 function fitDefaultCols(): void {

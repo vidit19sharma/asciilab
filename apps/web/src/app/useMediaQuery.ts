@@ -11,3 +11,6 @@ export function useMediaQuery(query: string): boolean {
     () => window.matchMedia(query).matches,
   );
 }
+
+/** Inspector beside the stage, and the hero Glyph, from here up. */
+export const WIDE_QUERY = "(min-width: 1024px)";

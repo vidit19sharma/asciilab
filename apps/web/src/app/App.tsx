@@ -15,13 +15,13 @@ import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { ImageWorkspace, WIDE_QUERY } from "../workspaces/ImageWorkspace.tsx";
+import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
 import { type Route, useRoute } from "./router.ts";
-import { useMediaQuery } from "./useMediaQuery.ts";
+import { useMediaQuery, WIDE_QUERY } from "./useMediaQuery.ts";
 
 // The FIGlet fonts are the bulk of the bundle; keep them off the `/` critical path.
 const loadText = () =>

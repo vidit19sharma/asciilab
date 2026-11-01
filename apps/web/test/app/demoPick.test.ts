@@ -1,5 +1,5 @@
-import { beforeEach, expect, test } from "vitest";
-import { DEMO_KEY, pickDemo } from "../../src/app/demoPick.ts";
+import { beforeEach, expect, test, vi } from "vitest";
+import { DEMO_KEY, pickDemo, sessionStore } from "../../src/app/demoPick.ts";
 
 const never = (): number => {
   throw new Error("random must not be called");
@@ -57,4 +57,13 @@ test("storage that throws on write still yields a pick", () => {
     },
   };
   expect(pickDemo("", broken, () => 0.1)).toBe(1);
+});
+
+test("sessionStore returns null when storage access throws", () => {
+  const denied = vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+    throw new DOMException("denied", "SecurityError");
+  });
+  expect(sessionStore()).toBeNull();
+  denied.mockRestore();
+  expect(sessionStore()).toBe(window.sessionStorage);
 });

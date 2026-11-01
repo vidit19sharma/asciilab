@@ -116,3 +116,18 @@ test("fromUrl: allocation failure after load is a too-large SourceError", async 
   const err = await ImageSource.fromUrl("https://x.y/a.png").catch((e: unknown) => e);
   expect((err as SourceError).kind).toBe("too-large");
 });
+
+test("fromImage: draws the already-loaded element, no second load", async () => {
+  const img = document.createElement("img");
+  dom.loadImage = () => Promise.reject(new Error("must not load"));
+  dom.createImageBitmap = async (input) => {
+    expect(input).toBe(img);
+    return fakeBitmap(4, 2);
+  };
+  dom.makeCanvas = fakeCanvas;
+  const src = await ImageSource.fromImage(img, "demo");
+  expect(src.info.name).toBe("demo");
+  expect(src.current().width).toBe(4);
+  expect(src.current().height).toBe(2);
+  expect(src.current().data).toHaveLength(4 * 2 * 4);
+});

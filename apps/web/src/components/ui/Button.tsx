@@ -23,6 +23,12 @@ const base =
   "inline-flex items-center justify-center gap-2 rounded-10 text-label whitespace-nowrap select-none transition-[scale,background-color,color,border-color] duration-120 ease-out active:scale-[.97] disabled:pointer-events-none disabled:text-text-3";
 /* Disabled = explicit tokens, never opacity: text-3 stays ≥ 4.5:1 on surface-2 in both themes. */
 
+/** `Button`'s classes, for links that must look identical to it (home CTAs). */
+export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "sm"): string {
+  const box = variant === "icon" ? SQUARE[size] : SIZE[size];
+  return `${base} ${box} ${VARIANT[variant]}`;
+}
+
 export interface ButtonProps extends ComponentProps<"button"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -35,10 +41,7 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps): JSX.Element {
-  const box = variant === "icon" ? SQUARE[size] : SIZE[size];
-  return (
-    <button type={type} className={`${base} ${box} ${VARIANT[variant]} ${className}`} {...rest} />
-  );
+  return <button type={type} className={`${buttonClass(variant, size)} ${className}`} {...rest} />;
 }
 
 export interface IconButtonProps
