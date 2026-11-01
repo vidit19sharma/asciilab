@@ -59,7 +59,9 @@ export function Mascot(props: MascotProps): JSX.Element {
       // Not reset on resume: the phase jumps after a hidden tab, which is accepted.
       start ??= t;
       const i = Math.floor(((t - start) * fps) / 1000);
-      setFrame({ clip, i: loops ? i % frames.length : Math.min(i, last) });
+      const next = loops ? i % frames.length : Math.min(i, last);
+      // rAF runs at display rate; re-render only when the frame index actually changes.
+      setFrame((f) => (f.clip === clip && f.i === next ? f : { clip, i: next }));
       if (loops || i < last) raf = requestAnimationFrame(tick);
     };
     // Paused off-screen and in background tabs.

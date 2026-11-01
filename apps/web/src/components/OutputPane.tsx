@@ -3,6 +3,7 @@ import { TextAa } from "@phosphor-icons/react";
 import { type CSSProperties, type JSX, useEffect, useLayoutEffect, useRef } from "react";
 import { getFrameVersion } from "../app/controller.ts";
 import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
+import { StageMascot } from "../mascot/StageMascot.tsx";
 import {
   activeCells,
   activeColorMode,
@@ -98,6 +99,8 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
   );
   const setSettings = useAppStore((s) => s.setSettings);
   const setRuntime = useAppStore((s) => s.setRuntime);
+  // /text placeholder: Glyph waits on an empty banner field.
+  const bannerEmpty = useAppStore((s) => isBanner && s.settings.banner.text.trim() === "");
   const outRef = useRef<HTMLPreElement>(null);
   const plainRef = useRef<HTMLPreElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -144,6 +147,7 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     fontSize: `${fontSize}px`,
   };
   const empty = cells === null && offerDemo;
+  const showMascot = isBanner ? bannerEmpty : cells === null;
 
   return (
     <section
@@ -205,6 +209,7 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
           style={plate}
         />
         {empty && <div aria-hidden="true" className="stage-dots absolute inset-0" />}
+        {showMascot && <StageMascot banner={isBanner} />}
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import { type JSX, type ReactNode, useEffect, useState } from "react";
 import { copyHtml, copyText } from "../export/clipboard.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
 import { FONT_STACKS } from "../lib/measureFont.ts";
+import { Mascot } from "../mascot/Mascot.tsx";
 import {
   activeCells,
   activeColorMode,
@@ -28,6 +29,7 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
   // A /text banner lives only in this tab's state, so a link to it would not reproduce it.
   const shareable = useAppStore((s) => s.tab === "image");
   const flash = useAppStore((s) => s.flash);
+  const succeeded = flash === strings.export.copied || flash === strings.export.linkCopied;
   const [fallback, setFallback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -115,13 +117,22 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
         </Button>
       )}
       {!docked && download}
-      <span
-        aria-live="polite"
-        className="inline-flex min-w-0 flex-1 items-center gap-1.5 px-1 text-caption text-success"
-      >
-        {flash !== null && <Check size={16} weight="bold" aria-hidden="true" />}
-        {flash}
-      </span>
+      <div className="relative flex min-w-0 flex-1">
+        {succeeded && (
+          <Mascot
+            mood="done"
+            size={40}
+            className="pointer-events-none absolute bottom-full left-0 mb-2 text-[3px]"
+          />
+        )}
+        <span
+          aria-live="polite"
+          className="inline-flex min-w-0 flex-1 items-center gap-1.5 px-1 text-caption text-success"
+        >
+          {flash !== null && <Check size={16} weight="bold" aria-hidden="true" />}
+          {flash}
+        </span>
+      </div>
       {!docked && copyTextButton}
       {docked && (
         <div className="export-dock material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

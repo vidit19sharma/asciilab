@@ -8,17 +8,19 @@ import {
   useRef,
   useState,
 } from "react";
+import { Mascot } from "../mascot/Mascot.tsx";
 import { About } from "../pages/About.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { ImageWorkspace } from "../workspaces/ImageWorkspace.tsx";
+import { ImageWorkspace, WIDE_QUERY } from "../workspaces/ImageWorkspace.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
 import { type Route, useRoute } from "./router.ts";
+import { useMediaQuery } from "./useMediaQuery.ts";
 
 // The FIGlet fonts are the bulk of the bundle; keep them off the `/` critical path.
 const loadText = () =>
@@ -38,6 +40,11 @@ export function TextWorkspaceSkeleton(): JSX.Element {
       <div className="flex min-w-0 flex-col gap-3">
         <div className="stage relative min-h-[18rem] overflow-hidden rounded-20 lg:min-h-[24rem]">
           <div aria-hidden="true" className="stage-dots absolute inset-0" />
+          <Mascot
+            mood="working"
+            size={40}
+            className="pointer-events-none absolute inset-0 m-auto h-max w-max text-[6px]"
+          />
         </div>
         <div className="min-h-5" />
         {/* Real toolbar: two rows below sm, one above; coarse pointers grow its buttons to 44 px. */}
@@ -113,20 +120,30 @@ function Workspace(props: {
   h1: string;
   lede: string;
   display?: boolean;
+  aside?: ReactNode;
   children?: ReactNode;
 }): JSX.Element {
   usePageMeta(props.title);
   return (
     <>
-      <div className="mx-auto max-w-[1440px] px-4 pt-10 md:px-6 pb-8 md:pt-12">
-        <h1 className={`text-h1 text-balance ${props.display === true ? "md:text-display" : ""}`}>
-          {props.h1}
-        </h1>
-        <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{props.lede}</p>
+      <div className="mx-auto flex max-w-[1440px] items-end justify-between gap-8 px-4 pt-10 md:px-6 pb-8 md:pt-12">
+        <div className="min-w-0">
+          <h1 className={`text-h1 text-balance ${props.display === true ? "md:text-display" : ""}`}>
+            {props.h1}
+          </h1>
+          <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{props.lede}</p>
+        </div>
+        {props.aside}
       </div>
       <div data-mount={props.mount}>{props.children}</div>
     </>
   );
+}
+
+/** Mounted only at lg+: a CSS-hidden instance would still claim the one animation lock. */
+function HeroMascot(): JSX.Element | null {
+  const wide = useMediaQuery(WIDE_QUERY);
+  return wide ? <Mascot mood="idle" size={64} className="shrink-0 text-[5px]" /> : null;
 }
 
 function Page(props: { route: Route }): JSX.Element {
@@ -141,6 +158,7 @@ function Page(props: { route: Route }): JSX.Element {
             h1={strings.image.h1}
             lede={strings.image.valueProp}
             display
+            aside={<HeroMascot />}
           >
             <ImageWorkspace />
           </Workspace>
