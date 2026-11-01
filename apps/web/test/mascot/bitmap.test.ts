@@ -1,0 +1,61 @@
+// apps/web/test/mascot/bitmap.test.ts
+import { describe, expect, test } from "vitest";
+import { BASE_POSE, glyphBitmap, H, W } from "../../scripts/gen-mascot.ts";
+
+const alpha = (f: { data: Uint8ClampedArray }, x: number, y: number): number =>
+  f.data[(y * W + x) * 4 + 3]!;
+const luma = (f: { data: Uint8ClampedArray }, x: number, y: number): number =>
+  f.data[(y * W + x) * 4]!;
+const firstOpaqueRow = (f: { data: Uint8ClampedArray }, x: number): number => {
+  for (let y = 0; y < H; y++) if (alpha(f, x, y) > 0) return y;
+  return -1;
+};
+
+describe("glyphBitmap", () => {
+  const base = glyphBitmap();
+
+  test("is a 128×168 RGBA frame", () => {
+    expect([base.width, base.height, base.data.length]).toEqual([128, 168, 128 * 168 * 4]);
+  });
+
+  test("outside the silhouette is transparent, the belly opaque and bright", () => {
+    expect(alpha(base, 0, 0)).toBe(0);
+    expect(alpha(base, 127, 167)).toBe(0);
+    expect(alpha(base, 64, 100)).toBe(255);
+    expect(luma(base, 64, 88)).toBeGreaterThan(240);
+  });
+
+  test("the rim never drops below the 0.18 luminance floor", () => {
+    let min = 255;
+    for (let i = 0; i < base.data.length; i += 4) {
+      if (base.data[i + 3]! > 0) min = Math.min(min, base.data[i]!);
+    }
+    expect(min).toBeGreaterThanOrEqual(Math.round(255 * 0.18) - 1);
+  });
+
+  test("open eyes are punched holes; closed eyes are filled", () => {
+    expect(alpha(base, 47, 58)).toBe(0);
+    expect(alpha(base, 81, 58)).toBe(0);
+    expect(alpha(glyphBitmap({ ...BASE_POSE, eyes: "closed" }), 47, 58)).toBe(255);
+  });
+
+  test("a glance shifts the eye holes 2 px right", () => {
+    const glance = glyphBitmap({ ...BASE_POSE, eyeShift: 2 });
+    expect(alpha(base, 52, 58)).toBe(255);
+    expect(alpha(glance, 52, 58)).toBe(0);
+  });
+
+  test("squint eyes punch a chevron apex; slit eyes are 1 px high", () => {
+    expect(alpha(glyphBitmap({ ...BASE_POSE, eyes: "squint" }), 47, 52)).toBeLessThan(64);
+    const slit = glyphBitmap({ ...BASE_POSE, eyes: "slit" });
+    expect(alpha(slit, 47, 58)).toBeLessThan(200);
+    expect(alpha(slit, 47, 52)).toBe(255);
+  });
+
+  test("squash 0.9 deflates the body toward the bottom edge", () => {
+    expect(firstOpaqueRow(base, 64)).toBe(8);
+    expect(firstOpaqueRow(glyphBitmap({ ...BASE_POSE, squash: 0.9 }), 64)).toBeGreaterThanOrEqual(
+      23,
+    );
+  });
+});
