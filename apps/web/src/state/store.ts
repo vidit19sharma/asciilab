@@ -9,6 +9,7 @@ import {
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SourceInfo } from "../sources/FrameSource.ts";
+import { type InspectorMode, readInspector, writeInspector } from "./inspector.ts";
 import { SECTION_KEYS, type SectionName } from "./sections.ts";
 
 export type FontChoice = "jetbrains" | "system" | "courier";
@@ -78,6 +79,8 @@ export interface RuntimeState {
   helpOpen: boolean;
   /** Columns that resets and the URL treat as the default: the engine's, or fitted to the pane. */
   defaultCols: number;
+  /** Simple or Pro inspector; a URL with Pro-only values forces Pro for the session only. */
+  inspector: InspectorMode;
 }
 
 export interface AppState extends RuntimeState {
@@ -85,6 +88,8 @@ export interface AppState extends RuntimeState {
   setOptions(patch: Partial<RenderOptions>): void;
   setSettings(patch: Partial<Settings>): void;
   setRuntime(patch: Partial<RuntimeState>): void;
+  /** The user's toggle: sets the view and persists it (URL-forced Pro uses setRuntime). */
+  setInspector(mode: InspectorMode): void;
   resetSection(name: SectionName): void;
   resetAll(): void;
   /** Resets the image render settings only; the banner, font and font size survive. */
@@ -108,6 +113,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   calibratedRamp: null,
   helpOpen: false,
   defaultCols: DEFAULT_OPTIONS.cols,
+  inspector: "simple",
 });
 
 const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];
@@ -126,6 +132,7 @@ function defaultSettings(cols: number = DEFAULT_OPTIONS.cols): Settings {
 
 export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
   ...INITIAL_RUNTIME,
+  inspector: readInspector(),
   settings: defaultSettings(),
   setOptions: (patch) =>
     set(({ settings }) => {
@@ -143,6 +150,10 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
       return { settings: next };
     }),
   setRuntime: (patch) => set(patch),
+  setInspector: (mode) => {
+    writeInspector(mode);
+    set({ inspector: mode });
+  },
   resetSection: (name) =>
     set(({ settings, defaultCols }) => {
       const options: RenderOptions = { ...settings.options };
