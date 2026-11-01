@@ -2,20 +2,24 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Spec:** `docs/superpowers/specs/2026-11-01-asciilab-home-design.md` (Draft v2 as amended in `8616887`,
-normative; this plan only decomposes it and settles the gaps listed under "Decisions"). Baseline:
-`8616887` (converter demo look = `DEMO_LOOK` `{ background: "transparent", invert: true }`).
+**Spec:** `docs/superpowers/specs/2026-11-01-asciilab-home-design.md` (Draft v3: marquee modes strip,
+showcase removed from `/convert`; normative; this plan only decomposes it and settles the gaps listed
+under "Decisions"). Baseline: `8616887` (converter demo look = `DEMO_LOOK`
+`{ background: "transparent", invert: true }`).
 
 **Goal:** `/` becomes a short home page whose demo character develops into real engine ASCII as you
-scroll, followed by a pinned five-modes walkthrough, privacy, export, CLI/library and a final CTA;
-today's converter moves unchanged to `/convert`, old `/?<query>` links keep working.
+scroll, followed by a slow, pausable film strip of the five render modes, privacy, export,
+CLI/library and a final CTA; today's converter moves to `/convert` (minus the outdated "One image,
+five ways" showcase below it), old `/?<query>` links keep working.
 
 **Architecture:** `router.ts` gains `{kind:"home"}` and `redirectLegacyQuery` (run in `main.tsx`
 before `createRoot`); `App.tsx` lazy-loads both `Home` and `ImageWorkspace` and `preloadRoute(path)`
 starts the right chunk at boot. The home page lives in `src/pages/home/*`: a hero `<img>` (the LCP)
 under a `<pre>` revealed by complementary `clip-path`s driven by a registered `--p` (CSS scroll
-timeline, IO + rAF fallback), and a sticky stage fed by one dedicated `EngineClient` that renders the
-hero, then five modes sequentially (150 ms apart, active step first) into a module-level text cache.
+timeline, IO + rAF fallback), and a CSS-only marquee strip of five 48-col tiles (rendered twice for a
+seamless loop; paused on hover, focus, off-screen, Pause, reduced motion), both fed by one dedicated
+`EngineClient` that renders the hero, then the five modes in fixed order (150 ms apart) into a
+module-level text cache.
 
 **Tech stack:** TypeScript 5.9 strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
 `isolatedDeclarations` → explicit types on every export, `verbatimModuleSyntax`), React 19, Zustand 5,
@@ -44,7 +48,8 @@ Tailwind v4, Vitest 5 + happy-dom 21, Playwright (chromium + webkit) + @axe-core
    in unit tests and as literals in e2e (as the existing specs do).
 9. Exactly **one animated Glyph** on any page: the home hero `<Mascot mood="idle" size={64}>` mounts
    only at ≥ 1024 px (`useMediaQuery(WIDE_QUERY)`), never CSS-hidden.
-10. Motion: only `clip-path`, `opacity`, `color` animate; no scroll listeners; no GSAP/Motion.
+10. Motion: only `clip-path`, `opacity`, `color` animate, plus `transform` on the modes strip track
+    (compositor-only); no scroll listeners; no GSAP/Motion.
 11. Every new file under `src/pages/home/` stays < 150 lines.
 
 ## Decisions (spec gaps settled here)
@@ -56,12 +61,12 @@ Tailwind v4, Vitest 5 + happy-dom 21, Playwright (chromium + webkit) + @axe-core
 | D3 | 150 ms gap in tests | `homeDeps` gains `wait(ms): Promise<void>` (default `setTimeout`); tests pass `async () => {}`. |
 | D4 | `toText` trims trailing spaces, so the text alone cannot give the grid width that sizes the font | Cache `toText(cells, { keepTrailing: true })`; `colsOf(text)` (first line's code points) sets `--cols`. `HomeRenders` keeps the spec's `string` fields. |
 | D5 | Cache keyed only by mode, but with storage disabled a remount may pick another pose | Module cache also remembers its `src` and aspect; a different `src` clears it. |
-| D6 | What the stage shows before a mode's render lands | The demo `<img>` (same `src`, already cached), per §6.2. On arrival the `<pre>` mounts with the 220 ms fade; later mode switches keep the same `<pre>` element (text swap, no remount, no fade). |
+| D6 | What a strip tile shows before its render lands | The demo `<img>` (same `src`, already cached) at `opacity-40`, per §6.2; on arrival the `<pre>` replaces it with the 220 ms fade. The tile frame's size comes only from `--ar` and the fixed height, so the swap shifts nothing. |
 | D7 | `view-timeline-inset: 4rem 0 0 0` is not valid (the property takes `start end`) | `view-timeline-inset: 4rem 0`. Same range as `heroProgress(top, height, innerHeight, 64)`. |
 | D8 | `--p` before the first fallback tick / engines without `@property` | `.hero-art { --p: 0 }` base declaration (the animation overrides it); reduced motion sets `--p: 1`. |
-| D9 | Letterboxing a non-square image inside a square frame | `.art-frame` (`container-type: size`) holds `.art-box` with `width: min(100cqw, 100cqh * var(--ar, 1)); aspect-ratio: var(--ar, 1)`; hero and stage share these classes. |
-| D10 | Chunk naming for the e2e size assertion | Rollup's default: a dynamic import is named after its module → `assets/Home-<hash>.js`, `assets/ImageWorkspace-<hash>.js`. No `manualChunks`. Task 6 Step 9 verifies the names in a scratch build; e2e matches `/assets/Home-[\w-]+\.js`. Budget = `gzipSync(body).length ≤ 15_000` bytes. |
-| D11 | Hero `gamma`/`contrast` nudge | **Ship the spec values** (`heroOptions` = `DEFAULT_OPTIONS` + `PRESETS.classic` + look). A hero-only nudge is allowed only if the Task 2 Step 7 scratch render shows the face region (rows 25–50 %, cols 35–65 % of the 96-col grid) with < 4 distinct non-space glyphs at spec values **and** ≥ 4 with `contrast: 0.15` (engine default 0, range −1…1), on at least 3 of the 4 poses. Then add `contrast: 0.15` to `heroOptions` only (never the stage) and put the counts in the commit body. |
+| D9 | Letterboxing a non-square image inside a square frame | `.art-frame` (`container-type: size`) holds `.art-box` with `width: min(100cqw, 100cqh * var(--ar, 1)); aspect-ratio: var(--ar, 1)`; hero and strip tiles share these classes. |
+| D10 | Chunk naming for the e2e size assertion | Rollup's default: a dynamic import is named after its module → `assets/Home-<hash>.js`, `assets/ImageWorkspace-<hash>.js`. No `manualChunks`. Task 6 Step 11 verifies the names in a scratch build; e2e matches `/assets/Home-[\w-]+\.js`. Budget = `gzipSync(body).length ≤ 15_000` bytes. |
+| D11 | Hero `gamma`/`contrast` nudge | **Ship the spec values** (`heroOptions` = `DEFAULT_OPTIONS` + `PRESETS.classic` + look). A hero-only nudge is allowed only if the Task 2 Step 7 scratch render shows the face region (rows 25–50 %, cols 35–65 % of the 96-col grid) with < 4 distinct non-space glyphs at spec values **and** ≥ 4 with `contrast: 0.15` (engine default 0, range −1…1), on at least 3 of the 4 poses. Then add `contrast: 0.15` to `heroOptions` only (never the strip tiles) and put the counts in the commit body. |
 | D12 | Spec e2e "`/?m=braille#top` keeps `#top`" | `redirectLegacyQuery` keeps the hash (unit-tested, Task 6). The converter's existing `useUrlSync` write (`pathname + qs`) drops hashes on `/convert` too; changing that is out of scope (§13). e2e asserts path + query. |
 | D13 | Spec e2e "`/?m=braille` … braille style selected" | Braille preset = braille + Atkinson, so `?m=braille` alone shows Custom. e2e uses `/?m=braille&d=atkinson` (as `simple.spec.ts` does) and also asserts the bare `?m=braille` redirect keeps `m`. |
 | D14 | Where axe runs for `/` | `a11y.spec.ts` theme loop (spec §12.2), which owns `audit()`. `home.spec.ts` holds the 8 functional cases. |
@@ -72,7 +77,12 @@ Tailwind v4, Vitest 5 + happy-dom 21, Playwright (chromium + webkit) + @axe-core
 | D19 | `preloadRoute` failure | `loadX().catch(() => undefined)`; the `lazy()` import retries and the `ErrorBoundary` reports. |
 | D20 | Redirect vs analytics order in `main.tsx` | `redirectLegacyQuery` → `preloadRoute` → `installAnalytics` → `createRoot`, so the beacon sees `/convert`. |
 | D21 | Eyebrow style (DESIGN.md: uppercase-tracking eyebrows ≤ 2 per landing) | `eyebrowClass = "text-caption font-medium uppercase tracking-[0.14em] text-text-2"`, exported from `HomeHero.tsx` (Task 4; `HomeModes` imports it), used exactly twice (hero, modes). |
-| D22 | Active step state | `Home` holds the step index (`useState(0)`), passes `HOME_MODES[i].id` to `useHomeRenders`; reduced motion pins index 0. |
+| D22 | Render order now that there is no active step | Fixed: hero, then `HOME_MODES` order. `useHomeRenders(img)` takes no `active`/`reduced` arguments: every tile is visible with or without reduced motion, so all six renders always run. |
+| D24 | Pause/Play semantics (brief: `aria-pressed` + Pause/Play labels) | The visible text **is** the accessible name and swaps Pause ↔ Play; **no `aria-pressed`**. WAI-ARIA APG: a toggle's label must not change while `aria-pressed` reports state, and a constant name with a swapped visible word would break WCAG 2.5.3 (label in name). State is exposed by the label; tests assert `data-paused` on the strip. |
+| D25 | Strip duration | `80s` literal in CSS (16 s × 5 tiles, comment says so). No `--tiles` variable: the tile count is a constant. Tile spacing is `padding-inline-end` on each `<li>` (not `gap`) so −50 % is exactly one copy. |
+| D26 | Duplicates under reduced motion | Not rendered (`useMediaQuery(REDUCED_MOTION)`, synchronous), plus the spec's `[data-dup] { display: none }` CSS backstop in the reduced-motion block. Pause button not rendered either (nothing moves). |
+| D27 | Strip keyboard access | Viewport = named `<section>` (implicit region) + `tabIndex={0}` (biome-ignore like the old rail): focus pauses it under motion (`:focus-within`), arrow keys scroll it under reduced motion (axe `scrollable-region-focusable`). |
+| D28 | Old landing after the showcase removal (Task 6) | `Capabilities`, `How`, `Faq` (+ JSON-LD), `Developers` stay byte-for-byte; they duplicate the home and are pruned in a later phase. `scene.ts` stays (Simple-mode thumbnail fallback in `useThumbnails`). |
 | D23 | `/` render cost in unit tests of `App` | `App.test.tsx` mounts `/` and waits with `vi.dynamicImportSettled()`; happy-dom has no `createImageBitmap`, so `homeDeps.frame` rejects and no client is created (decorative failure path). |
 
 ---
@@ -90,15 +100,17 @@ Tailwind v4, Vitest 5 + happy-dom 21, Playwright (chromium + webkit) + @axe-core
 | `apps/web/src/app/App.tsx` | Modify | Task 1: `WIDE_QUERY` import; Task 6: lazy `Home`/`ImageWorkspace`, `preloadRoute`, home case, fallback | 1, 6 |
 | `apps/web/src/components/DownloadMenu.tsx` | Modify | `export type Format`, `export const FORMATS` (D15) | 2 |
 | `apps/web/src/strings.ts` | Modify | append `home` (§8); Task 6: `image.title` value | 2, 6 |
-| `apps/web/src/pages/home/modes.ts` | Create | `HomeMode`, `HOME_MODES`, `heroOptions`, `STAGE_COLS`, `colsOf` | 2 |
+| `apps/web/src/pages/home/modes.ts` | Create | `HomeMode`, `HOME_MODES`, `heroOptions`, `STRIP_COLS`, `colsOf` | 2 |
 | `apps/web/src/pages/home/useHomeRenders.ts` | Create | `HomeClient`, `HomeRenders`, `homeDeps`, `resetHomeRenders`, `useHomeRenders` | 3 |
 | `apps/web/src/cssVars.d.ts` | Create | `CSSProperties` gains `--ar`, `--cols` (D16) | 4 |
-| `apps/web/src/index.css` | Modify | `@property --p`, `hero-develop`, `.art-frame/.art-box/.hero-*` rules, timeline + reduced-motion blocks | 4 |
+| `apps/web/src/index.css` | Modify | Task 4: `@property --p`, `hero-develop`, `.art-frame/.art-box/.hero-*` rules, timeline + reduced-motion blocks; Task 5: `home-marquee`, `.home-strip*`, `.home-tile-frame`; Task 6: delete `.rail` rules | 4, 5, 6 |
 | `apps/web/src/pages/home/useHeroProgress.ts` | Create | `nativeTimeline()`, `useHeroProgress()` (IO + rAF fallback) | 4 |
 | `apps/web/src/pages/home/HomeHero.tsx` | Create | `eyebrowClass`, intro row, Glyph, hero track, art box | 4 |
 | `apps/web/src/pages/home/HomeSections.tsx` | Create | Privacy, export, developers, final CTA | 5 |
-| `apps/web/src/pages/home/HomeModes.tsx` | Create | Steps `<ol>`, sticky stage, `useActiveStep` | 5 |
-| `apps/web/src/pages/home/Home.tsx` | Create | Page: meta, active step, renders hook, composition | 5 |
+| `apps/web/src/pages/home/HomeModes.tsx` | Create | Header + Pause/Play, marquee viewport (`useInView`), tiles + duplicates | 5 |
+| `apps/web/src/pages/home/Home.tsx` | Create | Page: meta, renders hook, composition | 5 |
+| `apps/web/src/pages/Landing.tsx`, `src/pages/landingCopy.ts`, `src/pages/samples.ts` | Modify | remove the showcase section, its copy, `getShowcase` (spec §3.5) | 6 |
+| `apps/web/src/app/App.tsx` (comment) | Modify | `DeferredLanding` comment: "5 modes + dither" → "dither sample" | 6 |
 | `apps/web/src/app/router.ts` | Modify | `{kind:"home"}`, `/convert`, `redirectLegacyQuery` | 6 |
 | `apps/web/src/main.tsx` | Modify | redirect → preload → analytics → render | 6 |
 | `apps/web/src/app/Header.tsx`, `Footer.tsx`, `src/pages/NotFound.tsx` | Modify | Image tab / footer Image link / 404 link → `/convert` | 6 |
@@ -110,10 +122,12 @@ Tailwind v4, Vitest 5 + happy-dom 21, Playwright (chromium + webkit) + @axe-core
 | `apps/web/test/app/demoPick.test.ts` | Modify | `sessionStore` null on throw | 1 |
 | `apps/web/test/components/button.test.tsx` | Create | `Button` uses `buttonClass` | 1 |
 | `apps/web/test/pages/home/copy.test.ts` | Create | export list, h1 length, sentence case | 2 |
-| `apps/web/test/pages/home/modes.test.ts` | Create | each step's engine mode + look | 2 |
-| `apps/web/test/pages/home/useHomeRenders.test.tsx` | Create | fake client: order, gating, priority, reduced, cache | 3 |
+| `apps/web/test/pages/home/modes.test.ts` | Create | each tile's engine mode, 48 cols + look | 2 |
+| `apps/web/test/pages/home/useHomeRenders.test.tsx` | Create | fake client: order, gating, cache, failure | 3 |
 | `apps/web/test/pages/home/useHeroProgress.test.tsx` | Create | fallback writes `--p`; native → no observer | 4 |
-| `apps/web/test/pages/home/Home.test.tsx` | Create | page structure, links, stage, reduced motion | 5 |
+| `apps/web/test/pages/home/Home.test.tsx` | Create | page structure, links, strip tiles, pause, off-screen, reduced motion | 5 |
+| `apps/web/test/pages/landing.test.tsx` | Modify | drop showcase assertions | 6 |
+| `apps/web/e2e/a11y.spec.ts` (`mountLanding`) | Modify | wait for "What it does" instead of the removed showcase heading | 6 |
 | `apps/web/test/router.test.ts` | Modify | routes + `redirectLegacyQuery` | 6 |
 | `apps/web/test/build/{meta,seo}.test.ts` | Modify | home title/description; sitemap | 6 |
 | `apps/web/test/build/homeChunk.test.ts` | Create | static import boundary (§9.3) | 6 |
@@ -121,8 +135,8 @@ Tailwind v4, Vitest 5 + happy-dom 21, Playwright (chromium + webkit) + @axe-core
 | `apps/web/e2e/home.spec.ts` | Create | 8 cases (§12.2) | 7 |
 | `apps/web/e2e/{a11y,controls,errors,export,keyboard,mascot,privacy,render,shell,simple,text,visual}.spec.ts` | Modify | converter navigations → `/convert`; shell link test; axe on `/` | 7 |
 
-Not modified: `Landing.tsx`, `samples.ts`, `scene.ts`, `landingCopy.ts`, `useUrlSync`, `store.ts`,
-the worker, the engine, `public/_headers`, `public/_redirects`, `DESIGN.md`.
+Not modified: `scene.ts`, `useThumbnails.ts`, `useUrlSync`, `store.ts`, the worker, the engine,
+`public/_headers`, `public/_redirects`, `DESIGN.md`.
 
 ---
 ## Task 1: Foundations — `heroProgress`, `fromImage`, `sessionStore`, `buttonClass`, `WIDE_QUERY`
@@ -399,7 +413,7 @@ const prose = (v: unknown): string[] => {
   if (typeof v === "string") return [v];
   if (Array.isArray(v)) return v.flatMap(prose);
   if (typeof v === "object" && v !== null) return Object.values(v).flatMap(prose);
-  return []; // functions (stageDescription) are checked by their callers' copy
+  return []; // numbers, booleans, functions: no prose
 };
 
 test("every home string is sentence case (code snippet excepted)", () => {
@@ -422,14 +436,15 @@ test("every home string is sentence case (code snippet excepted)", () => {
 ```ts
 import { DEFAULT_OPTIONS } from "@asciilab/engine";
 import { expect, test } from "vitest";
-import { colsOf, HOME_MODES, heroOptions, STAGE_COLS } from "../../../src/pages/home/modes.ts";
+import { colsOf, HOME_MODES, heroOptions, STRIP_COLS } from "../../../src/pages/home/modes.ts";
 
-test("the five steps render their own engine mode, in page order, with the hero look", () => {
+test("the five strip tiles render their own engine mode, in strip order, at 48 cols with the hero look", () => {
+  expect(STRIP_COLS).toBe(48);
   expect(HOME_MODES.map((m) => m.id)).toEqual(["tone", "edge", "braille", "blocks", "glyph"]);
   for (const { id, options } of HOME_MODES) {
     expect(options.mode).toBe(id);
     expect(options).toMatchObject({
-      cols: STAGE_COLS,
+      cols: STRIP_COLS,
       cellAspect: 0.5,
       background: "transparent",
       invert: true,
@@ -438,7 +453,7 @@ test("the five steps render their own engine mode, in page order, with the hero 
   }
 });
 
-test("stage styles come from the converter presets", () => {
+test("tile styles come from the converter presets", () => {
   const by = Object.fromEntries(HOME_MODES.map((m) => [m.id, m.options]));
   expect(by.braille?.dither).toBe("atkinson");
   expect(by.blocks).toMatchObject({ dither: "floyd-steinberg", blockSet: "quadrant" });
@@ -505,7 +520,9 @@ with (the `home` block is spec §8 verbatim):
       blocks: { name: "Blocks", body: "Quadrant blocks and Floyd–Steinberg dithering keep the shading smooth." },
       glyph: { name: "Glyph", body: "Every cell gets the character whose shape fits it best." },
     },
-    stageDescription: (mode: string): string => `The demo character rendered in ${mode} mode`,
+    modesStrip: "The demo character in each render mode",
+    pause: "Pause",
+    play: "Play",
     privacyTitle: "Private by design",
     exportTitle: "Export anywhere",
     exportBody: "Copy the result, or download the file your target expects.",
@@ -535,8 +552,8 @@ import { PRESETS } from "../../state/presets.ts";
 
 export type HomeMode = "tone" | "edge" | "braille" | "blocks" | "glyph";
 
-/** Stage grid width at every viewport; the glyphs scale with the box (`cqi`). */
-export const STAGE_COLS = 64;
+/** Strip tile grid width at every viewport (tiles are strip-height); glyphs scale with the box (`cqi`). */
+export const STRIP_COLS = 48;
 
 /**
  * The hero look (spec §5.4): no plate; transparent cells blank; `invert` gives dark pixels
@@ -548,20 +565,20 @@ export function heroOptions(cols: number): RenderOptions {
   return { ...DEFAULT_OPTIONS, ...PRESETS.classic, cols, ...LOOK };
 }
 
-const stage = (style: Partial<RenderOptions>): RenderOptions => ({
+const tile = (style: Partial<RenderOptions>): RenderOptions => ({
   ...DEFAULT_OPTIONS,
   ...style,
-  cols: STAGE_COLS,
+  cols: STRIP_COLS,
   ...LOOK,
 });
 
-/** Steps in page order. Styles are the converter's presets, so both pages show the same output. */
+/** Tiles in strip order. Styles are the converter's presets, so both pages show the same output. */
 export const HOME_MODES: readonly { readonly id: HomeMode; readonly options: RenderOptions }[] = [
-  { id: "tone", options: stage(PRESETS.classic) },
-  { id: "edge", options: stage(PRESETS.sketch) },
-  { id: "braille", options: stage(PRESETS.braille) },
-  { id: "blocks", options: stage(PRESETS.blocks) },
-  { id: "glyph", options: stage({ ...PRESETS.classic, mode: "glyph" }) },
+  { id: "tone", options: tile(PRESETS.classic) },
+  { id: "edge", options: tile(PRESETS.sketch) },
+  { id: "braille", options: tile(PRESETS.braille) },
+  { id: "blocks", options: tile(PRESETS.blocks) },
+  { id: "glyph", options: tile({ ...PRESETS.classic, mode: "glyph" }) },
 ];
 
 /** Grid width of a `toText(…, { keepTrailing: true })` block: code points in its first row (D4). */
@@ -652,7 +669,7 @@ import {
 import { act, type JSX, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { type HomeMode, heroOptions, STAGE_COLS } from "../../../src/pages/home/modes.ts";
+import { heroOptions, STRIP_COLS } from "../../../src/pages/home/modes.ts";
 import {
   type HomeClient,
   type HomeRenders,
@@ -669,10 +686,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const real = { ...homeDeps };
 const FRAME: Frame = { width: 4, height: 2, data: new Uint8ClampedArray(32) };
 
-/** One row filled with a tag letter: `h` for the hero, else the mode's first letter. */
+/**
+ * One row filled with a tag letter: `h` for the hero, else the mode's first letter. Tiles are told
+ * apart by `STRIP_COLS`, so tests that inspect tags keep `wide: true` (hero at 96 cols).
+ */
 function cellsFor(o: RenderOptions): CellBuffer {
   const cells = createCellBuffer(o.cols, 1);
-  const tag = o.cols === STAGE_COLS ? o.mode : "hero";
+  const tag = o.cols === STRIP_COLS ? o.mode : "hero";
   cells.glyphs.fill(tag.codePointAt(0) ?? 32);
   return cells;
 }
@@ -697,19 +717,18 @@ function fakeClient(): HomeClient {
   };
 }
 const order = (): string[] =>
-  calls.map((c) => (c.options.cols === STAGE_COLS ? c.options.mode : "hero"));
+  calls.map((c) => (c.options.cols === STRIP_COLS ? c.options.mode : "hero"));
 
 let latest: HomeRenders | null = null;
-function Probe(props: { active: HomeMode; reduced: boolean }): JSX.Element {
+function Probe(): JSX.Element {
   const img = useRef<HTMLImageElement>(null);
-  latest = useHomeRenders(img, props.active, props.reduced);
+  latest = useHomeRenders(img);
   return <img ref={img} src={latest.src} alt="" />;
 }
 
 let host: HTMLDivElement;
 let root: Root;
-const mount = (active: HomeMode = "tone", reduced = false): void =>
-  act(() => root.render(<Probe active={active} reduced={reduced} />));
+const mount = (): void => act(() => root.render(<Probe />));
 /** A macrotask: every microtask of the render chain (instant `wait`) has run by then. */
 const settle = (): Promise<void> =>
   act(async () => {
@@ -766,27 +785,16 @@ test("no engine work before the frame resolves; then hero and the five modes, in
   expect(calls[0]?.options).toMatchObject({ background: "transparent", invert: true });
   expect(calls.map((c) => c.frame)).toEqual([FRAME, null, null, null, null, null]);
   expect(latest?.hero).toBe("h".repeat(96));
-  expect(latest?.modes.glyph).toBe("g".repeat(STAGE_COLS));
+  expect(latest?.modes.glyph).toBe("g".repeat(STRIP_COLS));
   expect(latest?.aspect).toBe(2);
 });
 
-test("below 768 px the hero renders at 48 columns", async () => {
+test("below 768 px the hero renders at 48 columns; the tiles still follow", async () => {
   homeDeps.wide = () => false;
   mount();
   await settle();
-  expect(calls[0]?.options.cols).toBe(48);
-});
-
-test("the active step jumps the queue", async () => {
-  mount("glyph");
-  await settle();
-  expect(order()).toEqual(["hero", "glyph", "tone", "edge", "braille", "blocks"]);
-});
-
-test("reduced motion renders the hero and tone only", async () => {
-  mount("tone", true);
-  await settle();
-  expect(order()).toEqual(["hero", "tone"]);
+  expect(calls[0]?.options).toEqual(heroOptions(48));
+  expect(calls.slice(1).map((c) => c.options.mode)).toEqual(["tone", "edge", "braille", "blocks", "glyph"]);
 });
 
 test("unmount disposes the client; a remount with a full cache shows text at once, no client", async () => {
@@ -796,7 +804,7 @@ test("unmount disposes the client; a remount with a full cache shows text at onc
   expect(disposed).toBe(1);
   root = createRoot(host);
   mount();
-  expect(latest?.modes.edge).toBe("e".repeat(STAGE_COLS));
+  expect(latest?.modes.edge).toBe("e".repeat(STRIP_COLS));
   expect(latest?.aspect).toBe(2);
   await settle();
   expect(clients).toBe(1);
@@ -840,7 +848,7 @@ Expected: FAIL — `Failed to resolve import "../../../src/pages/home/useHomeRen
 
 ```ts
 import { type Frame, type RenderOptions, toText } from "@asciilab/engine";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import type { RenderClient } from "../../app/controller.ts";
 import { type DemoPick, pickDemo, sessionStore } from "../../app/demoPick.ts";
 import { ImageSource } from "../../sources/ImageSource.ts";
@@ -911,12 +919,11 @@ function snapshot(): Pick<HomeRenders, "hero" | "modes"> {
 const optionsFor = (key: Key, heroCols: number): RenderOptions | undefined =>
   key === "hero" ? heroOptions(heroCols) : HOME_MODES.find((m) => m.id === key)?.options;
 
+/** Hero first (it sends the frame), then the strip tiles in order (§6.3). */
+const ORDER: readonly Key[] = ["hero", ...HOME_MODES.map((m) => m.id)];
+
 /** `img` is the hero `<img>`; engine work starts only after `homeDeps.frame` resolves (§5.6). */
-export function useHomeRenders(
-  img: RefObject<HTMLImageElement | null>,
-  active: HomeMode,
-  reduced: boolean,
-): HomeRenders {
+export function useHomeRenders(img: RefObject<HTMLImageElement | null>): HomeRenders {
   const [src] = useState(() => {
     const next = `/demo/${homeDeps.pick()}.png`;
     if (next !== cacheSrc) resetHomeRenders();
@@ -925,24 +932,13 @@ export function useHomeRenders(
   });
   const [aspect, setAspect] = useState(cacheAspect);
   const [texts, setTexts] = useState(snapshot);
-  const activeRef = useRef(active);
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
 
   useEffect(() => {
     const el = img.current;
-    const wanted: readonly Key[] = reduced ? ["hero", "tone"] : ["hero", ...HOME_MODES.map((m) => m.id)];
-    const missing = (): Key[] => wanted.filter((k) => !cache.has(k));
-    if (el === null || missing().length === 0) return;
+    const next = (): Key | undefined => ORDER.find((k) => !cache.has(k));
+    if (el === null || next() === undefined) return;
     let live = true;
     let client: HomeClient | null = null;
-    /** Hero first; then the active step if it is still missing; else page order (§6.3). */
-    const next = (): Key | undefined => {
-      const left = missing();
-      if (left.includes("hero")) return "hero";
-      return left.includes(activeRef.current) ? activeRef.current : left[0];
-    };
     const run = async (): Promise<void> => {
       const frame = await homeDeps.frame(el);
       if (!live) return;
@@ -964,13 +960,13 @@ export function useHomeRenders(
         setTexts(snapshot());
       }
     };
-    // Decorative output (§5.6): on any failure the image stays and the stage keeps its fallback.
+    // Decorative output (§5.6): on any failure the image stays and every tile keeps its dimmed image.
     run().catch(() => undefined);
     return () => {
       live = false;
       client?.dispose();
     };
-  }, [img, reduced]);
+  }, [img]);
 
   return { src, aspect, ...texts };
 }
@@ -979,7 +975,7 @@ export function useHomeRenders(
 - [ ] **Step 4: Run the test to verify it passes**
 
 Run: `pnpm -C apps/web exec vitest run test/pages/home/useHomeRenders.test.tsx`
-Expected: 8 passed.
+Expected: 6 passed.
 
 - [ ] **Step 5: Green + commit**
 
@@ -1349,11 +1345,13 @@ git commit -m "feat(web): home hero — scroll-developed ASCII over the demo ima
 ```
 
 ---
-## Task 5: Five-modes stage, closing sections, `Home` page
+## Task 5: Five-modes marquee strip, closing sections, `Home` page
 
-**Spec:** §4 (sections 2–6), §6.2, §6.4, §6.5, §10. **Files:** Create
+**Spec:** §4 (sections 2–6), §6.2, §6.4, §6.5, §7, §10. **Files:** Create
 `src/pages/home/HomeSections.tsx`, `src/pages/home/HomeModes.tsx`, `src/pages/home/Home.tsx`,
-`test/pages/home/Home.test.tsx`. (Tests come in Step 4: `Home.test.tsx` needs all three modules.)
+`test/pages/home/Home.test.tsx`; Modify `src/index.css`. (Tests come in Step 5: `Home.test.tsx`
+needs all three modules.) The marquee is CSS only; hover / focus-within pausing and the transform
+itself are not observable in happy-dom and are covered by `e2e/home.spec.ts` case 3 (Task 7).
 
 - [ ] **Step 1: Implement** — `src/pages/home/HomeSections.tsx`
 
@@ -1442,109 +1440,205 @@ export function HomeSections(): JSX.Element {
 }
 ```
 
-- [ ] **Step 2: Implement** — `src/pages/home/HomeModes.tsx`
+- [ ] **Step 2: Add the strip CSS** — append to `src/index.css` (after the Task 4 blocks)
+
+```css
+/* Home modes strip (spec §6.2, §6.4, §6.5): a CSS-only marquee of strip-height tiles. */
+@keyframes home-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@layer components {
+  .home-strip {
+    overflow: hidden;
+    padding: 2px 1rem 4px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+  }
+  .home-strip:focus-visible {
+    outline-offset: -2px;
+    border-radius: 14px;
+  }
+  .home-strip-track {
+    display: flex;
+    width: max-content;
+    /* 16 s × 5 tiles (D25). */
+    animation: home-marquee 80s linear infinite;
+    will-change: transform;
+  }
+  /* Per-tile spacing, not `gap`: −50 % is then exactly one copy of the five tiles (D25). */
+  .home-strip-track > li {
+    padding-inline-end: 1.5rem;
+  }
+  .home-strip:hover .home-strip-track,
+  .home-strip:focus-within .home-strip-track,
+  .home-strip[data-paused] .home-strip-track,
+  .home-strip:not([data-visible]) .home-strip-track {
+    animation-play-state: paused;
+  }
+  /* Fixed tile box: height is a constant, width follows the demo's aspect; the render never resizes it. */
+  .home-tile-frame {
+    --tile-h: 220px;
+    height: var(--tile-h);
+    width: calc(var(--tile-h) * var(--ar, 1));
+  }
+  @media (width >= 48rem) {
+    .home-strip {
+      padding-inline: 1.5rem;
+    }
+    .home-tile-frame {
+      --tile-h: 280px;
+    }
+  }
+}
+/* Static, scrollable, one copy (§6.5). Unlayered, so it beats the layered rules above. */
+@media (prefers-reduced-motion: reduce) {
+  .home-strip {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .home-strip-track {
+    animation: none;
+  }
+  .home-strip-track > li {
+    scroll-snap-align: start;
+  }
+  .home-strip-track > [data-dup] {
+    display: none;
+  }
+}
+```
+
+- [ ] **Step 3: Implement** — `src/pages/home/HomeModes.tsx` (part 1 of 2)
 
 ```tsx
-import { type JSX, type RefObject, useEffect, useRef } from "react";
+import { Pause, Play } from "@phosphor-icons/react";
+import { type JSX, type RefObject, useEffect, useRef, useState } from "react";
+import { Button } from "../../components/ui/Button.tsx";
 import { strings } from "../../strings.ts";
 import { eyebrowClass } from "./HomeHero.tsx";
-import { colsOf, HOME_MODES, STAGE_COLS } from "./modes.ts";
+import { colsOf, HOME_MODES, type HomeMode, STRIP_COLS } from "./modes.ts";
 import type { HomeRenders } from "./useHomeRenders.ts";
 
-/** Active = the last step reported inside a 10 % band at the viewport centre (§6.4). */
-function useActiveStep(
-  list: RefObject<HTMLOListElement | null>,
-  onActive: (i: number) => void,
-  enabled: boolean,
-): void {
+/** True while `el` intersects the viewport; false until the first entry, so the strip starts paused. */
+function useInView(el: RefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(false);
   useEffect(() => {
-    const ol = list.current;
-    if (!enabled || ol === null) return;
-    const items = [...ol.children];
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.filter((e) => e.isIntersecting).at(-1);
-        if (hit !== undefined) onActive(items.indexOf(hit.target));
-      },
-      { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
-    );
-    for (const li of items) io.observe(li);
+    const node = el.current;
+    if (node === null) return;
+    const io = new IntersectionObserver((entries) => {
+      const last = entries.at(-1);
+      if (last !== undefined) setInView(last.isIntersecting);
+    });
+    io.observe(node);
     return () => io.disconnect();
-  }, [list, onActive, enabled]);
+  }, [el]);
+  return inView;
 }
 
-export function HomeModes(props: {
-  renders: HomeRenders;
-  active: number;
-  onActive: (i: number) => void;
-  reduced: boolean;
-}): JSX.Element {
-  const h = strings.home;
-  const list = useRef<HTMLOListElement>(null);
-  useActiveStep(list, props.onActive, !props.reduced);
-  const index = props.reduced ? 0 : props.active;
-  const id = HOME_MODES[index]?.id ?? "tone";
-  const text = props.renders.modes[id];
-  // Reduced motion: a static stage showing tone, a plain list (§6.5).
-  const stageMotion = props.reduced ? "" : "sticky top-16 z-10 lg:top-24";
-  const stepBox = props.reduced
-    ? "py-6"
-    : "flex min-h-[60svh] flex-col justify-center lg:min-h-[70svh]";
+/** One strip tile: dimmed demo image until its render lands, then the ASCII; caption below (§6.2). */
+function Tile(props: { id: HomeMode; renders: HomeRenders; dup: boolean }): JSX.Element {
+  const copy = strings.home.modes[props.id];
+  const text = props.renders.modes[props.id];
   return (
-    <section
-      aria-labelledby="home-modes"
-      className="mx-auto max-w-[1200px] px-4 pt-24 md:px-6 md:pt-32"
+    <li
+      data-mode={props.id}
+      data-dup={props.dup ? "" : undefined}
+      aria-hidden={props.dup ? true : undefined}
+      className="shrink-0"
     >
-      <p className={eyebrowClass}>{h.modesEyebrow}</p>
-      <h2 id="home-modes" className="mt-3 text-h2 text-balance">
-        {h.modesTitle}
-      </h2>
-      <div className="mt-10 grid gap-x-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <ol ref={list}>
-          {HOME_MODES.map((m, i) => (
-            <li
-              key={m.id}
-              data-mode={m.id}
-              className={`${stepBox} transition-colors duration-180 ease-out ${props.reduced || i === index ? "text-text" : "text-text-3"}`}
-            >
-              <h3 className="text-h3">{h.modes[m.id].name}</h3>
-              <p className="mt-2 max-w-[40ch] text-body">{h.modes[m.id].body}</p>
-            </li>
-          ))}
-        </ol>
-        <div
-          data-stage=""
-          className={`art-frame order-first h-[42svh] self-start bg-bg lg:order-none lg:h-[min(70svh,640px)] ${stageMotion}`}
-        >
-          {/* Instant swap between modes (frequent action); the demo image until a render lands (D6). */}
+      <figure>
+        <div className="art-frame home-tile-frame" style={{ "--ar": props.renders.aspect ?? 1 }}>
           <div
-            role="img"
-            aria-label={h.stageDescription(h.modes[id].name.toLowerCase())}
-            aria-live="off"
-            data-mode={id}
             className="art-box"
-            style={{
-              "--ar": props.renders.aspect ?? 1,
-              "--cols": text === undefined ? STAGE_COLS : colsOf(text),
-            }}
+            style={{ "--cols": text === undefined ? STRIP_COLS : colsOf(text) }}
           >
             {text === undefined ? (
-              <img src={props.renders.src} alt="" decoding="async" />
+              <img src={props.renders.src} alt="" decoding="async" className="opacity-40" />
             ) : (
               <pre aria-hidden="true">{text}</pre>
             )}
           </div>
         </div>
+        <figcaption className="mt-3 flex w-0 min-w-full flex-col gap-0.5">
+          <span className="text-label text-text">{copy.name}</span>
+          <span className="text-caption text-pretty text-text-2">{copy.body}</span>
+        </figcaption>
+      </figure>
+    </li>
+  );
+}
+```
+`src/pages/home/HomeModes.tsx` (part 2 of 2 — append)
+
+```tsx
+/** Five modes as a slow, pausable film strip (spec §6). */
+export function HomeModes(props: { renders: HomeRenders; reduced: boolean }): JSX.Element {
+  const h = strings.home;
+  const strip = useRef<HTMLElement>(null);
+  const visible = useInView(strip);
+  const [paused, setPaused] = useState(false);
+  // Under motion the five tiles render twice for a seamless −50 % loop; reduced motion: one copy (D26).
+  const copies = props.reduced ? [false] : [false, true];
+  return (
+    <section aria-labelledby="home-modes" className="pt-24 md:pt-32">
+      <div className="mx-auto flex max-w-[1200px] items-end justify-between gap-6 px-4 md:px-6">
+        <div className="min-w-0">
+          <p className={eyebrowClass}>{h.modesEyebrow}</p>
+          <h2 id="home-modes" className="mt-3 text-h2 text-balance">
+            {h.modesTitle}
+          </h2>
+        </div>
+        {/* WCAG 2.2.2: the page's only auto-moving content gets a pause control (D24: no aria-pressed). */}
+        {props.reduced ? null : (
+          <Button size="md" className="shrink-0" onClick={() => setPaused((p) => !p)}>
+            {paused ? (
+              <Play size={16} weight="bold" aria-hidden="true" />
+            ) : (
+              <Pause size={16} weight="bold" aria-hidden="true" />
+            )}
+            {paused ? h.play : h.pause}
+          </Button>
+        )}
       </div>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focus pauses the strip; under reduced motion it is the keyboard scroller (D27) */}
+      <section
+        ref={strip}
+        aria-label={h.modesStrip}
+        tabIndex={0}
+        data-strip=""
+        data-visible={visible ? "" : undefined}
+        data-paused={paused ? "" : undefined}
+        className="home-strip mt-10"
+      >
+        <ul className="home-strip-track">
+          {copies.flatMap((dup) =>
+            HOME_MODES.map((m) => (
+              <Tile key={dup ? `${m.id}-dup` : m.id} id={m.id} renders={props.renders} dup={dup} />
+            )),
+          )}
+        </ul>
+      </section>
     </section>
   );
 }
 ```
 
-- [ ] **Step 3: Implement** — `src/pages/home/Home.tsx`
+The viewport is a named `<section>` (implicit `role="region"`, spec §6.2/§10), so Biome's
+`useSemanticElements` has nothing to flag; only the tab stop needs the ignore, as on the old rail.
+
+- [ ] **Step 4: Implement** — `src/pages/home/Home.tsx`
 
 ```tsx
-import { type JSX, useRef, useState } from "react";
+import { type JSX, useRef } from "react";
 import { usePageMeta } from "../../app/pageMeta.ts";
 import { useMediaQuery } from "../../app/useMediaQuery.ts";
 import { REDUCED_MOTION } from "../../mascot/Mascot.tsx";
@@ -1552,27 +1646,24 @@ import { strings } from "../../strings.ts";
 import { HomeHero } from "./HomeHero.tsx";
 import { HomeModes } from "./HomeModes.tsx";
 import { HomeSections } from "./HomeSections.tsx";
-import { HOME_MODES } from "./modes.ts";
 import { useHomeRenders } from "./useHomeRenders.ts";
 
-/** `/`: hero that develops into ASCII, five modes, privacy, export, developers, CTA (spec §4). */
+/** `/`: hero that develops into ASCII, five-modes strip, privacy, export, developers, CTA (spec §4). */
 export function Home(): JSX.Element {
   usePageMeta(strings.home.title);
   const reduced = useMediaQuery(REDUCED_MOTION);
-  const [active, setActive] = useState(0);
   const img = useRef<HTMLImageElement>(null);
-  const renders = useHomeRenders(img, HOME_MODES[reduced ? 0 : active]?.id ?? "tone", reduced);
+  const renders = useHomeRenders(img);
   return (
     <>
       <HomeHero renders={renders} imgRef={img} reduced={reduced} />
-      <HomeModes renders={renders} active={active} onActive={setActive} reduced={reduced} />
+      <HomeModes renders={renders} reduced={reduced} />
       <HomeSections />
     </>
   );
 }
 ```
-
-- [ ] **Step 4: Write the page test** — `test/pages/home/Home.test.tsx` (part 1 of 2)
+- [ ] **Step 5: Write the page test** — `test/pages/home/Home.test.tsx` (part 1 of 2)
 
 ```tsx
 import { type CellBuffer, createCellBuffer, type Frame, type RenderOptions } from "@asciilab/engine";
@@ -1580,7 +1671,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Home } from "../../../src/pages/home/Home.tsx";
-import { STAGE_COLS } from "../../../src/pages/home/modes.ts";
+import { HOME_MODES, STRIP_COLS } from "../../../src/pages/home/modes.ts";
 import {
   type HomeClient,
   homeDeps,
@@ -1596,12 +1687,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const h = strings.home;
 const real = { ...homeDeps };
 const FRAME: Frame = { width: 4, height: 4, data: new Uint8ClampedArray(64) };
+const MODES = HOME_MODES.map((m) => m.id);
 let renders = 0;
 let release: () => void = () => undefined;
 
+/** Hero (96 cols, `wide: true`) → `h…`; tiles (48) → the mode's first letter. */
 function cellsFor(o: RenderOptions): CellBuffer {
   const cells = createCellBuffer(o.cols, 1);
-  cells.glyphs.fill((o.cols === STAGE_COLS ? o.mode : "hero").codePointAt(0) ?? 32);
+  cells.glyphs.fill((o.cols === STRIP_COLS ? o.mode : "hero").codePointAt(0) ?? 32);
   return cells;
 }
 const fakeClient = (): HomeClient => ({
@@ -1625,9 +1718,9 @@ class FakeObserver {
   }
   disconnect(): void {}
 }
-/** Report `el` inside the centre band to whichever observer watches it. */
-const intersect = (el: Element): void => {
-  const entry = { isIntersecting: true, target: el } as unknown as IntersectionObserverEntry;
+/** Report `el` entering (or leaving) the viewport to whichever observer watches it. */
+const intersect = (el: Element, isIntersecting: boolean): void => {
+  const entry = { isIntersecting, target: el } as unknown as IntersectionObserverEntry;
   act(() => observers.find((o) => o.targets.includes(el))?.cb([entry], {} as IntersectionObserver));
 };
 
@@ -1643,6 +1736,10 @@ function stubMedia(opts: { wide: boolean; reduced: boolean }): void {
 let host: HTMLDivElement;
 let root: Root;
 const q = (sel: string): HTMLElement | null => host.querySelector<HTMLElement>(sel);
+const all = (sel: string): HTMLElement[] => [...host.querySelectorAll<HTMLElement>(sel)];
+const tiles = (): HTMLElement[] => all("[data-strip] li");
+const pauseButton = (): HTMLButtonElement | undefined =>
+  [...host.querySelectorAll("button")].find((b) => b.textContent === h.pause || b.textContent === h.play);
 const mount = (): void => act(() => root.render(<Home />));
 const settle = (): Promise<void> =>
   act(async () => {
@@ -1681,31 +1778,36 @@ afterEach(() => {
   Object.assign(homeDeps, real);
 });
 ```
-
 `test/pages/home/Home.test.tsx` (part 2 of 2 — append)
 
 ```tsx
-test("first render: picked pose, one h1, h2s and steps in order, CTA targets, title", () => {
+test("first render: picked pose, headings, CTA targets, ten tiles (five + hidden copy), captions, title", () => {
   mount();
   expect(q(".hero-art img")?.getAttribute("src")).toBe("/demo/2.png");
   expect(host.querySelectorAll("h1")).toHaveLength(1);
   expect(q("h1")?.textContent).toBe(h.h1);
-  expect([...host.querySelectorAll("h2")].map((e) => e.textContent)).toEqual([
+  expect(all("h2").map((e) => e.textContent)).toEqual([
     h.modesTitle,
     h.privacyTitle,
     h.exportTitle,
     h.devTitle,
     h.ctaTitle,
   ]);
-  expect([...host.querySelectorAll<HTMLElement>("li[data-mode]")].map((e) => e.dataset.mode)).toEqual([
-    "tone",
-    "edge",
-    "braille",
-    "blocks",
-    "glyph",
+  expect(tiles().map((e) => e.dataset.mode)).toEqual([...MODES, ...MODES]);
+  expect(tiles().map((e) => e.getAttribute("aria-hidden"))).toEqual([
+    ...MODES.map(() => null),
+    ...MODES.map(() => "true"),
   ]);
+  for (const [i, id] of MODES.entries()) {
+    const caption = tiles()[i]?.querySelector("figcaption");
+    expect([...(caption?.children ?? [])].map((e) => e.textContent)).toEqual([
+      h.modes[id].name,
+      h.modes[id].body,
+    ]);
+  }
+  expect(q("[data-strip]")?.getAttribute("aria-label")).toBe(h.modesStrip);
   const hrefs = (label: string): (string | null)[] =>
-    [...host.querySelectorAll("a")]
+    all("a")
       .filter((a) => a.textContent === label)
       .map((a) => a.getAttribute("href"));
   expect(hrefs(h.cta)).toEqual(["/convert", "/convert"]);
@@ -1715,39 +1817,55 @@ test("first render: picked pose, one h1, h2s and steps in order, CTA targets, ti
   expect(document.title).toBe(h.title);
 });
 
-test("no engine work until the image decodes; then the hero and the stage fill in", async () => {
+test("no engine work until the image decodes; then the hero and every tile fill in", async () => {
   mount();
   await settle();
   expect(renders).toBe(0);
   expect(q(".hero-art")?.hasAttribute("data-art")).toBe(false);
-  expect(q("[data-stage] img")?.getAttribute("src")).toBe("/demo/2.png");
+  expect(tiles().map((t) => t.querySelector("img")?.getAttribute("src"))).toEqual(
+    tiles().map(() => "/demo/2.png"),
+  );
   await decode();
+  expect(renders).toBe(6);
   expect(q(".hero-art pre")?.textContent).toBe("h".repeat(96));
   expect(q(".hero-art")?.hasAttribute("data-art")).toBe(true);
-  expect(q("[data-stage] [data-mode]")?.dataset.mode).toBe("tone");
-  expect(q("[data-stage] pre")?.textContent).toBe("t".repeat(STAGE_COLS));
+  expect(tiles().map((t) => t.querySelector("pre")?.textContent)).toEqual(
+    [...MODES, ...MODES].map((id) => id[0]?.repeat(STRIP_COLS)),
+  );
+  expect(all("[data-strip] img")).toHaveLength(0);
 });
 
-test("the step in the centre band drives the stage and the step colours", async () => {
+test("Pause stops the strip and becomes Play; Play resumes it", () => {
   mount();
-  await decode();
-  const glyph = q("li[data-mode='glyph']");
-  if (glyph === null) throw new Error("no glyph step");
-  intersect(glyph);
-  expect(q("[data-stage] [data-mode]")?.dataset.mode).toBe("glyph");
-  expect(q("[data-stage] pre")?.textContent).toBe("g".repeat(STAGE_COLS));
-  expect(glyph.className).not.toContain("text-text-3");
-  expect(q("li[data-mode='tone']")?.className).toContain("text-text-3");
+  const strip = q("[data-strip]");
+  expect(strip?.hasAttribute("data-paused")).toBe(false);
+  act(() => pauseButton()?.click());
+  expect(strip?.hasAttribute("data-paused")).toBe(true);
+  expect(pauseButton()?.textContent).toBe(h.play);
+  act(() => pauseButton()?.click());
+  expect(strip?.hasAttribute("data-paused")).toBe(false);
+  expect(pauseButton()?.textContent).toBe(h.pause);
 });
 
-test("reduced motion: static tone stage, plain list, hero + tone renders only", async () => {
+test("the strip runs only while it is on screen", () => {
+  mount();
+  const strip = q("[data-strip]");
+  if (strip === null) throw new Error("no strip");
+  expect(strip.hasAttribute("data-visible")).toBe(false);
+  intersect(strip, true);
+  expect(strip.hasAttribute("data-visible")).toBe(true);
+  intersect(strip, false);
+  expect(strip.hasAttribute("data-visible")).toBe(false);
+});
+
+test("reduced motion: five tiles, no hidden copy, no Pause button, all renders still run", async () => {
   stubMedia({ wide: false, reduced: true });
   mount();
   await decode();
-  expect(renders).toBe(2);
-  expect(q("[data-stage]")?.className).not.toContain("sticky");
-  expect(host.querySelectorAll("li.text-text-3")).toHaveLength(0);
-  expect(q("[data-stage] [data-mode]")?.dataset.mode).toBe("tone");
+  expect(tiles().map((e) => e.dataset.mode)).toEqual(MODES);
+  expect(all("[data-strip] [data-dup]")).toHaveLength(0);
+  expect(pauseButton()).toBeUndefined();
+  expect(renders).toBe(6);
 });
 
 test("wide screens get exactly one Glyph, 64 cols, in the hero", () => {
@@ -1758,16 +1876,16 @@ test("wide screens get exactly one Glyph, 64 cols, in the hero", () => {
 });
 ```
 
-- [ ] **Step 5: Run it**
+- [ ] **Step 6: Run it**
 
 Run: `pnpm -C apps/web exec vitest run test/pages/home/Home.test.tsx`
-Expected: 5 passed.
+Expected: 6 passed.
 
-- [ ] **Step 6: Prove the reduced-motion case can fail** — temporarily change the `stageMotion`
-line in `HomeModes.tsx` to `const stageMotion = "sticky top-16 z-10 lg:top-24";`, rerun Step 5:
-Expected: 1 failed (`reduced motion: …`, `not.toContain("sticky")`). Revert the line; rerun: 5 passed.
+- [ ] **Step 7: Prove the reduced-motion case can fail** — temporarily change the `copies` line in
+`HomeModes.tsx` to `const copies = [false, true];`, rerun Step 6:
+Expected: 1 failed (`reduced motion: …`, ten tiles instead of five). Revert the line; rerun: 6 passed.
 
-- [ ] **Step 7: Size check, green, commit**
+- [ ] **Step 8: Size check, green, commit**
 
 Run: `wc -l apps/web/src/pages/home/*.ts apps/web/src/pages/home/*.tsx`
 Expected: every file < 150 lines.
@@ -1776,20 +1894,22 @@ Run: `pnpm -C apps/web test && pnpm -C apps/web typecheck && pnpm biome check ap
 Expected: all pass.
 
 ```bash
-git add apps/web/src/pages/home/HomeSections.tsx apps/web/src/pages/home/HomeModes.tsx \
-  apps/web/src/pages/home/Home.tsx apps/web/test/pages/home/Home.test.tsx
-git commit -m "feat(web): home page — five-modes stage, privacy, export, developers, CTA"
+git add apps/web/src/index.css apps/web/src/pages/home/HomeSections.tsx \
+  apps/web/src/pages/home/HomeModes.tsx apps/web/src/pages/home/Home.tsx \
+  apps/web/test/pages/home/Home.test.tsx
+git commit -m "feat(web): home page — five-modes marquee strip, privacy, export, developers, CTA"
 ```
 
 ---
 ## Task 6: Routing — `/` home, `/convert` converter, legacy redirect, lazy chunks, links, meta, sitemap
 
-**Spec:** §3, §9.1, §9.3, §11, §12.1. **Files:** Modify `src/app/router.ts`, `src/main.tsx`,
+**Spec:** §3 (incl. §3.5), §9.1, §9.3, §11, §12.1. **Files:** Modify `src/app/router.ts`, `src/main.tsx`,
 `src/app/App.tsx`, `src/app/Header.tsx`, `src/app/Footer.tsx`, `src/pages/NotFound.tsx`,
 `src/strings.ts`, `index.html`, `src/build/seo.ts`, `test/router.test.ts`,
 `test/build/meta.test.ts`, `test/build/seo.test.ts`, `test/App.test.tsx`,
-`test/mascot/placements.test.tsx`, `test/app/useShortcuts.test.ts`; Create
-`test/build/homeChunk.test.ts`.
+`test/mascot/placements.test.tsx`, `test/app/useShortcuts.test.ts`, `src/pages/Landing.tsx`,
+`src/pages/landingCopy.ts`, `src/pages/samples.ts`, `src/index.css`, `test/pages/landing.test.tsx`,
+`e2e/a11y.spec.ts` (Step 10 only); Create `test/build/homeChunk.test.ts`.
 
 - [ ] **Step 1: Write the failing router tests** — replace `test/router.test.ts` with:
 
@@ -2117,7 +2237,53 @@ Run: `pnpm -C apps/web test && pnpm -C apps/web typecheck && pnpm biome check ap
 Expected: all pass. (`D23`: on `/` happy-dom has no `createImageBitmap`, so the home render chain
 stops quietly before creating a client.)
 
-- [ ] **Step 10: Verify the split in a scratch build** (ground rule 7)
+- [ ] **Step 10: Drop the outdated showcase from `/convert`** (spec §3.5, D28)
+
+The landing below the converter opens with "One image, five ways": the procedural `scene()` in five
+modes. The home strip replaces it with the real demo pose, so it goes; everything else in the landing
+(Capabilities, How, FAQ + JSON-LD, Developers) stays byte-for-byte.
+
+1. `src/pages/Landing.tsx`: change `import { exportFormats, getSamples, getShowcase } from "./samples.ts";`
+   to `import { exportFormats, getSamples } from "./samples.ts";`; delete the whole
+   `function Showcase(): JSX.Element { … }` (from its signature through its closing `}`, the block
+   that renders `<section aria-labelledby="showcase">` with the `ul.rail`); in `Landing()` delete the
+   `<Showcase />` line. `Chip`, `IconButton`, `Link` stay imported (Capabilities and Developers use them).
+2. `src/pages/landingCopy.ts`: delete the keys `showcaseHeading`, `showcaseBody`, `showcaseRail`,
+   `showcase` (the five-entry object) and `showcaseLabel` — the first 12 lines inside `landing = {`,
+   so the object now starts with `featuresHeading: "What it does",`.
+3. `src/pages/samples.ts`: change `import { hue, scene } from "./scene.ts";` to
+   `import { hue } from "./scene.ts";`, and delete everything from `export interface ShowcaseTile {`
+   to the end of the file (`ShowcaseTile`, `sceneCache`, `getShowcase`). `sphere`, `getSamples` and
+   `exportFormats` stay. `scene.ts` is untouched (`useThumbnails` uses `scene()`).
+4. `src/index.css`: delete the comment `/* Showcase rail: starts on the 1200px content edge, fades at both scroll edges, no scrollbar. */`
+   and the rules `.rail { … }`, `.rail::-webkit-scrollbar { … }`, the `@media (width >= 48rem) { .rail { … } }`
+   block and `.rail:focus-visible { … }` (no other user). The `/* D2 */` marker and `.prose-link` stay.
+5. `src/app/App.tsx`: in the comment above `const loadLanding`, change
+   `renders its engine samples (5 modes + dither) on the main` to
+   `renders its engine dither sample on the main`.
+6. `test/pages/landing.test.tsx`:
+   - change the import to `import { getSamples } from "../../src/pages/samples.ts";`;
+   - delete the test `"the showcase rail is a keyboard-scrollable list of five labelled engine renders"`;
+   - in `"the colour samples are real colour output, not monochrome text"`, rename it to
+     `"the colour sample is real colour output, not monochrome text"` and delete its last two
+     assertions block (`const glyph = container.querySelector('[aria-label$="Glyph mode"]');` and the
+     `expect(glyph?.querySelectorAll("span[style]").length)…` line);
+   - in `"samples render once and are reused across calls"` delete
+     `expect(getShowcase()).toBe(getShowcase());`.
+7. `e2e/a11y.spec.ts` `mountLanding` (line 9): `{ name: /one image, five ways/i }` →
+   `{ name: /what it does/i }` (the landing's first remaining heading; same line count, so the Task 7
+   line table still holds).
+
+Run: `pnpm -C apps/web exec vitest run test/pages/landing.test.tsx test/build/sceneChunk.test.ts test/app/thumbnails.test.tsx`
+Expected: all pass; `landing.test.tsx` reports 3 passed (FAQ JSON-LD, colour sample, reuse).
+
+Run: `grep -rnE "getShowcase|ShowcaseTile|showcase|\.rail\b|five ways" apps/web/src apps/web/test apps/web/e2e`
+Expected: no output.
+
+Run: `pnpm -C apps/web test && pnpm -C apps/web typecheck && pnpm biome check apps/web`
+Expected: all pass. (The a11y e2e change is exercised in Task 7 Step 5 with the other repointed specs.)
+
+- [ ] **Step 11: Verify the split in a scratch build** (ground rule 7)
 
 Run: `pnpm -C apps/web exec vite build --outDir /tmp/asciilab-dist 2>&1 | grep -E "/(index|Home|ImageWorkspace|Landing)-[^ ]+\.js"`
 Expected: one line each for `index-*.js`, `Home-*.js` (gzip column ≤ 15.00 kB), `ImageWorkspace-*.js`,
@@ -2125,7 +2291,7 @@ Expected: one line each for `index-*.js`, `Home-*.js` (gzip column ≤ 15.00 kB)
 Then: `grep -c "hero-art" /tmp/asciilab-dist/assets/Home-*.js /tmp/asciilab-dist/assets/ImageWorkspace-*.js`
 Expected: `Home-…js:1` (or more) and `ImageWorkspace-…js:0` — the home markup lives only in its own chunk. If the chunk is not called `Home-*.js`, stop and fix D10 before Task 7.
 
-- [ ] **Step 11: Commit**
+- [ ] **Step 12: Commit**
 
 ```bash
 git add apps/web/src/app/router.ts apps/web/src/main.tsx apps/web/src/app/App.tsx \
@@ -2133,8 +2299,10 @@ git add apps/web/src/app/router.ts apps/web/src/main.tsx apps/web/src/app/App.ts
   apps/web/src/strings.ts apps/web/index.html apps/web/src/build/seo.ts \
   apps/web/test/router.test.ts apps/web/test/build/meta.test.ts apps/web/test/build/seo.test.ts \
   apps/web/test/build/homeChunk.test.ts apps/web/test/App.test.tsx \
-  apps/web/test/mascot/placements.test.tsx apps/web/test/app/useShortcuts.test.ts
-git commit -m "feat(web): home at /, converter at /convert, legacy /?query redirect"
+  apps/web/test/mascot/placements.test.tsx apps/web/test/app/useShortcuts.test.ts \
+  apps/web/src/pages/Landing.tsx apps/web/src/pages/landingCopy.ts apps/web/src/pages/samples.ts \
+  apps/web/src/index.css apps/web/test/pages/landing.test.tsx apps/web/e2e/a11y.spec.ts
+git commit -m "feat(web): home at /, converter at /convert, legacy /?query redirect, drop old showcase"
 ```
 
 ---
@@ -2156,7 +2324,13 @@ const DEMO = /^\/demo\/[1-4]\.png$/;
 const pathOf = (url: string): string => new URL(url).pathname;
 const heroImg = (page: Page): Locator => page.locator(".hero-art img");
 const heroPre = (page: Page): Locator => page.locator(".hero-art pre");
-const stage = (page: Page): Locator => page.locator("[data-stage]");
+const strip = (page: Page): Locator => page.locator("[data-strip]");
+const track = (page: Page): Locator => page.locator(".home-strip-track");
+/** Computed `animation-play-state` of the strip track. */
+const playState = (page: Page): Promise<string> =>
+  track(page).evaluate((el) => getComputedStyle(el).animationPlayState);
+const transformOf = (page: Page): Promise<string> =>
+  track(page).evaluate((el) => getComputedStyle(el).transform);
 const cta = (page: Page): Locator =>
   page.getByRole("link", { name: "Open the converter" }).first();
 
@@ -2208,13 +2382,34 @@ test("2 scrolling the hero track develops the image into ASCII", async ({ page }
   await expect.poll(() => progress(page)).toBeGreaterThanOrEqual(0.95);
 });
 
-test("3 each step, scrolled to the centre, drives the stage to its mode", async ({ page }) => {
+test("3 the modes strip moves on screen, pauses on hover, Pause and off-screen", async ({ page }) => {
   await gotoAndSettle(page, "/");
+  expect(await playState(page)).toBe("paused"); // off-screen at the top
+  await scrollTo(strip(page), "centre");
+  const real = strip(page).locator("li:not([data-dup])");
+  await expect(real).toHaveCount(5);
+  await expect(strip(page).locator("li")).toHaveCount(10);
   for (const mode of ["tone", "edge", "braille", "blocks", "glyph"]) {
-    await scrollTo(page.locator(`li[data-mode="${mode}"]`), "centre");
-    await expect(stage(page).locator("[data-mode]")).toHaveAttribute("data-mode", mode);
-    await expect(stage(page).locator("pre")).not.toBeEmpty({ timeout: 10_000 });
+    await expect(real.and(page.locator(`[data-mode="${mode}"]`)).locator("pre")).not.toBeEmpty({
+      timeout: 10_000,
+    });
   }
+  await page.mouse.move(0, 0);
+  await expect.poll(() => playState(page)).toBe("running");
+  const before = await transformOf(page);
+  await expect.poll(() => transformOf(page)).not.toBe(before);
+  await strip(page).hover();
+  await expect.poll(() => playState(page)).toBe("paused");
+  await page.mouse.move(0, 0);
+  await expect.poll(() => playState(page)).toBe("running");
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => playState(page)).toBe("paused");
+  await page.getByRole("button", { name: "Play" }).click();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => playState(page)).toBe("running");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => playState(page)).toBe("paused");
 });
 
 test("4 CTA opens the converter on the same pose, transparent+invert, clean URL", async ({
@@ -2304,13 +2499,22 @@ test("6b /convert loads no home code", async ({ page }) => {
   expect(seen.filter((p) => /\/assets\/Home-/.test(p))).toEqual([]);
 });
 
-test("7 reduced motion: fully developed at the top, static stage", async ({ page }) => {
+test("7 reduced motion: fully developed hero, static scrollable strip of five", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await gotoAndSettle(page, "/");
   await expect(heroPre(page)).not.toBeEmpty({ timeout: 10_000 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await progress(page)).toBe(1);
-  await expect(stage(page)).toHaveCSS("position", "static");
+  await scrollTo(strip(page), "centre");
+  await expect(strip(page).locator("li")).toHaveCount(5);
+  await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+  await expect(track(page)).toHaveCSS("animation-name", "none");
+  const before = await transformOf(page);
+  await page.waitForTimeout(500); // a moving strip would have shifted by now
+  expect(await transformOf(page)).toBe(before);
+  expect(await strip(page).evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await strip(page).evaluate((el) => el.scrollBy({ left: 200 }));
+  await expect.poll(() => strip(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 });
 
 test("8 Glyph sits in the hero at 1280 px and is not mounted at 390 px", async ({ page }) => {
@@ -2378,7 +2582,7 @@ In `a11y.spec.ts`, inside the theme loop after the `/convert in Pro` test, add:
       await expect(page.locator(".hero-art pre")).not.toBeEmpty({ timeout: 10_000 });
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await expect(page.locator("[data-stage] pre")).not.toBeEmpty({ timeout: 10_000 });
+      await expect(page.locator("[data-strip] li:not([data-dup]) pre")).toHaveCount(5, { timeout: 10_000 });
       await page.evaluate(() => window.scrollTo(0, 0));
       await audit(page, `${theme} home`);
     });
@@ -2427,7 +2631,7 @@ Expected: all pass, no diagnostics (`test/build/headers.test.ts` green and unmod
 Run: `pnpm -C apps/web build 2>&1 | grep -E "\.js " | tee /tmp/asciilab-bundle-home.txt`
 Expected, compared with `/tmp/asciilab-bundle-base.txt` (Task 1 Step 0):
 - `index-*.js` (entry) gzip smaller than the baseline (the converter left it);
-- `Home-*.js` gzip ≤ 15.00 kB; `ImageWorkspace-*.js` present; `Landing-*.js` unchanged ±0.1 kB;
+- `Home-*.js` gzip ≤ 15.00 kB; `ImageWorkspace-*.js` present; `Landing-*.js` smaller than the baseline (showcase and `getShowcase` removed, Task 6 Step 10);
 - no other new chunk.
 Record the four sizes (base entry, new entry, Home, ImageWorkspace) for the report.
 
@@ -2453,9 +2657,10 @@ CLS > 0.01 (report the shifting element from the `layout-shift-elements` audit).
 
 Run the `visual-qa` skill against `pnpm -C apps/web preview` (`http://localhost:4173/`): phone 390 px
 and desktop 1280 px, light and dark, at the top, mid-hero (wipe half-way, no overlap of text and
-image), end of hero (fully ASCII), each of the five steps, and the end of the page; repeat with
-reduced motion emulated. Also open `/convert` once per theme to confirm the converter looks as at
-`8616887` (demo on the transparent checker plate, Invert on). Fix any finding with a commit of its own, then rerun Steps 1–4.
+image), end of hero (fully ASCII), the modes strip (moving; hover and Pause stop it; tiles neither
+jump nor overlap when their ASCII lands; captions readable), and the end of the page; repeat with
+reduced motion emulated (strip static, five tiles, horizontally scrollable). Also open `/convert` once per theme to confirm the converter looks as at
+`8616887` (demo on the transparent checker plate, Invert on) and that the landing below it now opens with "What it does" (no showcase rail). Fix any finding with a commit of its own, then rerun Steps 1–4.
 
 - [ ] **Step 6: Wrap up**
 
@@ -2471,35 +2676,36 @@ No push.
 | Spec section | Requirement | Task |
 |---|---|---|
 | §1 Goal | home at `/`, converter unchanged at `/convert`, legacy links, no converter code on `/`, no home code on `/convert`, LH ≥ 0.90 both | 3–6, 7 (cases 5, 6, 6b), 8 |
-| §2 Current state | `Landing`/`samples`/`scene`/`landingCopy` untouched; home reuses copy only | file structure "Not modified"; 5 (`landingCopy` import); 6 Step 8 boundary test |
+| §2 Current state | only the showcase retires; `scene.ts` untouched; home reuses copy only | file structure; 5 (`landingCopy` import); 6 Steps 8 (boundary), 10 (showcase removal) |
 | §3.1 Route table | `/` → home (lazy), `/convert` → image (kind unchanged), trailing slash | 6 Steps 1–2, 4 |
 | §3.2 Legacy links | `redirectLegacyQuery` verbatim, before `createRoot`, `replaceState`, `demo`-only stays | 6 Steps 1–3 (+ D12, D13, D20); 7 case 5 |
 | §3.3 Links | wordmark `/`, Image tab / footer / 404 → `/convert` | 6 Step 5; 7 shell test |
 | §3.4 Meta, sitemap | index.html home values, script untouched, meta.test on `home.title`, sitemap `/convert` | 6 Steps 6–7 |
+| §3.5 `/convert` content | showcase + its copy, `getShowcase`, `.rail` removed; other landing sections, FAQ JSON-LD, `scene.ts` kept; tests adjusted | 6 Step 10 (+ D28); 7 Step 5 (a11y `mountLanding`); 8 Steps 2, 5 |
 | §4 Sections | hero, five modes, privacy, export chips, CLI + library code pair, final CTA, footer; two eyebrows; `buttonClass` CTAs `md` | 1 Step 10, 4 Step 6, 5 Steps 1–3 (+ D17, D21) |
 | §5.1 What is rendered | `pickDemo` + `sessionStore` moved, `<img>` in first commit, `fromImage`, `heroOptions`, 96/48 cols once | 1 Steps 5–8, 2 Step 5, 3, 4 Step 6 (+ D11) |
 | §5.2 Box and layers | square frame, `--ar`, cqi font size, complementary clips, `data-art`, fade-in | 4 Steps 1–2, 6 (+ D9, D16) |
 | §5.3 Scrubbed wipe | 200svh track, sticky, native timeline, `@property --p`, IO + rAF fallback, `heroProgress` | 1 Steps 1–4, 4 Steps 2–5 (+ D7, D8); 7 case 2 |
 | §5.4 Look | `--text` ink, no plate, transparent + invert — the same flip/blanking as the converter's `DEMO_LOOK` (§2, §5.1), which draws it on its theme-aware checker plate | 2 Step 5, 4 Step 2 |
 | §5.5 Reduced motion (hero) | no track, `--p: 1` | 4 Step 2; 7 case 7 |
-| §5.6 Engine start | after decode + rAF; failures keep the image | 3 (tests 2, 8); 5 test 2 |
-| §6.1 Modes | presets per step, 64 cols, hero look | 2 Step 5 + `modes.test.ts` |
-| §6.2 Layout | grid, sticky stage (desktop/phone values), steps `<ol>`, image until render, instant swap | 5 Step 2 (+ D6) |
-| §6.3 Rendering and cache | one client, sequential, 150 ms, active first, module cache, dispose on unmount | 3 (+ D2–D5) |
-| §6.4 Active step | IO centre band, last intersecting | 5 Step 2; 5 test 3; 7 case 3 |
-| §6.5 Reduced motion (modes) | static stage, tone only, plain list, two renders | 3 test 5, 5 test 4, 7 case 7 |
-| §7 Motion table | clip-path / opacity / colour only; one animated Glyph | 4, 5; ground rules 9–10; 7 case 8 |
+| §5.6 Engine start | after decode + rAF; failures keep the image | 3 (tests 2, 6); 5 test 2 |
+| §6.1 Modes | presets per tile, 48 cols (`STRIP_COLS`), hero look | 2 Step 5 + `modes.test.ts` |
+| §6.2 Layout | header + 44 px Pause/Play, full-bleed named viewport, ten tiles (five + `aria-hidden` copy), fixed tile box, dimmed image until render, captions | 5 Steps 2–3, 5 tests 1–2 (+ D6, D24, D27) |
+| §6.3 Rendering and cache | one client, sequential, 150 ms, fixed order, module cache, dispose on unmount | 3 (+ D2–D5, D22) |
+| §6.4 Marquee motion | 80 s linear `translateX(-50%)`; paused on hover, focus within, off-screen (`data-visible`), Pause (`data-paused`); WCAG 2.2.2 | 5 Steps 2–3, 5 tests 3–4; 7 case 3 (+ D25) |
+| §6.5 Reduced motion (modes) | no animation, scroll-snap row, five tiles, no duplicates, no Pause, all renders | 5 Step 2 CSS, 5 test 5 (+ Step 7 proof), 7 case 7 (+ D26) |
+| §7 Motion table | clip-path / opacity / colour, plus `transform` on the strip track only; one animated Glyph | 4, 5 Step 2; ground rules 9–10; 7 cases 3, 8 |
 | §8 Copy | `strings.home` verbatim; `image.title` change; reuse `landing.*`; export list test | 2 Steps 1–4, 6 Step 7 |
 | §9.1 Files | every listed file | 1–6 (file structure table) |
-| §9.2 Signatures | `HomeMode`, `HOME_MODES`, `heroOptions`, `HomeRenders`, `homeDeps`, `useHomeRenders`, `useHeroProgress`, `useActiveStep` | 2, 3, 4, 5 (+ D2, D3) |
-| §9.3 Chunking | forbidden imports; chunk names | 6 Steps 8, 10 (+ D10); 7 cases 6, 6b |
+| §9.2 Signatures | `HomeMode`, `HOME_MODES`, `heroOptions`, `HomeRenders`, `homeDeps`, `useHomeRenders`, `useHeroProgress`, `useInView`, `STRIP_COLS` | 2, 3, 4, 5 (+ D2, D3) |
+| §9.3 Chunking | forbidden imports; chunk names | 6 Steps 8, 11 (+ D10); 7 cases 6, 6b |
 | §9.4 Reconciliation | converter hero unchanged; `/convert` keeps `DEMO_LOOK` + `demoLook` + `sharedSettings()`; home never touches store/URL; CSP unchanged | 6 Step 9 (placements on `/convert`), 3 (no store import), 6 Step 7 + 8 Step 1 |
-| §10 Accessibility | headings, `role="img"` labels, hidden `<pre>`/`<img>`, 44 px targets, axe both themes | 4 Step 6, 5 Steps 1–2, 5 test 1; 7 Step 3 (a11y home test) (+ D14) |
-| §11 Budget | LH both URLs, ≤ 15 kB, no cross-loading, boundary test, CLS ≤ 0.01, LCP = hero img, no preload | 6 Step 10, 7 (cases 1, 6, 6b; Step 4), 8 Steps 2, 4 |
-| §12.1 Unit | router, progress, ImageSource, demoPick, Home, copy, homeChunk, seo/meta/headers, useShortcuts, App tests | 1, 2, 3, 5, 6 |
-| §12.2 E2E | 8 cases (case 4: same pose, Transparent + Invert in Pro, no `bg=`/`i=`) + repointed specs + shell links + a11y `/` | 7 |
+| §10 Accessibility | headings, `role="img"` hero label, named strip region, `aria-hidden` duplicates, captions, Pause/Play (WCAG 2.2.2), hidden `<pre>`/`<img>`, 44 px targets, axe both themes | 4 Step 6, 5 Steps 1, 3, 5 tests 1, 3; 7 Step 3 (a11y home test) (+ D14, D24, D27) |
+| §11 Budget | LH both URLs, ≤ 15 kB, no cross-loading, boundary test, CLS ≤ 0.01, LCP = hero img, no preload, strip compositor-only + paused off-screen, 5 tile renders once | 3, 5 test 4, 6 Step 11, 7 (cases 1, 3, 6, 6b; Step 4), 8 Steps 2, 4 |
+| §12.1 Unit | router, progress, ImageSource, demoPick, Home, copy, homeChunk, seo/meta/headers, useShortcuts, App, landing tests | 1, 2, 3, 5, 6 |
+| §12.2 E2E | 8 cases (case 3: strip moves / hover / Pause / off-screen; case 4: same pose, Transparent + Invert in Pro, no `bg=`/`i=`; case 7: static scrollable strip) + repointed specs + shell links + a11y `/` + `mountLanding` heading | 6 Step 10, 7 |
 | §12.3 Lighthouse | both URLs must pass | 7 Step 4, 8 Step 4 (stop rule) |
-| §13 Out of scope | no demo regeneration, converter demo look (`DEMO_LOOK`, `demoLook`, `sharedSettings`), inspector, video, landing move, copy buttons, home baseline, server redirects | respected (D12 keeps `useUrlSync` as is) |
+| §13 Out of scope | no demo regeneration, converter demo look (`DEMO_LOOK`, `demoLook`, `sharedSettings`), inspector, video, landing move beyond the showcase, copy buttons, home baseline, server redirects | respected (D12 keeps `useUrlSync` as is) |
 
 ### Placeholder scan
 
@@ -2515,17 +2721,21 @@ nudge) states its exact trigger, value and test update.
 - `sessionStore()` — `demoPick.ts`, Task 1; used by `controller.ts` (Task 1) and `homeDeps.pick` (Task 3).
 - `buttonClass(variant, size)` — Task 1; used by `HomeHero` (Task 4) and `HomeSections` (Task 5).
 - `WIDE_QUERY` — `useMediaQuery.ts`, Task 1; used by `App.tsx`, `ImageWorkspace.tsx`, `HomeHero`.
-- `HomeMode`, `HOME_MODES`, `heroOptions(cols)`, `STAGE_COLS`, `colsOf(text)` — Task 2; used in
+- `HomeMode`, `HOME_MODES`, `heroOptions(cols)`, `STRIP_COLS` (48), `colsOf(text)` — Task 2; used in
   Tasks 3, 4, 5 and their tests with the same names.
 - `HomeClient`, `HomeRenders {src, aspect, hero, modes}`, `homeDeps {client, pick, frame, wide, wait}`,
-  `resetHomeRenders()`, `useHomeRenders(img, active, reduced)` — Task 3; consumed by `Home` (Task 5),
-  `HomeHero` (`renders`, `imgRef`, `reduced`), `HomeModes` (`renders`, `active`, `onActive`, `reduced`).
+  `resetHomeRenders()`, `useHomeRenders(img)` — Task 3; consumed by `Home` (Task 5),
+  `HomeHero` (`renders`, `imgRef`, `reduced`), `HomeModes` (`renders`, `reduced`).
+- `strings.home.modesStrip`, `.pause`, `.play` — Task 2; used by `HomeModes` and `Home.test.tsx` (Task 5);
+  e2e uses the literals "Pause"/"Play".
+- `useInView(el)`, `Tile` — internal to `HomeModes.tsx` (Task 5).
 - `eyebrowClass` — `HomeHero.tsx` (Task 4), imported by `HomeModes.tsx` (Task 5).
 - `nativeTimeline()`, `useHeroProgress(track, target, reduced)` — Task 4.
 - `redirectLegacyQuery(loc, hist)`, `{kind:"home"}` — Task 6 (router); `preloadRoute(path)` — `App.tsx`,
   Task 6; both called from `main.tsx`.
 - `FORMATS`, `Format` — exported from `DownloadMenu.tsx` (Task 2), used by `copy.test.ts`.
 - DOM contract shared by unit and e2e tests: `.hero-art` (`role="img"`, `data-art` once the ASCII
-  exists) holding `img` + `pre`; `.hero-track`; `[data-stage]` wrapping the `[data-mode]` art box;
-  `li[data-mode]` steps; `section[aria-labelledby="home-h1"]`; chunk files `Home-*.js`,
+  exists) holding `img` + `pre`; `.hero-track`; `[data-strip]` (named `<section>`, `data-visible`,
+  `data-paused`) holding `.home-strip-track` with `li[data-mode]` tiles, duplicates marked
+  `li[data-dup][aria-hidden="true"]`; `section[aria-labelledby="home-h1"]`; chunk files `Home-*.js`,
   `ImageWorkspace-*.js`.

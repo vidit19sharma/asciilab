@@ -1,10 +1,10 @@
 # asciilab — Home page (`/`) and converter at `/convert` design spec
 
-Status: Draft v2, 2026-11-01. v1 (`5b28e8b`) transcribed the approved outline. v2 amends it for `9f8e6fe`/`f63faf7`: four demo poses picked per session, no demo preload, the hero look chosen by a render test, green accent. Scope: `apps/web` routing, a new home page at `/`, the image converter moved to `/convert`. Baseline: `d80bf44`.
+Status: Draft v3, 2026-11-01. v1 (`5b28e8b`) transcribed the approved outline. v2 amends it for `9f8e6fe`/`f63faf7`: four demo poses picked per session, no demo preload, the hero look chosen by a render test, green accent. v3 (product owner): the five-modes section is a slow continuous marquee strip instead of a sticky scroll-scrubbed stage (§6), and the outdated "One image, five ways" showcase leaves the old landing under `/convert` (§3.5). Scope: `apps/web` routing, a new home page at `/`, the image converter moved to `/convert`. Baseline: `d80bf44`.
 
 ## 1. Goal
 
-`/` becomes a short, Apple-style home: the demo image **develops into ASCII as you scroll** (real engine output, not a video), a pinned section walks through the five render modes, then privacy, export, CLI/library, and a final call to action. The converter that lives at `/` today moves, unchanged, to `/convert`. Old share links (`/?<query>`) keep working. The converter must not get heavier or slower: converter code never loads on `/`, home code never loads on `/convert`, and Lighthouse performance stays ≥ 0.90 on both URLs.
+`/` becomes a short, Apple-style home: the demo image **develops into ASCII as you scroll** (real engine output, not a video), a slow film strip shows the same pose in the five render modes, then privacy, export, CLI/library, and a final call to action. The converter that lives at `/` today moves, unchanged, to `/convert`. Old share links (`/?<query>`) keep working. The converter must not get heavier or slower: converter code never loads on `/`, home code never loads on `/convert`, and Lighthouse performance stays ≥ 0.90 on both URLs.
 
 ## 2. Current state (from code)
 
@@ -28,7 +28,7 @@ Status: Draft v2, 2026-11-01. v1 (`5b28e8b`) transcribed the approved outline. v
 - `worker/client.ts` `EngineClient`: latest-wins, holds the last frame (later `render(null, options)` reuses it), `dispose()`. `useThumbnails.ts` already uses a dedicated second client for the same reason the home page needs one.
 - E2E: 40 `gotoAndSettle(page, "/…")` / `goto("/…")` calls for the converter across 11 specs.
 
-**Retired:** nothing. `Landing.tsx`, `samples.ts`, `scene.ts`, `landingCopy.ts` stay exactly as they are, below the converter on `/convert` (they carry the FAQ and its JSON-LD; moving them is a separate decision). The home page reuses copy from `landingCopy.ts` but none of its code (`samples.ts` renders on the main thread and must not enter the home chunk).
+**Retired:** the landing's "One image, five ways" showcase rail (`Showcase` in `Landing.tsx`: the procedural `scene()` in five modes). The home strip (§6) is its live replacement with the real demo character (§3.5). The rest of `Landing.tsx`, `samples.ts` (minus `getShowcase`), `scene.ts` and `landingCopy.ts` (minus the `showcase*` keys) stay below the converter on `/convert` (they carry the FAQ and its JSON-LD; moving them is a separate decision). The home page reuses copy from `landingCopy.ts` but none of its code (`samples.ts` renders on the main thread and must not enter the home chunk).
 
 ## 3. Routing and redirects
 
@@ -78,6 +78,14 @@ export function redirectLegacyQuery(
 - Canonical per route stays automatic (`usePageMeta`, pathname only): `/` → `…/`, `/convert` → `…/convert`.
 - `SITEMAP_PATHS = ["/", "/convert", "/text", "/privacy", "/about"]`. `robots.txt` unchanged.
 
+### 3.5 `/convert` below-the-fold content
+
+`DeferredLanding` keeps mounting `pages/Landing.tsx` below the converter, minus its first section:
+
+- **Removed:** `Showcase` (h2 "One image, five ways", the five-tile `ul.rail` of `scene()` renders). It used a procedural scene and is superseded by the home strip with the real demo pose. With it go `landing.showcaseHeading`, `showcaseBody`, `showcaseRail`, `showcase`, `showcaseLabel` (`landingCopy.ts`), `getShowcase` + `ShowcaseTile` + its cache and the `scene` import (`samples.ts`; `hue` and `getSamples`/`exportFormats` stay), and the `.rail` rules in `index.css` (no other user).
+- **Kept as they are:** `Capabilities` ("What it does", dither sample, export chips, banner), `How`, `Faq` + FAQPage JSON-LD, `Developers`. `scene.ts` stays: `useThumbnails` uses `scene()` as the Simple-mode thumbnail fallback.
+- Those remaining sections duplicate parts of the home page; pruning them is a later phase.
+
 ## 4. Home page (sections in order)
 
 Container `mx-auto max-w-[1200px] px-4 md:px-6`; section rhythm `pt-24 md:pt-32`. One theme per page (the app theme); the ASCII art has no plate: it is `--text` ink on the page background in both themes (§5.4). Exactly two eyebrows on the page (hero and five modes); every heading sentence case.
@@ -85,14 +93,14 @@ Container `mx-auto max-w-[1200px] px-4 md:px-6`; section rhythm `pt-24 md:pt-32`
 1. **Hero** (`HomeHero`)
    - Intro row: left = eyebrow, `<h1>` (`text-h1 md:text-display`), sub (`text-body-lg text-text-2`, `max-w-[52ch]`), CTAs (primary "Open the converter" → `/convert`, secondary "Make a text banner" → `/text`). Right, at ≥ 1024 px only: `<Mascot mood="idle" size={64}>` (same mount rule and classes as today's `HeroMascot`: `useMediaQuery(WIDE_QUERY)`, `-mt-10 shrink-0 text-[3.5px]`). Top padding `pt-10 md:pt-12` (same as `Workspace`).
    - Scroll track (`hero-track`): the art box (§5) pinned while the demo character develops into ASCII.
-2. **Five modes** (`HomeModes`): eyebrow + `<h2>`, then the pinned stage + five steps (§6).
+2. **Five modes** (`HomeModes`): eyebrow + `<h2>` with the Pause/Play button at the header's right, then the full-bleed marquee strip of five captioned tiles (§6).
 3. **Private by design** (`HomePrivacy`): `<h2>`, `landing.privacyPromise`, link `landing.privacyLink` → `/privacy` (`prose-link`). Single column, `max-w-[60ch]`. No card.
 4. **Export anywhere** (`HomeExport`): `<h2>`, one sentence, then a row of `Chip`s: `Copy text`, `Copy ANSI`, `Copy HTML`, `.txt`, `.ansi`, `.html`, `.svg`, `.png` — exactly the actions in `ExportBar` (copy text / ANSI / HTML) and `DownloadMenu` `FORMATS`. Chips are static labels (`<ul>`/`<li>`), not buttons.
 5. **CLI and library** (`HomeDevelopers`): `<h2>`, one sentence, two `<pre><code>` blocks on the page background with `ring-1 ring-line rounded-14`: the CLI line `landing.commands[0].cmd` (`npx asciilab photo.jpg -w 80`) and the 4-line engine snippet (§8). No copy buttons (YAGNI; the converter page keeps them). Side by side at ≥ 768 px (`md:grid-cols-[2fr_3fr]`), stacked below.
 6. **Final CTA** (`HomeCta`): `<h2>` + primary CTA "Open the converter" (same label and target as the hero; one intent, one label). Centred, `py-24 md:py-32`.
 7. **Footer**: the existing `Footer` (rendered by `App`, unchanged apart from §3.3), which carries the typographic Glyph mark.
 
-Layout families: split intro / pinned scrub / sticky steps / prose / chip row / code pair / centred CTA — no family repeats.
+Layout families: split intro / pinned scrub / marquee strip / prose / chip row / code pair / centred CTA — no family repeats.
 
 CTA styling: `Link` with the primary/secondary button classes. `Button.tsx` exports a `buttonClass(variant, size)` helper (the existing `base + SIZE + VARIANT` string, refactored out of `Button`) so links and buttons stay identical. CTAs use size `md` (`h-11`, 44 px).
 
@@ -172,15 +180,15 @@ D was chosen. No `PLATE_SURFACE` extraction is needed: the home chunk does not i
 
 ### 5.6 When the engine starts
 
-The home page does no engine work before the image has painted. `useHomeRenders` (§9) waits for the hero `<img>`'s `decode()` promise plus one `requestAnimationFrame`. Then it creates the dedicated `EngineClient` (the worker script download starts here), builds the frame (`ImageSource.fromImage`), and renders the hero, then the five modes (§6.3). If `Worker` is missing or blocked, or a decode or render throws, the image stays (`--p` is irrelevant without a `<pre>`; the `<img>` clip is applied only while `hero` is non-null) and the stage keeps its fallback (§6.2). There is no error UI: this is decorative output, the same policy as the thumbnails.
+The home page does no engine work before the image has painted. `useHomeRenders` (§9) waits for the hero `<img>`'s `decode()` promise plus one `requestAnimationFrame`. Then it creates the dedicated `EngineClient` (the worker script download starts here), builds the frame (`ImageSource.fromImage`), and renders the hero, then the five strip tiles (§6.3). If `Worker` is missing or blocked, or a decode or render throws, the image stays (`--p` is irrelevant without a `<pre>`; the `<img>` clip is applied only while `hero` is non-null) and every tile keeps its dimmed image (§6.2). There is no error UI: this is decorative output, the same policy as the thumbnails.
 
 ## 6. Five-modes mechanics
 
 ### 6.1 Modes and options
 
-Base for every mode: `{ ...DEFAULT_OPTIONS, cols: 64, cellAspect: 0.5, background: "transparent", invert: true }`, the hero's look (§5.4) (all widths; the stage scales glyphs with `cqi` like the hero). Style per mode, taken from `state/presets.ts` so the home page shows exactly what the converter's presets produce:
+Base for every tile: `{ ...DEFAULT_OPTIONS, cols: 48, cellAspect: 0.5, background: "transparent", invert: true }`, the hero's look (§5.4). 48 columns at every width: the tiles are strip-height, so a wider grid would only shrink the glyphs below legibility; each tile scales its glyphs with `cqi` like the hero. Style per tile, in strip order, taken from `state/presets.ts` so the home page shows exactly what the converter's presets produce (Classic → tone, Sketch → edge, Braille, Blocks, Glyph):
 
-| Step | Style | Effective engine values |
+| Tile | Style | Effective engine values |
 |---|---|---|
 | Tone | `PRESETS.classic` | `mode:"tone"`, standard ramp, `dither:"none"` |
 | Edge | `PRESETS.sketch` | `mode:"edge"`, `edgeThreshold` 0.25, `edgeBlend` 0.6 (defaults) |
@@ -195,38 +203,52 @@ All have `colorMode:"none"`, `background:"transparent"`, `invert:true`, output v
 
 ### 6.2 Layout
 
-One DOM for every width: a grid, `lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]`, steps in the left column, stage in the right.
+A horizontal film strip, one DOM for every width. No sticky track: the section is as tall as its header plus one tile row, so the page is shorter than with a pinned stage.
 
-- **Stage:** `position: sticky`; at ≥ 1024 px `top: 6rem`, `height: min(70svh, 640px)`; below 1024 px it sits above the steps (`order-first`) with `top: 4rem`, `height: 42svh`, `z-10`, the page background behind it (`bg-bg`) so steps scroll underneath cleanly. Inside: an unplated art box (§5.4: `--text` ink on `bg`, `container-type: inline-size`, `aspect-ratio: var(--ar)`, centred, letterboxed like the hero) showing the active mode's `<pre>`. While that mode's render is missing it shows the demo `<img>` (same `src` as the hero, so it is already cached). Switching is an instant content swap (frequent-action rule: no animation). `aria-live="off"`.
-- **Steps:** an `<ol>` of five `<li>`, each `min-h-[70svh]` (≥ 1024 px) / `min-h-[60svh]` (below), content vertically centred: mode name as `<h3>` (`text-h3`) and one sentence (`text-body text-text-2`, `max-w-[40ch]`). The inactive steps' text is `text-text-3`; the active one `text-text` (colour change only, 180 ms).
+- **Header row:** eyebrow + `<h2>` on the left; on the right one Pause/Play `Button` (`size="md"`, 44 px, Phosphor `Pause`/`Play` icon + visible text `strings.home.pause` / `strings.home.play`). The visible text is the accessible name and swaps with the state, so the button carries no `aria-pressed` (WAI-ARIA APG: a toggle's name must not change while `aria-pressed` reports state; the swapping label already says what a press does). Not rendered under reduced motion (nothing moves).
+- **Viewport** (`.home-strip`, `data-strip`): full-bleed (outside the 1200 px container), `overflow: hidden`, edge fade via the same `mask-image` gradient the old rail used. A `<section>` named by `aria-label={strings.home.modesStrip}` (implicit `role="region"`), `tabIndex={0}`: under motion, keyboard focus pauses the strip (the keyboard counterpart of hover); under reduced motion it is the keyboard scroller. Carries `data-visible` while intersecting the viewport and `data-paused` while the button is pressed.
+- **Track** (`.home-strip-track`, an `<ul>`): `display: flex; width: max-content`. The five tiles, then the same five again with `aria-hidden="true"` and `data-dup` on each duplicate `<li>`, so translating by −50 % lands exactly on the start of the copy (seamless loop). Tile spacing is `padding-inline-end` on each `<li>` (not `gap`), so −50 % is exactly five tile pitches.
+- **Tile** (`<li data-mode>` → `<figure>`): an unplated art box (§5.4: `--text` ink on `bg`) in a fixed frame, `height: 220px` (`280px` at ≥ 768 px), `width: calc(height × var(--ar, 1))`, `--ar` = the demo's aspect, `--cols` = the tile's grid width (48 until its text lands, then `colsOf(text)`). The frame's box never depends on whether the render has landed, so the swap causes no shift. Until its render lands the box shows the demo `<img>` (same `src` as the hero, already cached) at `opacity: 0.4`; then the `<pre aria-hidden="true">` replaces it with the 220 ms fade. Under it, a visible `<figcaption>`: mode name (`text-label text-text`) and the one-line caption (`text-caption text-text-2`), constrained to the tile width (`w-0 min-w-full`).
 
 ### 6.3 Rendering and cache
 
-- One home client (§9), sequential awaits, so latest-wins never supersedes anything: hero first (it sends the frame), then tone, edge, braille, blocks, glyph in that order (`render(null, …)`; the worker keeps the frame), each started 150 ms after the previous one settled (same `DELAY_MS` as thumbnails), so the main thread stays free for scrolling.
-- **Priority:** before each mode render, the active step's mode is taken first if it is still missing; otherwise the next in order. That is the only "on demand" rule.
+- One home client (§9), sequential awaits, so latest-wins never supersedes anything: hero first (it sends the frame), then tone, edge, braille, blocks, glyph in strip order (`render(null, …)`; the worker keeps the frame), each started 150 ms after the previous one settled (same `DELAY_MS` as thumbnails), so the main thread stays free for scrolling. There is no priority rule: the order is fixed. The duplicate tiles read the same cache entries, so each mode renders once.
 - **Cache:** module-level `Map<HomeMode | "hero", string>` of `toText` output (text, not cell buffers). It survives navigating away and back within the page load; on return, missing entries resume. Keyed only by mode: the source and options are constants.
 - The client is disposed when `Home` unmounts (the converter has its own); a remount creates a new one only if the cache is incomplete.
 
-### 6.4 Active step
+### 6.4 Marquee motion
 
-`useActiveStep(listRef)`: one `IntersectionObserver` on the five `<li>` with `rootMargin: "-45% 0px -45% 0px"` and `threshold: 0` (a 10 % band at the viewport centre). The active index is the last entry reported intersecting; initial index 0. Stored in React state (changes at most five times per pass).
+CSS only, compositor-only:
+
+```css
+@keyframes home-marquee { to { transform: translateX(-50%); } }
+.home-strip-track { animation: home-marquee 80s linear infinite; will-change: transform; }
+```
+
+80 s = 16 s × 5 tiles, about one tile pitch every 16 s: slow enough to read a caption in passing. `animation-play-state: paused` when any of:
+
+1. the viewport is hovered (`.home-strip:hover`) or has focus within (`.home-strip:focus-within`);
+2. it is off-screen: `.home-strip:not([data-visible])`. One `IntersectionObserver` (`threshold: 0`) on the viewport toggles `data-visible` (React state; it changes only when the section enters or leaves). The strip starts paused until the first entry arrives;
+3. the user pressed Pause: `.home-strip[data-paused]`;
+4. `prefers-reduced-motion: reduce` (§6.5).
+
+**Why a Pause button:** WCAG 2.2.2 (Pause, Stop, Hide, level A). The strip starts automatically, moves for more than 5 s and sits next to other content, so the user must be able to pause it with a control that does not depend on hover. Hover and focus pausing are conveniences on top.
 
 ### 6.5 Reduced motion
 
-`prefers-reduced-motion: reduce` → the stage is not sticky (`position: static`) and shows the first mode (tone) only; the steps render as a plain list, all `text-text`, no observer, and only the hero + tone renders run.
+`prefers-reduced-motion: reduce` → no animation (`animation: none`); the viewport becomes a static horizontal scroller (`overflow-x: auto`, `scroll-snap-type: x mandatory`, tiles `scroll-snap-align: start`), so all five tiles stay reachable by touch, trackpad and keyboard (it is focusable, §6.2). The duplicate tiles are not rendered (and `[data-dup] { display: none }` in the same media block as a CSS backstop), so there is no doubled content. The Pause button is not rendered. All five renders still run (every tile is visible).
 
 ## 7. Motion and reduced motion
 
 | Element | Motion | Tokens | Reduced motion |
 |---|---|---|---|
 | Hero wipe | complementary `clip-path`s on the `<pre>` and `<img>` (via `--p`), scrubbed 1:1 by scroll (native timeline or rAF fallback) | linear (scrub) | no track, no scrub, `--p: 1` |
-| ASCII arrival (hero, stage) | opacity 0 → 1 | 220 ms, `--ease-out` | kept (opacity) |
-| Step activation | text colour | 180 ms, `--ease-out` | kept (colour) |
-| Stage mode swap | none (instant) | — | first mode only, static |
+| ASCII arrival (hero, tiles) | opacity 0 → 1 | 220 ms, `--ease-out` | kept (opacity) |
+| Modes strip | `transform: translateX` 0 → −50 %, infinite; paused on hover, focus within, off-screen, Pause | 80 s, linear | none; static scroll-snap row, five tiles, no Pause button |
 | Glyph | `idle` frames (mascot spec §4) | — | static frame 0 (existing `Mascot` rule) |
 | CTAs | existing button press (`active:scale-[.97]`, 120 ms) | — | existing |
 
-Sticky positioning is layout, not animation. No GSAP, no Motion library, no new dependency. Animated properties: `clip-path`, `opacity`, `color` only. Exactly one animated Glyph on the page.
+Sticky positioning (hero) is layout, not animation. No GSAP, no Motion library, no new dependency. Animated properties: `clip-path`, `opacity`, `color`, and `transform` (the strip only). Exactly one animated Glyph on the page.
 
 ## 8. Copy (append to `apps/web/src/strings.ts`)
 
@@ -252,7 +274,9 @@ Final strings. Sentence case, no hype. The `— asciilab` title suffix follows t
       blocks: { name: "Blocks", body: "Quadrant blocks and Floyd–Steinberg dithering keep the shading smooth." },
       glyph: { name: "Glyph", body: "Every cell gets the character whose shape fits it best." },
     },
-    stageDescription: (mode: string): string => `The demo character rendered in ${mode} mode`,
+    modesStrip: "The demo character in each render mode",
+    pause: "Pause",
+    play: "Play",
     privacyTitle: "Private by design",
     exportTitle: "Export anywhere",
     exportBody: "Copy the result, or download the file your target expects.",
@@ -288,15 +312,16 @@ Changed existing string: `image.title` → `"Image to ASCII converter — asciil
 | `src/app/demoPick.ts` | Gains `export function sessionStore(): Storage \| null` (moved from `controller.ts`, which imports it). |
 | `src/sources/ImageSource.ts` | Gains `static fromImage(img: HTMLImageElement, name: string): Promise<ImageSource>`; `fromUrl` calls it after `loadImage`. |
 | `src/build/seo.ts`, `index.html`, `lighthouserc.json` | §3.4, §11. |
-| `src/pages/home/Home.tsx` | Page: `usePageMeta(strings.home.title)`, owns `active` step state and `useHomeRenders`, composes sections. Named export `Home`. |
+| `src/pages/home/Home.tsx` | Page: `usePageMeta(strings.home.title)`, owns `useHomeRenders`, composes sections. Named export `Home`. |
 | `src/pages/home/HomeHero.tsx` | Intro row, Glyph, hero track, art box, `<img>`, `<pre>`, fallback progress hook. |
-| `src/pages/home/HomeModes.tsx` | Steps `<ol>`, sticky stage, `useActiveStep`. |
+| `src/pages/home/HomeModes.tsx` | Header row + Pause/Play button, marquee viewport (`useInView`), track with the five tiles and their duplicates. |
 | `src/pages/home/HomeSections.tsx` | Privacy, export, developers, final CTA (static markup). |
 | `src/pages/home/modes.ts` | `HOME_MODES`: ordered `{ id, options }[]` per §6.1; `heroOptions(cols)`. |
 | `src/pages/home/progress.ts` | `heroProgress` (§5.3). |
 | `src/pages/home/useHomeRenders.ts` | Demo pick, frame from the loaded `<img>`, dedicated client, sequential renders, module cache. |
 | `src/pages/home/useHeroProgress.ts` | IO + rAF fallback writing `--p`. |
-| `src/index.css` | `@property --p`, `hero-develop` keyframes, `.hero-track`/`.hero-sticky` rules inside `@supports (animation-timeline: view())` and `@media (prefers-reduced-motion: reduce)`. |
+| `src/index.css` | `@property --p`, `hero-develop` keyframes, `.hero-track`/`.hero-sticky` rules inside `@supports (animation-timeline: view())` and `@media (prefers-reduced-motion: reduce)`; `home-marquee` keyframes and `.home-strip*`/`.home-tile-frame` rules (§6.2, §6.4, §6.5); the `.rail` rules are deleted (§3.5). |
+| `src/pages/Landing.tsx`, `landingCopy.ts`, `samples.ts` | Showcase section and its copy/renderer removed (§3.5). |
 | `src/strings.ts` | §8. |
 
 Every new file stays under 150 lines.
@@ -308,6 +333,7 @@ Every new file stays under 150 lines.
 export type HomeMode = "tone" | "edge" | "braille" | "blocks" | "glyph";
 export const HOME_MODES: readonly { readonly id: HomeMode; readonly options: RenderOptions }[];
 export const heroOptions: (cols: number) => RenderOptions;
+export const STRIP_COLS: 48;
 
 // useHomeRenders.ts
 export interface HomeRenders {
@@ -324,21 +350,21 @@ export const homeDeps: {
   wide(): boolean;                                // matchMedia("(min-width: 768px)").matches
 };
 /** `img` is the hero `<img>` ref; engine work starts only after `homeDeps.frame` resolves (§5.6). */
-export function useHomeRenders(img: RefObject<HTMLImageElement | null>, active: HomeMode, reduced: boolean): HomeRenders;
+export function useHomeRenders(img: RefObject<HTMLImageElement | null>): HomeRenders;
 
 // useHeroProgress.ts — no-op when native timelines are supported or `reduced`.
 export function useHeroProgress(track: RefObject<HTMLElement | null>, target: RefObject<HTMLElement | null>, reduced: boolean): void;
 
-// HomeModes.tsx (internal)
-function useActiveStep(list: RefObject<HTMLOListElement | null>, onActive: (i: number) => void, enabled: boolean): void;
+// HomeModes.tsx (internal) — true while `el` intersects the viewport; false before the first entry.
+function useInView(el: RefObject<HTMLElement | null>): boolean;
 ```
 
-`RenderClient` is imported as a type from `app/controller.ts` (type-only; erased). `useHomeRenders` with `reduced` renders hero + tone only.
+`RenderClient` is imported as a type from `app/controller.ts` (type-only; erased). `useHomeRenders` always renders the hero and all five tiles (every tile is visible with or without reduced motion).
 
 ### 9.3 Chunking
 
 - Entry: shell (`App`, `Header`, `Footer`, router, store, `Mascot`, `DeferredLanding` glue). It also keeps `app/controller.ts` (imported by `useShortcuts`), and with it `demoPick.ts`, `ImageSource` and `worker/client.ts`. That is today's state, and it is what makes `LANDING_SEARCH` capture `?demo` on `/`. The entry shrinks because `ImageWorkspace` and everything only it imports leave it.
-- `Home-[hash].js`: `pages/home/*`, `landingCopy.ts`, engine `toText` + `DEFAULT_OPTIONS`, `presets.ts`. `demoPick.ts`, `ImageSource` and `worker/client.ts` are shared with the entry and are not duplicated. It must not import (statically or dynamically): `workspaces/*`, `components/*` other than `components/ui/{Button,Chip}.tsx`, `app/controller.ts` (value imports), `app/useRenderLoop.ts`, `app/useThumbnails.ts`, `pages/Landing.tsx`, `pages/samples.ts`, `pages/scene.ts`, engine `render`.
+- `Home-[hash].js`: `pages/home/*`, `landingCopy.ts`, engine `toText` + `DEFAULT_OPTIONS`, `presets.ts`, the Phosphor `Pause`/`Play` icons (tree-shaken; the shell already ships Phosphor). `demoPick.ts`, `ImageSource` and `worker/client.ts` are shared with the entry and are not duplicated. It must not import (statically or dynamically): `workspaces/*`, `components/*` other than `components/ui/{Button,Chip}.tsx`, `app/controller.ts` (value imports), `app/useRenderLoop.ts`, `app/useThumbnails.ts`, `pages/Landing.tsx`, `pages/samples.ts`, `pages/scene.ts`, engine `render`.
 - `ImageWorkspace-[hash].js`: the converter as today. It never imports `pages/home/*`.
 - The engine worker is its own file, fetched by whichever page creates a client.
 
@@ -351,12 +377,13 @@ function useActiveStep(list: RefObject<HTMLOListElement | null>, onActive: (i: n
 
 ## 10. Accessibility
 
-- **Headings:** one `<h1>` (hero); `<h2>` for "One image, five modes", "Private by design", "Export anywhere", "CLI and library", "Try it on your own image"; `<h3>` per mode step. Each section is `<section aria-labelledby>`. Footer headings unchanged.
+- **Headings:** one `<h1>` (hero); `<h2>` for "One image, five modes", "Private by design", "Export anywhere", "CLI and library", "Try it on your own image". Tiles carry no headings (a caption per tile, not a document outline). Each section is `<section aria-labelledby>`. Footer headings unchanged.
 - **Hero art:** `.hero-art` is `role="img"` with `aria-label={strings.home.heroDescription}`; the `<img>` has `alt=""` and the `<pre>` `aria-hidden="true"` (one accessible description, no duplicate announcements, no ASCII read out). Glyph stays `aria-hidden` (existing).
-- **Stage:** `role="img"`, `aria-label={strings.home.stageDescription(activeName)}`, `aria-live="off"`; its `<pre>`/`<img>` are hidden from AT. The steps are an `<ol>` and carry the meaning without the stage.
-- **Focus order:** skip link → header → hero CTAs → section links (`/privacy`) → final CTA → footer. Nothing in the tracks or stage is focusable; scrolling with the keyboard (Space/PageDown) drives the same scroll timeline.
-- **Targets:** CTAs `h-11` (44 px); the privacy link gets `pointer-coarse:min-h-11 inline-flex items-center`.
-- **Contrast:** all text uses existing AA tokens (`text`, `text-2`, inactive steps `text-3`, which DESIGN.md keeps ≥ 4.5:1 on `bg` in both themes); chips and code blocks use existing tokens; the hero and stage ASCII is `--text` on `--bg` (body-text pair). axe must report no violations in dark and light.
+- **Strip:** the viewport is a `<section>` (region) named `strings.home.modesStrip`. Each real tile is a `<figure>` whose `<figcaption>` (name + caption) is its accessible content; its `<img alt="">` / `<pre aria-hidden="true">` are decorative. The duplicate `<li>`s are `aria-hidden="true"`, so AT reads five tiles once. The strip has no `aria-live`: its motion is decorative and announces nothing.
+- **Pause control (WCAG 2.2.2):** the 44 px Pause/Play button in the section header stops the only auto-moving content on the page; hover and focus within also pause it, and it never moves under reduced motion or off-screen (§6.4, §6.5).
+- **Focus order:** skip link → header → hero CTAs → Pause/Play → modes strip (one tab stop; focus pauses it, arrow keys scroll it under reduced motion) → section links (`/privacy`) → final CTA → footer. Nothing in the hero track is focusable; scrolling with the keyboard (Space/PageDown) drives the same scroll timeline.
+- **Targets:** CTAs and the Pause/Play button `h-11` (44 px); the privacy link gets `pointer-coarse:min-h-11 inline-flex items-center`.
+- **Contrast:** all text uses existing AA tokens (`text`, `text-2`); chips and code blocks use existing tokens; the hero and tile ASCII is `--text` on `--bg` (body-text pair). The dimmed placeholder `<img>` (`opacity: 0.4`) is decorative (`alt=""`) and carries no text. axe must report no violations in dark and light.
 - **Reduced motion:** §5.5, §6.5, §7.
 
 ## 11. Performance budget
@@ -373,6 +400,8 @@ function useActiveStep(list: RefObject<HTMLOListElement | null>, onActive: (i: n
 | Engine work on `/` before the image paints | none | §5.6; `Home.test.tsx` (no client call before `homeDeps.frame` resolves) |
 | Demo preload | none on either route | `index.html` unchanged (§11 note) |
 | Main thread per scroll frame | no React render; fallback writes one custom property | §5.3 design; no scroll listeners |
+| Modes strip motion | compositor-only (`transform` on one element, `will-change: transform`), no JS per frame; paused (`animation-play-state`) while off-screen | §6.4 CSS; `Home.test.tsx` (no `data-visible` until the observer reports it); `home.spec.ts` case 3 |
+| Modes strip renders | 5 renders at 48 cols, once per page load (duplicates reuse the cache) | `useHomeRenders.test.tsx` |
 
 `/convert` must not regress: the only change on its path is that `ImageWorkspace` arrives as a chunk that `preloadRoute` starts at boot, in parallel with React's first render; worker warm-up, demo fetch and `DeferredLanding` timing are unchanged.
 
@@ -385,7 +414,7 @@ No `<link rel="preload">` for the demo on `/`. It was removed in `9f8e6fe` becau
 - `test/router.test.ts`: `matchRoute("/")` → home; `"/convert"`, `"/convert/"` → image; `redirectLegacyQuery`: `/?m=braille` → `replaceState(null, "", "/convert?m=braille")` and `true`; `/?m=braille&c=80#x` keeps query and hash exactly; `/`, `/?demo=2` and `/text?x=1` → `false`, no call; `/?m=braille&demo=2` → `/convert?m=braille&demo=2`.
 - `test/pages/home/progress.test.ts`: `heroProgress` is 0 at `top = inset`, 1 at `top = viewport - height`, 0.5 at the midpoint, clamps outside, returns 1 when `height ≤ viewport - inset`.
 - `test/sources/imageSource.test.ts`: `fromImage` returns the drawn frame; `fromUrl` still maps load failures to `SourceError("url")`. `test/app/demoPick.test.ts`: `sessionStore` returns null when access throws.
-- `test/pages/home/Home.test.tsx` (fake `homeDeps`): hero `<img src>` is `/demo/${pick}.png` in the first render; renders the h1, five `<li>` steps in order, the h2s in §10 order, CTAs with `href="/convert"` and `"/text"`; no client call before `frame` resolves; after it resolves the hero `<pre>` holds the fake client's text and the client was called with `heroOptions(96)` (asserting `background:"transparent"`, `invert:true`) then the modes in order (frame on the first call only); with the active step set to `glyph` before the modes start, glyph renders first; with reduced motion (mocked `matchMedia`) exactly two renders (hero, tone), the stage has no sticky class and the steps no inactive colour; unmount + remount with a full cache makes no new client.
+- `test/pages/home/Home.test.tsx` (fake `homeDeps`): hero `<img src>` is `/demo/${pick}.png` in the first render; renders the h1, the h2s in §10 order, CTAs with `href="/convert"` and `"/text"`; the strip has 10 tiles (five modes in order, then the same five with `aria-hidden="true"`), each real tile with a visible caption (name + body); no client call before `frame` resolves; tiles show the dimmed `<img>` until then; after it resolves the hero `<pre>` holds the fake client's text and every tile (both copies) its mode's text; the Pause button toggles `data-paused` on the strip and swaps its label to Play and back; the strip has no `data-visible` until the observer reports it intersecting, and loses it when it leaves; with reduced motion (mocked `matchMedia`) 5 tiles, no duplicates, no Pause button, still hero + five renders. `test/pages/home/useHomeRenders.test.tsx`: the client is called with `heroOptions(96)` (asserting `background:"transparent"`, `invert:true`) then tone, edge, braille, blocks, glyph at 48 cols (frame on the first call only); unmount + remount with a full cache makes no new client.
 - `test/pages/home/copy.test.ts`: `strings.home.exportFormats` equals the `ExportBar` copy labels plus `DownloadMenu` formats; `strings.home.h1` ≤ 12 words; every `strings.home` string is sentence case (first letter upper, no Title Case words beyond proper nouns checked by a fixed allow-list: `ASCII`, `ANSI`, `HTML`, `CLI`, `READMEs`, `Atkinson`, `Floyd–Steinberg`).
 - `test/build/homeChunk.test.ts` (node): reads every file under `src/pages/home/` and fails on any import from the forbidden list in §9.3 (value imports; `import type` allowed), in the style of `sceneChunk.test.ts`.
 - `test/build/seo.test.ts`: sitemap lists `/`, `/convert`, `/text`, `/privacy`, `/about`. `test/build/meta.test.ts`: static title/OG equal `strings.home.title`. `test/build/headers.test.ts`: unchanged and still green (proves the CSP hash did not move).
@@ -398,15 +427,15 @@ New `e2e/home.spec.ts`:
 
 1. `/`: h1 visible; hero `<img>` loaded (`naturalWidth > 0`, `src` matches `/demo/[1-4].png`); the hero `<pre>` gets non-empty text within 10 s; LCP element is the hero image; no `link[rel=preload]` in the document.
 2. Scroll reveal: at `scrollY = 0`, computed `--p` on the hero `<pre>` ≤ 0.05; after scrolling to the end of the hero track ≥ 0.95. Runs in every project (Chromium uses the native timeline; engines without it use the fallback; same assertions).
-3. Modes: scrolling each step to the viewport centre sets the stage's `data-mode` to that mode, and its `<pre>` gets non-empty text.
+3. Modes strip: scrolled into view, all five real tiles get non-empty `<pre>` text and the track's computed `animation-play-state` is `running` and its `transform` changes over time; hovering the strip makes it `paused`; clicking Pause makes it `paused` (label → Play) and Play resumes it; scrolled back to the top (off-screen) it is `paused`.
 4. CTA, same pose: read the hero `src` (`/demo/N.png`), click "Open the converter". It lands on `/convert`, the converter h1 shows, the page requests exactly `/demo/N.png` (request listener), and the demo renders with the background radio on Transparent and Invert on (`demoLook`), with no `bg`/`i` in the URL.
 4b. Override: `/?demo=2` stays on `/` (path `/`, query kept), the hero `src` is `/demo/2.png`, and the CTA → converter requests `/demo/2.png` with no `demo` param in `/convert`'s URL. Repeat with `?demo=3` in a fresh context to rule out a lucky session pick.
 5. Legacy link: `/?m=braille` ends on a URL whose path is `/convert` and whose `m` param is `braille`, with the braille style selected; `/?m=braille#top` keeps `#top`.
 6. Chunk boundary + budget (§11).
-7. Reduced motion (`page.emulateMedia({ reducedMotion: "reduce" })`): after the render, `--p` is 1 at `scrollY = 0`; the stage is `position: static`.
+7. Reduced motion (`page.emulateMedia({ reducedMotion: "reduce" })`): after the render, `--p` is 1 at `scrollY = 0`; the strip track has `animation-name: none` and an unchanging transform, five tiles and no Pause button, and the viewport scrolls horizontally (`scrollWidth > clientWidth`, `scrollLeft` moves after `scrollBy`).
 8. Glyph: at 1280 px wide one `pre.mascot` is in the hero; at 390 px none.
 
-Updated: every converter navigation in `errors`, `shell`, `a11y`, `controls`, `mascot`, `text`, `privacy`, `simple`, `keyboard`, `export`, `visual` and `render` specs changes `"/"` → `"/convert"` and `"/?…"` → `"/convert?…"`. `shell.spec.ts` asserts the wordmark goes to `/` and the Image tab to `/convert`. `a11y.spec.ts` adds `/` to its axe loop in both themes. Visual baselines keep their names (converter content is unchanged); no visual baseline for `/` (scroll-driven).
+Updated: every converter navigation in `errors`, `shell`, `a11y`, `controls`, `mascot`, `text`, `privacy`, `simple`, `keyboard`, `export`, `visual` and `render` specs changes `"/"` → `"/convert"` and `"/?…"` → `"/convert?…"`. `shell.spec.ts` asserts the wordmark goes to `/` and the Image tab to `/convert`. `a11y.spec.ts` adds `/` to its axe loop in both themes, and its `mountLanding` waits for the landing's first remaining heading ("What it does") instead of the removed "One image, five ways" (§3.5). `test/pages/landing.test.tsx` drops the showcase-rail test, the Glyph half of the colour test and `getShowcase` from the reuse test. Visual baselines keep their names (converter content above the fold is unchanged); no visual baseline for `/` (scroll-driven and continuously moving).
 
 ### 12.3 Lighthouse
 
@@ -418,6 +447,6 @@ Updated: every converter navigation in `errors`, `shell`, `a11y`, `controls`, `m
 - Changing the converter's demo look (`DEMO_LOOK`, `demoLook`, `sharedSettings`).
 - Simple/Pro inspector changes; any converter behaviour change beyond its path.
 - A product video, analytics events, new engine features, i18n.
-- Moving or rewriting `Landing.tsx` / the FAQ (stays below the converter on `/convert`).
+- Moving or rewriting `Landing.tsx` / the FAQ beyond removing the showcase (§3.5); the remaining sections stay below the converter on `/convert` until a later pruning phase.
 - Copy buttons on the home page's code blocks; a home visual-regression baseline.
 - Server-side redirects.
