@@ -23,7 +23,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const h = strings.home;
 const real = { ...homeDeps };
-const FRAME: Frame = { width: 4, height: 4, data: new Uint8ClampedArray(64) };
+const FRAME: Frame = { width: 4, height: 4, data: new Uint8ClampedArray(64).fill(255) };
 const MODES = HOME_MODES.map((m) => m.id);
 let renders = 0;
 let release: () => void = () => undefined;

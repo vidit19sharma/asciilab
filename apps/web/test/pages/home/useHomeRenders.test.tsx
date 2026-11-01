@@ -22,7 +22,9 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const real = { ...homeDeps };
-const FRAME: Frame = { width: 4, height: 2, data: new Uint8ClampedArray(32) };
+const FRAME: Frame = { width: 4, height: 2, data: new Uint8ClampedArray(32).fill(255) };
+/** What WebKit can hand back under load: decoded size, every pixel transparent. */
+const BLANK: Frame = { width: 4, height: 2, data: new Uint8ClampedArray(32) };
 
 /**
  * One row filled with a tag letter: `h` for the hero, else the mode's first letter. Tiles are told
@@ -210,4 +212,23 @@ test("a different pose clears the cache and renders again from the frame", async
   expect(clients).toBe(2);
   expect(calls[6]?.frame).toBe(FRAME);
   expect(calls.length).toBe(12);
+});
+
+test("a blank capture is retried; the hook renders the painted frame", async () => {
+  const frames = [BLANK, FRAME];
+  homeDeps.frame = async () => frames.shift() ?? FRAME;
+  mount();
+  await settle();
+  expect(waits[0]).toBe(120);
+  expect(calls[0]?.frame).toBe(FRAME);
+  expect(latest?.hero).toBe("h".repeat(96));
+});
+
+test("a capture that stays blank renders nothing and keeps the image", async () => {
+  homeDeps.frame = async () => BLANK;
+  mount();
+  await settle();
+  expect(waits).toEqual([120, 120]);
+  expect(clients).toBe(0);
+  expect(latest?.hero).toBeNull();
 });

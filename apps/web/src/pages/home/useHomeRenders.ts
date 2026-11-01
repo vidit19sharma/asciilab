@@ -20,6 +20,14 @@ export interface HomeRenders {
 
 type Key = HomeMode | "hero";
 const DELAY_MS = 150;
+/** WebKit under load can hand back a decoded `<img>` as all-transparent pixels; it fills in soon. */
+const BLANK_RETRY_MS = 120;
+const BLANK_RETRIES = 2;
+
+const painted = (frame: Frame): boolean => {
+  for (let i = 3; i < frame.data.length; i += 4) if (frame.data[i] !== 0) return true;
+  return false;
+};
 
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -91,8 +99,12 @@ export function useHomeRenders(img: RefObject<HTMLImageElement | null>): HomeRen
     let live = true;
     let client: HomeClient | null = null;
     const run = async (): Promise<void> => {
-      const frame = await homeDeps.frame(el);
-      if (!live) return;
+      let frame = await homeDeps.frame(el);
+      for (let n = 0; live && n < BLANK_RETRIES && !painted(frame); n++) {
+        await homeDeps.wait(BLANK_RETRY_MS);
+        if (live) frame = await homeDeps.frame(el);
+      }
+      if (!live || !painted(frame)) return; // still blank: keep the image, like any failure
       cacheAspect = frame.width / frame.height;
       setAspect(cacheAspect);
       const c = homeDeps.client(); // throws where Worker is missing or blocked
