@@ -14,7 +14,7 @@ const expectedText = (): string =>
   toText(render(decodeFixture("sample.png"), { ...DEFAULT_OPTIONS, cols: 48, cellAspect: 0.5 }));
 
 async function loadSample(page: Page, query = QUERY): Promise<void> {
-  await gotoAndSettle(page, `/${query}`);
+  await gotoAndSettle(page, `/convert${query}`);
   const seq = await waitForRender(page);
   await uploadFixture(page, "sample.png");
   await waitForRender(page, seq);
@@ -115,7 +115,7 @@ test("a transparent PNG is RGBA with a see-through corner", async ({ page }) => 
 });
 
 test("export buttons are disabled with no image", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
   await page.getByRole("button", { name: "Clear" }).click();
   for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Download", "Copy link"]) {
@@ -140,7 +140,7 @@ test("a PNG too tall for the canvas shows a notice instead of failing silently",
   const path = join(tmpdir(), `asciilab-tall-${testInfo.workerIndex}-${Date.now()}.png`);
   writeFileSync(path, PNG.sync.write(png));
 
-  await gotoAndSettle(page, "/?c=400");
+  await gotoAndSettle(page, "/convert?c=400");
   const seq = await waitForRender(page);
   await page.locator('input[type="file"]').setInputFiles(path);
   // The app paints this 400×9990 output in ~60 ms, but with tracing on, WebKit's first DOM

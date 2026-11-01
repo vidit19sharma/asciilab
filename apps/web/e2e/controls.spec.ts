@@ -22,7 +22,7 @@ async function rerender(page: Page, action: () => Promise<void>): Promise<string
 
 test.beforeEach(async ({ page }) => {
   await asPro(page);
-  await gotoAndSettle(page, "/?a=0.5");
+  await gotoAndSettle(page, "/convert?a=0.5");
   await waitForRender(page);
 });
 

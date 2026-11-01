@@ -31,7 +31,7 @@ const URL_COPY =
   "That site doesn't allow direct loading. Download the image and drop it here instead.";
 
 test.beforeEach(async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
 });
 

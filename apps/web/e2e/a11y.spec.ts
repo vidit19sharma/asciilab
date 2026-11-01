@@ -28,22 +28,34 @@ for (const theme of ["dark", "light"] as const) {
       await page.addInitScript((t) => localStorage.setItem("asciilab.theme", t), theme);
     });
 
-    test("/ has no serious or critical violations", async ({ page }) => {
-      await gotoAndSettle(page, "/");
+    test("/convert has no serious or critical violations", async ({ page }) => {
+      await gotoAndSettle(page, "/convert");
       await waitForRender(page);
       await expect(page.getByRole("radiogroup", { name: "Style" })).toBeVisible();
       await expect(page.locator("[data-thumb] > span:empty")).toHaveCount(0);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await mountLanding(page);
-      await audit(page, `${theme} /`);
+      await audit(page, `${theme} /convert`);
     });
 
-    test("/ in Pro has no serious or critical violations", async ({ page }) => {
+    test("/convert in Pro has no serious or critical violations", async ({ page }) => {
       await asPro(page);
-      await gotoAndSettle(page, "/");
+      await gotoAndSettle(page, "/convert");
       await waitForRender(page);
       await expect(page.getByRole("combobox", { name: "Dither" })).toBeVisible();
-      await audit(page, `${theme} / pro`);
+      await audit(page, `${theme} /convert pro`);
+    });
+
+    test("/ (home) has no serious or critical violations", async ({ page }) => {
+      await gotoAndSettle(page, "/");
+      await expect(page.locator(".hero-art pre")).not.toBeEmpty({ timeout: 10_000 });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect(page.locator("[data-strip] li:not([data-dup]) pre")).toHaveCount(5, {
+        timeout: 10_000,
+      });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await audit(page, `${theme} home`);
     });
 
     test("/text has no serious or critical violations", async ({ page }) => {
@@ -64,9 +76,9 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test.describe("overlays on /", () => {
+test.describe("overlays on /convert", () => {
   test.beforeEach(async ({ page }) => {
-    await gotoAndSettle(page, "/");
+    await gotoAndSettle(page, "/convert");
     await waitForRender(page);
   });
 
@@ -86,16 +98,16 @@ test.describe("overlays on /", () => {
 test.describe("phone layout", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("/ with the controls sheet open", async ({ page }) => {
-    await gotoAndSettle(page, "/");
+  test("/convert with the controls sheet open", async ({ page }) => {
+    await gotoAndSettle(page, "/convert");
     await waitForRender(page);
     await page.getByRole("button", { name: "Adjust" }).click();
     await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
     await audit(page, "controls sheet");
   });
 
-  test("/ with the download sheet open", async ({ page }) => {
-    await gotoAndSettle(page, "/");
+  test("/convert with the download sheet open", async ({ page }) => {
+    await gotoAndSettle(page, "/convert");
     await waitForRender(page);
     await page.locator("#download-trigger").click();
     await expect(page.getByRole("dialog", { name: "Download" })).toBeVisible();

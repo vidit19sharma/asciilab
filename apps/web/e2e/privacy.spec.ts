@@ -157,7 +157,7 @@ test("no network requests leave the device after load", async ({
   test.setTimeout(120_000);
   const clipboard = browserName !== "webkit"; // Playwright WebKit cannot grant clipboard access
   if (clipboard) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
   await expect(page.locator('script[src*="cloudflareinsights"]')).toHaveCount(0);
 
@@ -174,7 +174,7 @@ test("no network requests leave the device after load", async ({
   await expect.poll(() => new URL(page.url()).pathname).toBe("/text");
   await exerciseText(page, clipboard);
   await page.getByRole("tab", { name: "Image" }).click();
-  await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/convert");
   await page.waitForLoadState("networkidle");
 
   const leaked = summarize(requests.filter((r) => !allowed(r, baseURL ?? "")));
@@ -183,7 +183,7 @@ test("no network requests leave the device after load", async ({
 });
 
 test("recorder flags a same-origin POST", async ({ page, context, baseURL }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   const requests = record(context);
   await page.evaluate(() => fetch("/collect.js", { method: "POST", body: "x" }).catch(() => {}));
   await page.waitForLoadState("networkidle");

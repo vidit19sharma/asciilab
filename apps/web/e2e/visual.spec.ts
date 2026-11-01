@@ -16,20 +16,20 @@ const shot = (page: Page, name: string): Promise<void> =>
   expect(page).toHaveScreenshot(name, { mask: [statusLine(page)], animations: "disabled" });
 
 test("empty state", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
   await page.getByRole("button", { name: "Clear" }).click();
   await shot(page, "empty.png");
 });
 
 test("rendered tone (demo)", async ({ page }) => {
-  await gotoAndSettle(page, "/?demo=1"); // fixed pose: `/` picks one of four at random
+  await gotoAndSettle(page, "/convert?demo=1"); // fixed pose: `/convert` picks one of four at random
   await waitForRender(page);
   await shot(page, "tone.png");
 });
 
 test("rendered glyph with colour", async ({ page }) => {
-  await gotoAndSettle(page, "/?m=glyph&col=fg");
+  await gotoAndSettle(page, "/convert?m=glyph&col=fg");
   await waitForRender(page);
   await shot(page, "glyph-fg.png");
 });

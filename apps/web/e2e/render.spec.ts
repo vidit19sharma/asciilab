@@ -11,7 +11,7 @@ const trimRows = (s: string): string =>
 
 test.beforeEach(async ({ page }) => {
   await asPro(page);
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
 });
 
@@ -23,7 +23,7 @@ test("demo autoloads and the status line reports the render", async ({ page }) =
 
 test("?demo=N renders that pose and leaves no trace in the URL", async ({ page }) => {
   const pose = page.waitForResponse((r) => new URL(r.url()).pathname === "/demo/2.png");
-  await gotoAndSettle(page, "/?demo=2");
+  await gotoAndSettle(page, "/convert?demo=2");
   expect((await pose).ok()).toBe(true);
   await waitForRender(page);
   await expect(statusLine(page)).toHaveText(/\d+ × \d+ cells · tone · \d+ ms/);
@@ -35,11 +35,11 @@ test("?demo=N renders that pose and leaves no trace in the URL", async ({ page }
 });
 
 test("demo → Invert off/on in Pro; a user-chosen look survives an upload", async ({ page }) => {
-  await gotoAndSettle(page, "/?demo=1");
+  await gotoAndSettle(page, "/convert?demo=1");
   await waitForRender(page);
   const invert = page.getByLabel("Invert", { exact: true });
   await invert.uncheck();
-  await expect(page).toHaveURL(/\/$/); // invert off is the default; the demo's bg is not shared
+  await expect(page).toHaveURL(/\/convert$/); // invert off is the default; the demo's bg is not shared
   await invert.check();
   await expect(page).toHaveURL(/\?i=1$/);
   const background = page.getByRole("radiogroup", { name: "Background" });
@@ -52,7 +52,7 @@ test("demo → Invert off/on in Pro; a user-chosen look survives an upload", asy
 });
 
 test("an upload over the untouched demo goes back to Dark, invert off", async ({ page }) => {
-  await gotoAndSettle(page, "/?demo=1");
+  await gotoAndSettle(page, "/convert?demo=1");
   await waitForRender(page);
   const before = await renderSeq(page);
   await uploadFixture(page, "sample.png");
@@ -86,7 +86,7 @@ test.describe("default columns at 1280×800", () => {
   });
 
   test("a c URL param still wins", async ({ page }) => {
-    await gotoAndSettle(page, "/?c=200");
+    await gotoAndSettle(page, "/convert?c=200");
     await expect(output(page)).toHaveAttribute("aria-label", /\b200\b/);
     await expect(statusLine(page)).toContainText("200 × ");
   });
@@ -178,14 +178,14 @@ test("dropping a file on the output pane does not navigate away", async ({ page 
     (window as unknown as { dropBlocked: boolean }).dropBlocked = drop.defaultPrevented;
   });
   await page.waitForTimeout(200);
-  expect(new URL(page.url()).pathname).toBe("/");
+  expect(new URL(page.url()).pathname).toBe("/convert");
   expect(
     await page.evaluate(() => (window as unknown as { dropBlocked: boolean }).dropBlocked),
   ).toBe(true);
 });
 
 test("coloured output renders spans, not a nested pre", async ({ page }) => {
-  await gotoAndSettle(page, "/?col=fg&a=0.5&c=48");
+  await gotoAndSettle(page, "/convert?col=fg&a=0.5&c=48");
   const before = await renderSeq(page);
   await uploadFixture(page, "sample.png");
   await waitForRender(page, before);

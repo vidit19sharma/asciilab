@@ -16,7 +16,7 @@ test.afterEach(() => {
 });
 
 test("header shows wordmark, tabs and privacy badge", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "asciilab" })).toBeVisible();
   await expect(header.getByRole("tab", { name: "Image" })).toHaveAttribute("aria-selected", "true");
@@ -25,7 +25,7 @@ test("header shows wordmark, tabs and privacy badge", async ({ page }) => {
 });
 
 test("tabs control the existing #main region", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   const tabs = page.getByRole("tab");
   await expect(tabs).toHaveCount(2);
   for (const tab of await tabs.all()) await expect(tab).toHaveAttribute("aria-controls", "main");
@@ -39,7 +39,7 @@ test("unknown path is noindex without canonical", async ({ page }) => {
 });
 
 test("clicking the Text tab navigates to /text", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await page.getByRole("tab", { name: "Text" }).click();
   await expect(page).toHaveURL(/\/text$/);
   await expect(page.getByRole("tab", { name: "Text" })).toHaveAttribute("aria-selected", "true");
@@ -85,7 +85,7 @@ test("preview serves the CSP header", async ({ page }) => {
 
 test("at 390px the docked export bar leaves the footer's last link clickable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   const last = page.locator("footer a").last();
   // The landing mounts on first scroll and grows the page: re-scroll until the end holds.
   await expect(async () => {
@@ -97,4 +97,17 @@ test("at 390px the docked export bar leaves the footer's last link clickable", a
     });
     expect(hit).toBe(true);
   }).toPass();
+});
+
+test("the wordmark goes home; the Image tab opens the converter", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  const header = page.getByRole("banner");
+  const image = header.getByRole("tab", { name: "Image" });
+  await expect(header.getByRole("link", { name: "asciilab" })).toHaveAttribute("href", "/");
+  await image.click();
+  await expect(page).toHaveURL(/\/convert$/);
+  await expect(image).toHaveAttribute("aria-selected", "true");
+  await header.getByRole("link", { name: "asciilab" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(image).toHaveAttribute("aria-selected", "false");
 });

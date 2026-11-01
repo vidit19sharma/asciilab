@@ -10,7 +10,7 @@ const view = (page: Page, name: "Simple" | "Pro"): Locator =>
 const stored = (page: Page): Promise<string | null> =>
   page.evaluate(() => localStorage.getItem("asciilab.inspector"));
 
-async function open(page: Page, path = "/"): Promise<number> {
+async function open(page: Page, path = "/convert"): Promise<number> {
   await gotoAndSettle(page, path);
   return waitForRender(page);
 }
@@ -56,10 +56,10 @@ test("a Pro-only link opens Pro without persisting; a Simple link opens Simple",
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("asciilab.inspector", "simple"));
-  await open(page, "/?b=0.3");
+  await open(page, "/convert?b=0.3");
   await expect(view(page, "Pro")).toHaveAttribute("aria-checked", "true");
   expect(await stored(page)).toBe("simple");
-  await open(page, "/?m=braille&d=atkinson");
+  await open(page, "/convert?m=braille&d=atkinson");
   await expect(view(page, "Simple")).toHaveAttribute("aria-checked", "true");
   await expect(style(page, "Braille")).toHaveAttribute("aria-checked", "true");
 });
@@ -97,7 +97,7 @@ test("six non-empty thumbnails after the demo renders", async ({ page }) => {
 });
 
 test("demo → Simple Invert off: no Pro caption, URL stays /", async ({ page }) => {
-  await gotoAndSettle(page, "/?demo=1");
+  await gotoAndSettle(page, "/convert?demo=1");
   await waitForRender(page);
   await page.getByLabel("Invert", { exact: true }).uncheck();
   await expect(page.getByLabel("Invert", { exact: true })).not.toBeChecked();

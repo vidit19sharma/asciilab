@@ -87,14 +87,14 @@ test("Download .txt saves the current banner", async ({ page }) => {
 });
 
 test("header tabs switch between the image render and the banner", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
   const image = await outText(page);
   await page.getByRole("tab", { name: "Text" }).click();
   await expect(page).toHaveURL(/\/text$/);
   await expect.poll(() => outText(page)).toBe(banner("asciilab"));
   await page.getByRole("tab", { name: "Image" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/convert$/);
   await expect.poll(() => outText(page)).toBe(image);
 });
 

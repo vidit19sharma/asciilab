@@ -9,7 +9,7 @@ const invert = (page: Page) => page.getByRole("switch", { name: "Invert" });
 
 test.beforeEach(async ({ page }) => {
   await asPro(page);
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/convert");
   await waitForRender(page);
   await page.locator("body").click({ position: { x: 1, y: 1 } });
 });
@@ -155,7 +155,7 @@ test("render shortcuts on /text do not touch the image settings", async ({ page 
   await page.locator("body").click({ position: { x: 1, y: 1 } });
   for (const key of ["2", "]", "i"]) await page.keyboard.press(key);
   await page.getByRole("tab", { name: "Image" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/convert$/);
   await expect(output(page)).toHaveAttribute("data-mode", "tone");
   expect(await cols(page)).toBe(before);
   await expect(invert(page)).not.toBeChecked();
