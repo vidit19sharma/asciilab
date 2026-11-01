@@ -155,3 +155,24 @@ test("no thumbnails while the demo is loading", async () => {
   await advance(500);
   expect(fake.calls).toHaveLength(0);
 });
+
+test("a client that cannot be created leaves the tiles empty without an unhandled rejection", async () => {
+  const rejections: unknown[] = [];
+  const onRejection = (reason: unknown): void => {
+    rejections.push(reason);
+  };
+  process.on("unhandledRejection", onRejection);
+  thumbDeps.client = () => {
+    throw new Error("no worker");
+  };
+  try {
+    await advance(150);
+    await flush();
+    vi.useRealTimers();
+    await new Promise((r) => setTimeout(r, 20)); // let Node report unhandled rejections
+    expect(rejections).toEqual([]);
+    expect(PRESET_IDS.every((id) => latest?.[id] === null)).toBe(true);
+  } finally {
+    process.off("unhandledRejection", onRejection);
+  }
+});

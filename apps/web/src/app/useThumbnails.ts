@@ -85,7 +85,6 @@ interface Batch {
 async function runBatch(b: Batch): Promise<void> {
   if (cache?.key !== b.key) cache = { key: b.key, tiles: {} };
   const { tiles } = cache;
-  client ??= thumbDeps.client();
   for (const id of PRESET_IDS) {
     if (!b.live()) return;
     const done = tiles[id];
@@ -98,9 +97,10 @@ async function runBatch(b: Batch): Promise<void> {
     const options = { ...effectiveOptions(appStore.getState()), ...PRESETS[id], cols: THUMB_COLS };
     let cells: CellBuffer | null;
     try {
+      client ??= thumbDeps.client(); // throws where Worker is missing or blocked (CSP)
       cells = await client.render(frame, options);
     } catch {
-      // Decorative output: a failed tile stays empty; resend the frame next batch.
+      // Decorative output: a failed tile or client stays empty; resend the frame next batch.
       sentFrame = null;
       return;
     }
