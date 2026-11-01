@@ -2,8 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Spec:** `docs/superpowers/specs/2026-11-01-asciilab-home-design.md` (Draft v2, normative; this plan
-only decomposes it and settles the gaps listed under "Decisions"). Baseline: `6208040`.
+**Spec:** `docs/superpowers/specs/2026-11-01-asciilab-home-design.md` (Draft v2 as amended in `8616887`,
+normative; this plan only decomposes it and settles the gaps listed under "Decisions"). Baseline:
+`8616887` (converter demo look = `DEMO_LOOK` `{ background: "transparent", invert: true }`).
 
 **Goal:** `/` becomes a short home page whose demo character develops into real engine ASCII as you
 scroll, followed by a pinned five-modes walkthrough, privacy, export, CLI/library and a final CTA;
@@ -2216,7 +2217,9 @@ test("3 each step, scrolled to the centre, drives the stage to its mode", async 
   }
 });
 
-test("4 the CTA opens the converter on the same pose, on its white plate", async ({ page }) => {
+test("4 CTA opens the converter on the same pose, transparent+invert, clean URL", async ({
+  page,
+}) => {
   await asPro(page); // the Background control lives in Pro
   await gotoAndSettle(page, "/");
   const src = await heroImg(page).getAttribute("src");
@@ -2228,8 +2231,14 @@ test("4 the CTA opens the converter on the same pose, on its white plate", async
   );
   expect(pathOf((await demo).url())).toBe(src);
   await waitForRender(page);
-  expect(new URL(page.url()).searchParams.has("bg")).toBe(false);
+  // The converter's DEMO_LOOK (transparent + invert) shows in the controls, not in the URL.
   const background = page.getByRole("radiogroup", { name: "Background" });
+  await expect(background.getByRole("radio", { name: "Transparent", exact: true })).toBeChecked();
+  await expect(page.getByLabel("Invert", { exact: true })).toBeChecked();
+  const search = await page.evaluate(() => window.location.search);
+  expect(search).not.toMatch(/[?&]bg=/);
+  expect(search).not.toMatch(/[?&]i=/);
+});
   await expect(background.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
 });
 ```
@@ -2325,7 +2334,7 @@ is a finding against spec §11's premise at Playwright's 1280×720 viewport; do 
 assertion. If case 6's chunk is over 15 000 bytes, report its size and the largest imports
 (`pnpm -C apps/web exec vite build --outDir /tmp/asciilab-dist` output) instead of raising the budget.
 
-- [ ] **Step 3: Repoint converter navigations** (line numbers are at `6208040`; e2e files are untouched
+- [ ] **Step 3: Repoint converter navigations** (line numbers are at `8616887`; e2e files are untouched
 until this step). Every edit is `"/"` → `"/convert"` unless shown otherwise.
 
 | File | Lines | Edit |
@@ -2340,7 +2349,7 @@ until this step). Every edit is `"/"` → `"/convert"` unless shown otherwise.
 | `keyboard.spec.ts` | 12 | goto `"/convert"` |
 | `mascot.spec.ts` | 8, 12, 23, 30, 39 | describes `"home hero"` → `"converter hero"`, `"home hero celebration"` → `"converter hero celebration"`; three gotos `"/convert"` |
 | `privacy.spec.ts` | 160, 177, 186 | goto `"/convert"`; `.toBe("/")` → `.toBe("/convert")` (Image tab returns to the converter); goto `"/convert"` |
-| `render.spec.ts` | 14, 26, 59, 151, 158 | `"/convert"`; `"/?demo=2"` → `"/convert?demo=2"`; `"/?c=200"` → `"/convert?c=200"`; `.toBe("/")` → `.toBe("/convert")`; `"/?col=fg&a=0.5&c=48"` → `"/convert?col=fg&a=0.5&c=48"` |
+| `render.spec.ts` | 14, 26, 40, 55, 89, 181, 188 | `"/convert"`; `"/?demo=2"` → `"/convert?demo=2"`; both `"/?demo=1"` (the two demo-look tests from `8616887`) → `"/convert?demo=1"`; `"/?c=200"` → `"/convert?c=200"`; `.toBe("/")` → `.toBe("/convert")`; `"/?col=fg&a=0.5&c=48"` → `"/convert?col=fg&a=0.5&c=48"`. Their `toHaveURL(/\?bg=transparent$/)`-style asserts match `/convert?…` unchanged |
 | `shell.spec.ts` | 19, 28, 42, 88 | gotos `"/convert"` (lines 65 and 81 stay on `/`, D18) |
 | `simple.spec.ts` | 13, 59, 62 | `path = "/"` → `path = "/convert"`; `"/?b=0.3"` → `"/convert?b=0.3"`; `"/?m=braille&d=atkinson"` → `"/convert?m=braille&d=atkinson"` |
 | `text.spec.ts` | 90, 97 | goto `"/convert"`; `toHaveURL(/\/$/)` → `toHaveURL(/\/convert$/)` |
@@ -2448,12 +2457,12 @@ Run the `visual-qa` skill against `pnpm -C apps/web preview` (`http://localhost:
 and desktop 1280 px, light and dark, at the top, mid-hero (wipe half-way, no overlap of text and
 image), end of hero (fully ASCII), each of the five steps, and the end of the page; repeat with
 reduced motion emulated. Also open `/convert` once per theme to confirm the converter looks as at
-`6208040`. Fix any finding with a commit of its own, then rerun Steps 1–4.
+`8616887` (demo on the transparent checker plate, Invert on). Fix any finding with a commit of its own, then rerun Steps 1–4.
 
 - [ ] **Step 6: Wrap up**
 
 Run: `git status --short` — Expected: clean (no scratch files; `/tmp` holds the scratch builds).
-Run: `git log --oneline 6208040..HEAD` — Expected: the plan commit plus Tasks 1–7 (and any fixes).
+Run: `git log --oneline 8616887..HEAD` — Expected: the two plan commits plus Tasks 1–7 (and any fixes).
 No push.
 
 ---
@@ -2473,7 +2482,7 @@ No push.
 | §5.1 What is rendered | `pickDemo` + `sessionStore` moved, `<img>` in first commit, `fromImage`, `heroOptions`, 96/48 cols once | 1 Steps 5–8, 2 Step 5, 3, 4 Step 6 (+ D11) |
 | §5.2 Box and layers | square frame, `--ar`, cqi font size, complementary clips, `data-art`, fade-in | 4 Steps 1–2, 6 (+ D9, D16) |
 | §5.3 Scrubbed wipe | 200svh track, sticky, native timeline, `@property --p`, IO + rAF fallback, `heroProgress` | 1 Steps 1–4, 4 Steps 2–5 (+ D7, D8); 7 case 2 |
-| §5.4 Look | `--text` ink, no plate, transparent + invert | 2 Step 5, 4 Step 2 |
+| §5.4 Look | `--text` ink, no plate, transparent + invert — the same flip/blanking as the converter's `DEMO_LOOK` (§2, §5.1), which draws it on its theme-aware checker plate | 2 Step 5, 4 Step 2 |
 | §5.5 Reduced motion (hero) | no track, `--p: 1` | 4 Step 2; 7 case 7 |
 | §5.6 Engine start | after decode + rAF; failures keep the image | 3 (tests 2, 8); 5 test 2 |
 | §6.1 Modes | presets per step, 64 cols, hero look | 2 Step 5 + `modes.test.ts` |
@@ -2486,13 +2495,13 @@ No push.
 | §9.1 Files | every listed file | 1–6 (file structure table) |
 | §9.2 Signatures | `HomeMode`, `HOME_MODES`, `heroOptions`, `HomeRenders`, `homeDeps`, `useHomeRenders`, `useHeroProgress`, `useActiveStep` | 2, 3, 4, 5 (+ D2, D3) |
 | §9.3 Chunking | forbidden imports; chunk names | 6 Steps 8, 10 (+ D10); 7 cases 6, 6b |
-| §9.4 Reconciliation | converter hero unchanged; home never touches store/URL; CSP unchanged | 6 Step 9 (placements on `/convert`), 3 (no store import), 6 Step 7 + 8 Step 1 |
+| §9.4 Reconciliation | converter hero unchanged; `/convert` keeps `DEMO_LOOK` + `demoLook` + `sharedSettings()`; home never touches store/URL; CSP unchanged | 6 Step 9 (placements on `/convert`), 3 (no store import), 6 Step 7 + 8 Step 1 |
 | §10 Accessibility | headings, `role="img"` labels, hidden `<pre>`/`<img>`, 44 px targets, axe both themes | 4 Step 6, 5 Steps 1–2, 5 test 1; 7 Step 3 (a11y home test) (+ D14) |
 | §11 Budget | LH both URLs, ≤ 15 kB, no cross-loading, boundary test, CLS ≤ 0.01, LCP = hero img, no preload | 6 Step 10, 7 (cases 1, 6, 6b; Step 4), 8 Steps 2, 4 |
 | §12.1 Unit | router, progress, ImageSource, demoPick, Home, copy, homeChunk, seo/meta/headers, useShortcuts, App tests | 1, 2, 3, 5, 6 |
-| §12.2 E2E | 8 cases + repointed specs + shell links + a11y `/` | 7 |
+| §12.2 E2E | 8 cases (case 4: same pose, Transparent + Invert in Pro, no `bg=`/`i=`) + repointed specs + shell links + a11y `/` | 7 |
 | §12.3 Lighthouse | both URLs must pass | 7 Step 4, 8 Step 4 (stop rule) |
-| §13 Out of scope | no demo regeneration, demo look, inspector, video, landing move, copy buttons, home baseline, server redirects | respected (D12 keeps `useUrlSync` as is) |
+| §13 Out of scope | no demo regeneration, converter demo look (`DEMO_LOOK`, `demoLook`, `sharedSettings`), inspector, video, landing move, copy buttons, home baseline, server redirects | respected (D12 keeps `useUrlSync` as is) |
 
 ### Placeholder scan
 
