@@ -53,8 +53,11 @@ test("columns slider: End → 400, Home → 8", async ({ page }) => {
 });
 
 test("invert changes the output", async ({ page }) => {
+  // The demo look starts with invert on, so toggling means turning it off.
+  const invert = page.getByRole("switch", { name: "Invert" });
+  await expect(invert).toBeChecked();
   const before = (await output(page).textContent()) ?? "";
-  const after = await rerender(page, () => page.getByRole("switch", { name: "Invert" }).check());
+  const after = await rerender(page, () => invert.uncheck());
   expect(after).not.toBe(before);
 });
 
@@ -62,7 +65,8 @@ test("custom ramp: 'ab' renders only a/b; 'a' is rejected", async ({ page }) => 
   await choose(page, "Ramp", "Custom");
   const input = page.getByLabel("Custom ramp");
   const text = await rerender(page, () => input.fill("ab"));
-  expect(text.replace(/\n/g, "")).toMatch(/^[ab]+$/);
+  // The demo's transparent background blanks see-through cells to spaces; the rest use the ramp.
+  expect(text.replace(/\s/g, "")).toMatch(/^[ab]+$/);
   await input.fill("a");
   await expect(page.getByText("Enter at least 2 different characters")).toBeVisible();
   await expect(input).toHaveAttribute("aria-invalid", "true");

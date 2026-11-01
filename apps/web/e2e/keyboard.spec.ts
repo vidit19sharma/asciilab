@@ -5,6 +5,7 @@ import { asPro, gotoAndSettle } from "./helpers.ts";
 const columns = (page: Page) => page.getByRole("slider", { name: "Columns" });
 const cols = async (page: Page): Promise<number> =>
   Number(await columns(page).getAttribute("aria-valuenow"));
+// The demo image loads with its look (invert on), so invert starts checked.
 const invert = (page: Page) => page.getByRole("switch", { name: "Invert" });
 
 test.beforeEach(async ({ page }) => {
@@ -85,6 +86,9 @@ test("] adds ten columns", async ({ page }) => {
 });
 
 test("I toggles invert", async ({ page }) => {
+  await expect(invert(page)).toBeChecked();
+  await page.keyboard.press("I");
+  await expect(invert(page)).not.toBeChecked();
   await page.keyboard.press("I");
   await expect(invert(page)).toBeChecked();
 });
@@ -104,7 +108,7 @@ test("keys typed in the URL field trigger nothing", async ({ page }) => {
   await expect(page.getByLabel("Image URL")).toHaveValue("2]i?");
   await expect(output(page)).toHaveAttribute("data-mode", "tone");
   expect(await cols(page)).toBe(before);
-  await expect(invert(page)).not.toBeChecked();
+  await expect(invert(page)).toBeChecked();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -158,5 +162,5 @@ test("render shortcuts on /text do not touch the image settings", async ({ page 
   await expect(page).toHaveURL(/\/convert$/);
   await expect(output(page)).toHaveAttribute("data-mode", "tone");
   expect(await cols(page)).toBe(before);
-  await expect(invert(page)).not.toBeChecked();
+  await expect(invert(page)).toBeChecked();
 });
