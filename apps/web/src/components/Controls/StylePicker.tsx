@@ -105,7 +105,7 @@ export function StylePicker(): JSX.Element {
               aria-checked={on}
               tabIndex={i === tabStop ? 0 : -1}
               onClick={() => select(i)}
-              className="flex min-h-[88px] min-w-0 flex-col gap-1.5 rounded-14 p-1.5 text-left transition-[background-color,scale] duration-120 ease-out hover:bg-surface-2/60 active:scale-[.97] aria-checked:bg-surface-2 aria-checked:hover:bg-surface-2"
+              className="flex min-h-[88px] min-w-0 flex-col gap-1.5 rounded-14 p-1.5 text-left transition-[background-color,scale] duration-120 ease-out hover:bg-surface-2/60 active:scale-[.97] aria-checked:bg-surface-2 aria-checked:ring-1 aria-checked:ring-line-strong aria-checked:ring-inset aria-checked:hover:bg-surface-2"
             >
               <Thumb cells={tiles[id]} colorMode={PRESETS[id].colorMode} />
               <span className="flex items-center gap-1 text-caption text-text">

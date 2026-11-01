@@ -37,15 +37,18 @@ export function Slider({
         onValueChange={([v]) => {
           if (v !== undefined) onChange(v);
         }}
-        className="relative flex h-9 items-center select-none touch-none"
+        className="relative flex h-9 pointer-coarse:h-11 items-center select-none touch-none"
       >
         <RadixSlider.Track className="relative h-1 grow overflow-hidden rounded-full bg-line-strong">
           <RadixSlider.Range className="absolute h-full rounded-full bg-text-2" />
         </RadixSlider.Track>
+        {/* The thumb is the hit box (44px on touch); the 20px disc inside it is the visual. */}
         <RadixSlider.Thumb
           aria-label={label}
-          className="block size-5 rounded-full bg-text shadow-[0_0_0_1px_var(--control),0_1px_3px_rgb(0_0_0/0.3)] transition-[box-shadow] duration-120 ease-out cursor-grab active:cursor-grabbing active:shadow-[0_0_0_1px_var(--control),0_0_0_6px_color-mix(in_srgb,var(--text)_14%,transparent)]"
-        />
+          className="group/thumb grid size-5 place-items-center rounded-full pointer-coarse:size-11 cursor-grab active:cursor-grabbing"
+        >
+          <span className="block size-5 rounded-full bg-text shadow-[0_0_0_1px_var(--control),0_1px_3px_rgb(0_0_0/0.3)] transition-[box-shadow] duration-120 ease-out group-active/thumb:shadow-[0_0_0_1px_var(--control),0_0_0_6px_color-mix(in_srgb,var(--text)_14%,transparent)]" />
+        </RadixSlider.Thumb>
       </RadixSlider.Root>
     </div>
   );

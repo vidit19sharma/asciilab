@@ -1,6 +1,6 @@
 import type { CellBuffer, Frame } from "@asciilab/engine";
 import { useEffect, useState } from "react";
-import { scene } from "../pages/samples.ts";
+import { scene } from "../pages/scene.ts";
 import { PRESET_IDS, PRESETS, type PresetId, STYLE_KEYS } from "../state/presets.ts";
 import { type AppState, appStore, effectiveOptions, useAppStore } from "../state/store.ts";
 import { EngineClient } from "../worker/client.ts";

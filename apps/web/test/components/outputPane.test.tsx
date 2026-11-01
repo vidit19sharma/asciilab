@@ -104,3 +104,14 @@ test("image variant keeps the 8–24 slider bound to settings.fontSize", () => {
   expect(slider?.max).toBe("24");
   expect(output().style.fontSize).toBe(`${appStore.getState().settings.fontSize}px`);
 });
+
+test("a colour-mode change paints once, when the re-rendered cells land, not on the stale buffer", () => {
+  showCells();
+  const seq = (): string | undefined => output().dataset.renderSeq;
+  const before = seq();
+  act(() => appStore.getState().setOptions({ colorMode: "fg" }));
+  expect(seq()).toBe(before);
+  showCells();
+  expect(Number(seq())).toBe(Number(before) + 1);
+  expect(output().querySelector("span")).not.toBeNull();
+});

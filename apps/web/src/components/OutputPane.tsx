@@ -90,7 +90,6 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
   const cells = useAppStore(activeCells);
   const offerDemo = useAppStore((s) => s.tab === "image" && s.source === null);
   const plainText = useAppStore((s) => s.plainText);
-  const colorMode = useAppStore(activeColorMode);
   const mode = useAppStore((s) => s.settings.options.mode);
   const background = useAppStore((s) => s.settings.options.background);
   const font = useAppStore((s) => s.settings.font);
@@ -113,6 +112,9 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     if (out === null) return;
     const text = cells === null ? "" : toText(cells);
     const cols = cells?.cols ?? 0;
+    // Paint on new cells only: every colour-mode change triggers a re-render, so reacting to it
+    // here would first repaint the stale buffer, then paint again when the new cells land.
+    const colorMode = activeColorMode(appStore.getState());
     if (cells === null || colorMode === "none") fillRows(out, text, cols, "text");
     else fillRows(out, stripPreWrapper(toHtml(cells, { inline: true, colorMode })), cols, "html");
     if (plainRef.current !== null) fillRows(plainRef.current, text, cols, "text");
@@ -121,7 +123,7 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     markDevelop(out, version, shownVersion.current);
     shownVersion.current = version;
     out.dataset.renderSeq = String(++seq.current);
-  }, [cells, colorMode]);
+  }, [cells]);
 
   // Banner: fade the right edge while art is clipped there (a cue that the stage scrolls).
   useEffect(() => {
