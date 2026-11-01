@@ -652,3 +652,123 @@ body {
   }
 }
 /* ── /home hero ── */
+
+/* ── home strip ── */
+/* Home modes strip (spec §6.2, §6.4, §6.5): a CSS-only marquee of strip-height tiles. */
+@keyframes home-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@layer components {
+  /* Full-bleed viewport; the first tile starts on the 1200 px content edge, like the heading above. */
+  .home-strip {
+    --strip-pad: 1rem;
+    /* Edge fade never wider than the inset, so the resting first tile is never dimmed. */
+    --strip-fade: min(3rem, var(--strip-pad));
+    overflow: hidden;
+    padding-block: 2px 4px;
+    padding-inline: var(--strip-pad);
+    scroll-padding-inline: var(--strip-pad);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--strip-fade),
+      #000 calc(100% - var(--strip-fade)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--strip-fade),
+      #000 calc(100% - var(--strip-fade)),
+      transparent
+    );
+  }
+  .home-strip::-webkit-scrollbar {
+    display: none;
+  }
+  /* The mask would also fade the ring at both ends: drop it while the strip shows keyboard focus. */
+  .home-strip:focus-visible {
+    outline-offset: -2px;
+    border-radius: 14px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .home-strip-track {
+    display: flex;
+    width: max-content;
+    /* 16 s × 5 tiles (D25): one tile pitch every 16 s, slow enough to read a caption in passing. */
+    animation: home-marquee 80s linear infinite;
+    will-change: transform;
+  }
+  /* Per-tile spacing, not `gap`: −50 % is then exactly one copy of the five tiles (D25). */
+  .home-strip-track > li {
+    padding-inline-end: 1.5rem;
+  }
+  /* Paused instantly (no transition) on focus, off-screen, or the Pause button. */
+  .home-strip:focus-within .home-strip-track,
+  .home-strip[data-paused] .home-strip-track,
+  .home-strip:not([data-visible]) .home-strip-track {
+    animation-play-state: paused;
+  }
+  /* Hover pause only for real pointers: a tap would otherwise leave a sticky :hover pause on touch. */
+  @media (hover: hover) {
+    .home-strip:hover .home-strip-track {
+      animation-play-state: paused;
+    }
+  }
+  /* Fixed tile box: height is a constant, width follows the demo's aspect; the render never resizes it. */
+  .home-tile-frame {
+    --tile-h: 220px;
+    height: var(--tile-h);
+    width: calc(var(--tile-h) * var(--ar, 1));
+  }
+  @media (width >= 48rem) {
+    .home-strip {
+      --strip-pad: max(1.5rem, calc((100% - 1200px) / 2 + 1.5rem));
+    }
+    .home-strip-track > li {
+      padding-inline-end: 2rem;
+    }
+    .home-tile-frame {
+      --tile-h: 280px;
+    }
+  }
+}
+/* Static, scrollable, one copy (§6.5). Unlayered, so it beats the layered rules above. */
+@media (prefers-reduced-motion: reduce) {
+  .home-strip {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .home-strip-track {
+    animation: none;
+    will-change: auto;
+  }
+  .home-strip-track > li {
+    scroll-snap-align: start;
+  }
+  .home-strip-track > [data-dup] {
+    display: none;
+  }
+}
+/* Solid edges, no fade: reduced transparency drops the mask; more contrast also outlines each tile. */
+@media (prefers-reduced-transparency: reduce) {
+  .home-strip {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .home-strip {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .home-tile-frame {
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+}
+/* ── /home strip ── */

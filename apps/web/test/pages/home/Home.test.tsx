@@ -1,0 +1,212 @@
+import {
+  type CellBuffer,
+  createCellBuffer,
+  type Frame,
+  type RenderOptions,
+} from "@asciilab/engine";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { Home } from "../../../src/pages/home/Home.tsx";
+import { HOME_MODES, STRIP_COLS } from "../../../src/pages/home/modes.ts";
+import {
+  type HomeClient,
+  homeDeps,
+  resetHomeRenders,
+} from "../../../src/pages/home/useHomeRenders.ts";
+import { strings } from "../../../src/strings.ts";
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const h = strings.home;
+const real = { ...homeDeps };
+const FRAME: Frame = { width: 4, height: 4, data: new Uint8ClampedArray(64) };
+const MODES = HOME_MODES.map((m) => m.id);
+let renders = 0;
+let release: () => void = () => undefined;
+
+/** Hero (96 cols, `wide: true`) → `h…`; tiles (48) → the mode's first letter. */
+function cellsFor(o: RenderOptions): CellBuffer {
+  const cells = createCellBuffer(o.cols, 1);
+  cells.glyphs.fill((o.cols === STRIP_COLS ? o.mode : "hero").codePointAt(0) ?? 32);
+  return cells;
+}
+const fakeClient = (): HomeClient => ({
+  render: async (_frame, options) => {
+    renders++;
+    return cellsFor(options);
+  },
+  dispose: () => undefined,
+});
+
+const observers: FakeObserver[] = [];
+class FakeObserver {
+  readonly targets: Element[] = [];
+  readonly cb: IntersectionObserverCallback;
+  constructor(cb: IntersectionObserverCallback) {
+    this.cb = cb;
+    observers.push(this);
+  }
+  observe(el: Element): void {
+    this.targets.push(el);
+  }
+  disconnect(): void {}
+}
+/** Report `el` entering (or leaving) the viewport to whichever observer watches it. */
+const intersect = (el: Element, isIntersecting: boolean): void => {
+  const entry = { isIntersecting, target: el } as unknown as IntersectionObserverEntry;
+  act(() => observers.find((o) => o.targets.includes(el))?.cb([entry], {} as IntersectionObserver));
+};
+
+function stubMedia(opts: { wide: boolean; reduced: boolean }): void {
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: (opts.wide && q.includes("min-width")) || (opts.reduced && q.includes("reduce")),
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+let host: HTMLDivElement;
+let root: Root;
+const q = (sel: string): HTMLElement | null => host.querySelector<HTMLElement>(sel);
+const all = (sel: string): HTMLElement[] => [...host.querySelectorAll<HTMLElement>(sel)];
+const tiles = (): HTMLElement[] => all("[data-strip] li");
+const pauseButton = (): HTMLButtonElement | undefined =>
+  [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === h.pause || b.textContent === h.play,
+  );
+const mount = (): void => act(() => root.render(<Home />));
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+const decode = async (): Promise<void> => {
+  await act(async () => release());
+  await settle();
+};
+
+beforeEach(() => {
+  resetHomeRenders();
+  renders = 0;
+  observers.length = 0;
+  Object.assign(homeDeps, {
+    client: fakeClient,
+    pick: () => 2,
+    frame: () =>
+      new Promise<Frame>((resolve) => {
+        release = () => resolve(FRAME);
+      }),
+    wide: () => true,
+    wait: async () => undefined,
+  });
+  vi.stubGlobal("IntersectionObserver", FakeObserver);
+  stubMedia({ wide: false, reduced: false });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+  Object.assign(homeDeps, real);
+});
+
+test("first render: picked pose, headings, CTA targets, ten tiles (five + hidden copy), captions, title", () => {
+  mount();
+  expect(q(".hero-art img")?.getAttribute("src")).toBe("/demo/2.png");
+  expect(host.querySelectorAll("h1")).toHaveLength(1);
+  expect(q("h1")?.textContent).toBe(h.h1);
+  expect(all("h2").map((e) => e.textContent)).toEqual([
+    h.modesTitle,
+    h.privacyTitle,
+    h.exportTitle,
+    h.devTitle,
+    h.ctaTitle,
+  ]);
+  expect(tiles().map((e) => e.dataset.mode)).toEqual([...MODES, ...MODES]);
+  expect(tiles().map((e) => e.getAttribute("aria-hidden"))).toEqual([
+    ...MODES.map(() => null),
+    ...MODES.map(() => "true"),
+  ]);
+  for (const [i, id] of MODES.entries()) {
+    const caption = tiles()[i]?.querySelector("figcaption");
+    expect([...(caption?.children ?? [])].map((e) => e.textContent)).toEqual([
+      h.modes[id].name,
+      h.modes[id].body,
+    ]);
+  }
+  expect(q("[data-strip]")?.getAttribute("aria-label")).toBe(h.modesStrip);
+  const hrefs = (label: string): (string | null)[] =>
+    all("a")
+      .filter((a) => a.textContent === label)
+      .map((a) => a.getAttribute("href"));
+  expect(hrefs(h.cta)).toEqual(["/convert", "/convert"]);
+  expect(hrefs(h.ctaBanner)).toEqual(["/text"]);
+  expect(host.querySelectorAll(`[aria-label="${h.exportFormatsLabel}"] li`)).toHaveLength(8);
+  expect(q("pre[data-mascot]")).toBeNull();
+  expect(document.title).toBe(h.title);
+});
+
+test("no engine work until the image decodes; then the hero and every tile fill in", async () => {
+  mount();
+  await settle();
+  expect(renders).toBe(0);
+  expect(q(".hero-art")?.hasAttribute("data-art")).toBe(false);
+  expect(tiles().map((t) => t.querySelector("img")?.getAttribute("src"))).toEqual(
+    tiles().map(() => "/demo/2.png"),
+  );
+  await decode();
+  expect(renders).toBe(6);
+  expect(q(".hero-art pre")?.textContent).toBe("h".repeat(96));
+  expect(q(".hero-art")?.hasAttribute("data-art")).toBe(true);
+  expect(tiles().map((t) => t.querySelector("pre")?.textContent)).toEqual(
+    [...MODES, ...MODES].map((id) => id[0]?.repeat(STRIP_COLS)),
+  );
+  expect(all("[data-strip] img")).toHaveLength(0);
+});
+
+test("Pause stops the strip and becomes Play; Play resumes it", () => {
+  mount();
+  const strip = q("[data-strip]");
+  expect(strip?.hasAttribute("data-paused")).toBe(false);
+  act(() => pauseButton()?.click());
+  expect(strip?.hasAttribute("data-paused")).toBe(true);
+  expect(pauseButton()?.textContent).toBe(h.play);
+  act(() => pauseButton()?.click());
+  expect(strip?.hasAttribute("data-paused")).toBe(false);
+  expect(pauseButton()?.textContent).toBe(h.pause);
+});
+
+test("the strip runs only while it is on screen", () => {
+  mount();
+  const strip = q("[data-strip]");
+  if (strip === null) throw new Error("no strip");
+  expect(strip.hasAttribute("data-visible")).toBe(false);
+  intersect(strip, true);
+  expect(strip.hasAttribute("data-visible")).toBe(true);
+  intersect(strip, false);
+  expect(strip.hasAttribute("data-visible")).toBe(false);
+});
+
+test("reduced motion: five tiles, no hidden copy, no Pause button, all renders still run", async () => {
+  stubMedia({ wide: false, reduced: true });
+  mount();
+  await decode();
+  expect(tiles().map((e) => e.dataset.mode)).toEqual(MODES);
+  expect(all("[data-strip] [data-dup]")).toHaveLength(0);
+  expect(pauseButton()).toBeUndefined();
+  expect(renders).toBe(6);
+});
+
+test("wide screens get exactly one Glyph, 64 cols, in the hero", () => {
+  stubMedia({ wide: true, reduced: false });
+  mount();
+  expect(host.querySelectorAll("pre[data-mascot]")).toHaveLength(1);
+  expect(q('section[aria-labelledby="home-h1"] pre[data-mascot]')?.dataset.size).toBe("64");
+});
