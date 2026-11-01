@@ -27,7 +27,7 @@ p{font-size:22px;line-height:1.45;color:#a3a3ab;margin-top:24px;max-width:32ch}
 .stage{background:#050506;border-radius:20px;box-shadow:inset 0 0 0 1px #232327;height:400px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 pre{font-family:JBM;font-size:10px;line-height:1.15;white-space:pre;color:#f0b454;font-variant-ligatures:none}
 </style></head><body>
-<div><div class="mark"><img src="${mark}" width="44" height="44" alt="">asciilab<span class="dot">.</span></div>
+<div><div class="mark"><img src="${mark}" width="44" height="44" alt=""><span>asciilab<span class="dot">.</span></span></div>
 <h1>Image to ASCII art, in your browser</h1>
 <p>Runs on your device. Nothing is uploaded.</p></div>
 <div class="stage"><pre>${art}</pre></div>

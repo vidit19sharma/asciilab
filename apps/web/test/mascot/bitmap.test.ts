@@ -72,6 +72,12 @@ describe("glyphSvg", () => {
     expect(doc.querySelectorAll("path")).toHaveLength(2);
   });
 
+  test("both glow and body are masked by the eye cut-outs, on the bitmap's silhouette", () => {
+    const paths = [...doc.querySelectorAll("path")];
+    for (const p of paths) expect(p.getAttribute("mask")).toBe("url(#m)");
+    expect(paths[1]!.getAttribute("d")).toMatch(/^M14 140L14 58A50 50 0 0 1 114 58/);
+  });
+
   test("its eye cut-outs sit on the bitmap's eye holes", () => {
     const eyes = [...doc.querySelectorAll("mask ellipse")];
     expect(eyes).toHaveLength(2);

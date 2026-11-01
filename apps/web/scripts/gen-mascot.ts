@@ -339,7 +339,7 @@ export function glyphSvg(): string {
     '<filter id="b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>',
     "</defs>",
     '<rect x="-20" width="168" height="168" rx="24" fill="#0b0b0c"/>',
-    `<path d="${d}" fill="#f0b454" opacity="0.45" filter="url(#b)"/>`,
+    `<path d="${d}" fill="#f0b454" opacity="0.45" filter="url(#b)" mask="url(#m)"/>`,
     `<path d="${d}" fill="url(#g)" mask="url(#m)"/>`,
     "</svg>",
   ].join("");
