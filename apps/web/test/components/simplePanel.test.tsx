@@ -124,4 +124,22 @@ test("thumbnails draw into the tiles: text for mono styles, spans for Color", as
   expect(thumbs.every((t) => (t.textContent ?? "").trim().length > 0)).toBe(true);
   expect(thumbs[4]?.querySelector("span")).not.toBeNull(); // Color: engine spans
   expect(thumbs[0]?.children).toHaveLength(0); // Classic: one text node
+  expect(container.querySelectorAll('[data-thumb]:not([aria-hidden="true"])')).toHaveLength(0);
+});
+
+test("a preset keeps the other options (cols, invert)", () => {
+  appStore.getState().setOptions({ cols: 200, invert: true });
+  mountPicker();
+  act(() => radio(s.styles.sketch).click());
+  const o = appStore.getState().settings.options;
+  expect([o.cols, o.invert, o.mode]).toEqual([200, true, "edge"]);
+});
+
+test("Tab is left to the browser", () => {
+  mountPicker();
+  const e = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+  act(() => {
+    radio(s.styles.classic).dispatchEvent(e);
+  });
+  expect(e.defaultPrevented).toBe(false);
 });
