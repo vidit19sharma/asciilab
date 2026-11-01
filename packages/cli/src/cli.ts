@@ -13,6 +13,7 @@ import {
 } from "@asciilab/engine";
 import pkg from "../package.json" with { type: "json" };
 import { type Command, parseCommand, USAGE, UsageError } from "./args.ts";
+import { GLYPH_BANNER } from "./banner.ts";
 import {
   decode,
   defaultColor,
@@ -37,7 +38,7 @@ async function emit(data: string | Buffer, out: string | undefined, io: Io): Pro
 async function run(cmd: Command, io: Io): Promise<void> {
   switch (cmd.kind) {
     case "help":
-      io.stdout.write(`${USAGE}\n`);
+      io.stdout.write(`${GLYPH_BANNER}\n\n${USAGE}\n`);
       return;
     case "version":
       io.stdout.write(`${pkg.version}\n`);

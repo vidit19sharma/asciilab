@@ -27,6 +27,9 @@ widths="$(printf '%s\n' "$out" | awk '{ print length($0) }' | sort -u)"
 banner="$(npx --no-install asciilab text Hi -f standard | head -1)"
 [ -n "${banner// /}" ] || { echo "SMOKE FAIL: empty figlet banner" >&2; exit 1; }
 
+help="$(npx --no-install asciilab --help)"
+[[ "$help" == *'.-"""-.'* ]] || { echo "SMOKE FAIL: --help has no Glyph banner" >&2; exit 1; }
+
 want="$(node -p 'require(process.argv[1]).version' "$ROOT/packages/cli/package.json")"
 got="$(npx --no-install asciilab --version)"
 [ "$got" = "$want" ] || { echo "SMOKE FAIL: version '$got' != '$want'" >&2; exit 1; }

@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from "react";
+import { GLYPH_MARK } from "../mascot/frames.ts";
 import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
 
@@ -33,6 +34,9 @@ export function Footer(): JSX.Element {
             <span className="text-accent">{strings.wordmarkDot}</span>
           </Link>
           <p className="max-w-[40ch] text-text-2">{f.promise}</p>
+          <pre aria-hidden="true" className="mascot-mark mt-4 text-[11px]">
+            {GLYPH_MARK}
+          </pre>
         </div>
         <Group title={f.product}>
           <li>

@@ -15,6 +15,7 @@ import {
 } from "@asciilab/engine";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { GLYPH_BANNER } from "../src/banner.ts";
 import { decode } from "../src/io.ts";
 
 const bin = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -110,10 +111,19 @@ describe("image", () => {
 });
 
 describe("meta", () => {
-  it("--help exits 0", () => {
+  it("--help exits 0 and opens with the Glyph banner", () => {
     const r = cli(["--help"]);
     expect(r.code).toBe(0);
+    expect(r.out.startsWith(`${GLYPH_BANNER}\n\n`)).toBe(true);
     expect(r.out).toContain("asciilab <image>");
+  });
+
+  it("the README header carries the same mark", () => {
+    const readme = readFileSync(
+      fileURLToPath(new URL("../../../README.md", import.meta.url)),
+      "utf8",
+    );
+    expect(readme).toContain(GLYPH_BANNER);
   });
 
   it("unknown flag exits 2 with usage excerpt", () => {

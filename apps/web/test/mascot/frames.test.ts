@@ -62,3 +62,8 @@ test("frame digest", () => {
   );
   expect(digest).toMatchSnapshot();
 });
+
+test("the README header carries GLYPH_MARK", () => {
+  const readme = readFileSync(new URL("../../../../README.md", import.meta.url), "utf8");
+  expect(readme).toContain(GLYPH_MARK);
+});

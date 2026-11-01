@@ -1,5 +1,13 @@
 # asciilab
 
+```text
+   .-"""-.
+  /  o o  \
+ |   .:.   |
+ |  :%@%:  |
+  \/\/^\/\/
+```
+
 **Turn images and text into ASCII, ANSI, braille, block and FIGlet art. Free, open source, and private.**
 
 [![CI](https://github.com/vidit19sharma/asciilab/actions/workflows/ci.yml/badge.svg)](https://github.com/vidit19sharma/asciilab/actions/workflows/ci.yml)
