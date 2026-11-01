@@ -27,8 +27,8 @@ import {
 import { strings } from "../strings.ts";
 import { Button, type ButtonSize } from "./ui/Button.tsx";
 
-type Format = "txt" | "ansi" | "html" | "svg" | "png";
-const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png"];
+export type Format = "txt" | "ansi" | "html" | "svg" | "png";
+export const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png"];
 const SCALES: readonly PngScale[] = [1, 2, 4];
 
 const itemClass =

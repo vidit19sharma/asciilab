@@ -259,4 +259,59 @@ export const strings = {
     sizeValue: (n: number): string => `${n} cols`,
     invert: "Invert",
   },
+  home: {
+    title: "Image to ASCII art, in your browser — asciilab",
+    description:
+      "Turn images into ASCII, braille and block art in your browser. Five render modes, real dithering, nothing uploaded.",
+    eyebrow: "Free and open source",
+    h1: "Turn any image into ASCII art, right in your browser",
+    sub: "Five render modes, real dithering, and exports for terminals, READMEs and the web. Nothing leaves your device.",
+    cta: "Open the converter",
+    ctaBanner: "Make a text banner",
+    heroDescription: "The demo character, drawn in ASCII as you scroll.",
+    modesEyebrow: "Render modes",
+    modesTitle: "One image, five modes",
+    modes: {
+      tone: {
+        name: "Tone",
+        body: "Brightness becomes a ramp of characters, from dense to sparse.",
+      },
+      edge: { name: "Edge", body: "Contours are traced into clean line art." },
+      braille: {
+        name: "Braille",
+        body: "Each cell packs a 2×4 grid of dots, with Atkinson dithering.",
+      },
+      blocks: {
+        name: "Blocks",
+        body: "Quadrant blocks and Floyd–Steinberg dithering keep the shading smooth.",
+      },
+      glyph: { name: "Glyph", body: "Every cell gets the character whose shape fits it best." },
+    },
+    modesStrip: "The demo character in each render mode",
+    pause: "Pause",
+    play: "Play",
+    privacyTitle: "Private by design",
+    exportTitle: "Export anywhere",
+    exportBody: "Copy the result, or download the file your target expects.",
+    exportFormatsLabel: "Export formats",
+    exportFormats: [
+      "Copy text",
+      "Copy ANSI",
+      "Copy HTML",
+      ".txt",
+      ".ansi",
+      ".html",
+      ".svg",
+      ".png",
+    ],
+    devTitle: "CLI and library",
+    cliLabel: "Command line",
+    libraryLabel: "Library",
+    // One literal: `isolatedDeclarations` cannot infer `[…].join` or `+` (TS9013).
+    librarySnippet: `import { render, toText } from "@asciilab/engine";
+// frame = { width, height, data }, e.g. from canvas getImageData
+const cells = render(frame, { mode: "braille", cols: 80 });
+console.log(toText(cells));`,
+    ctaTitle: "Try it on your own image",
+  },
 } as const;
