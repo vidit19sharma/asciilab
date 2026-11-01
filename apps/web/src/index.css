@@ -535,3 +535,120 @@ body {
     }
   }
 }
+
+/* ── home hero ── */
+/* Home (src/pages/home): unplated ASCII art boxes and the scroll-developed hero (spec §5, §6.2). */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@keyframes hero-develop {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 1;
+  }
+}
+@layer components {
+  /* A size container, so the art box letterboxes any aspect inside it (D9). */
+  .art-frame {
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+  .art-box {
+    position: relative;
+    width: min(100cqw, 100cqh * var(--ar, 1));
+    aspect-ratio: var(--ar, 1);
+    container-type: inline-size;
+  }
+  .art-box > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /* --text ink on the page background in both themes: the body-text AA pair (§5.4). */
+  .art-box > pre {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+    font-size: calc(100cqi / (var(--cols, 64) * 0.6));
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: pre;
+    color: var(--text);
+    user-select: none;
+    animation: fade-in 220ms var(--ease-out);
+  }
+  /* The sticky offset is the header's real height: 4rem plus the notch inset it pads by. */
+  .hero-track {
+    --hero-top: calc(4rem + env(safe-area-inset-top, 0px));
+    position: relative;
+    height: 200svh;
+  }
+  .hero-sticky {
+    position: sticky;
+    top: var(--hero-top);
+    height: calc(100svh - var(--hero-top));
+    display: grid;
+    place-items: center;
+  }
+  .hero-frame {
+    width: min(100%, 880px, calc(100svh - var(--hero-top) - 2rem));
+    aspect-ratio: 1;
+  }
+  /* 0 until the timeline (or the fallback) drives it (D8); complementary clips, never overlapping. */
+  .hero-art {
+    --p: 0;
+  }
+  .hero-art[data-art] > img {
+    clip-path: inset(0 0 0 calc(var(--p) * 100%));
+  }
+  .hero-art > pre {
+    clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0);
+  }
+}
+/* Native scroll timeline: --p follows the track 1:1 (linear, no easing on a scrubbed value). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-track {
+      view-timeline: --hero block;
+      view-timeline-inset: var(--hero-top) 0; /* start end (D7) */
+    }
+    .hero-art {
+      animation: hero-develop linear both;
+      animation-timeline: --hero;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+/* No track, no scrub: the ASCII cross-fades in over the image, fully developed (§5.5). */
+@media (prefers-reduced-motion: reduce) {
+  .hero-track {
+    height: auto;
+  }
+  .hero-sticky {
+    position: static;
+    height: auto;
+    padding-block: 2rem;
+  }
+  .hero-frame {
+    width: min(100%, 880px, calc(100svh - var(--hero-top) - 4rem));
+  }
+  .hero-art {
+    --p: 1;
+  }
+  /* An opacity cross-fade instead of an instant clip: the image fades as the <pre> fades in. */
+  .hero-art[data-art] > img {
+    clip-path: none;
+    animation: fade-out 220ms var(--ease-out) forwards;
+  }
+}
+/* ── /home hero ── */
