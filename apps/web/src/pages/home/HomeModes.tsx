@@ -38,7 +38,7 @@ function translateXOf(el: HTMLElement): number {
 
 /** Seek the marquee to the browsed offset, so resuming starts where the user left it. */
 function resumeFrom(track: HTMLElement, left: number): void {
-  if (left === 0) return; // nothing browsed: the animation already sits where it froze
+  // Always seek, even at 0: "browsed back to the start" is not "nothing browsed" (Home after a pause).
   const anim = track
     .getAnimations?.()
     .find((a) => (a as CSSAnimation).animationName === "home-marquee");
