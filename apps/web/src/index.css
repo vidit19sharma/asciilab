@@ -488,3 +488,29 @@ body {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
 }
+
+/* Glyph (src/mascot): engine-rendered frames and the hand-set mark. Amber on dark, ink on light. */
+.mascot,
+.mascot-mark {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none; /* JetBrains Mono would merge == and ++ */
+  letter-spacing: 0;
+  white-space: pre;
+  color: var(--accent);
+  user-select: none;
+}
+.mascot {
+  line-height: 1.15;
+}
+.mascot-mark {
+  line-height: 1;
+}
+:root[data-theme="light"] :is(.mascot, .mascot-mark) {
+  color: var(--text);
+}
+@media (prefers-contrast: more) {
+  :is(.mascot, .mascot-mark) {
+    color: var(--text);
+  }
+}
