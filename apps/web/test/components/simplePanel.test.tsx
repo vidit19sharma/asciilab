@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetThumbnails, thumbDeps } from "../../src/app/useThumbnails.ts";
 import { StylePicker } from "../../src/components/Controls/StylePicker.tsx";
-import { appStore } from "../../src/state/store.ts";
+import { appStore, DEMO_BACKGROUND } from "../../src/state/store.ts";
 import { strings } from "../../src/strings.ts";
 
 declare global {
@@ -48,7 +48,7 @@ beforeEach(() => {
     },
   });
   appStore.getState().resetAll();
-  appStore.getState().setRuntime({ source: null, cells: null, status: "idle" });
+  appStore.getState().setRuntime({ source: null, cells: null, status: "idle", demoLook: false });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -110,6 +110,16 @@ test("Pro-only values: caption describes the group; Reset all clears it", () => 
   expect(checkedNames()).toEqual([s.styles.classic]);
   act(() => appStore.getState().resetAll());
   expect(group?.hasAttribute("aria-describedby")).toBe(false);
+});
+
+test("the demo's own background is no Pro setting: no caption", () => {
+  appStore.getState().setOptions({ background: DEMO_BACKGROUND });
+  appStore.getState().setRuntime({ demoLook: true });
+  mountPicker();
+  const group = container.querySelector('[role="radiogroup"]');
+  expect(group?.hasAttribute("aria-describedby")).toBe(false);
+  act(() => appStore.getState().setRuntime({ demoLook: false }));
+  expect(group?.hasAttribute("aria-describedby")).toBe(true);
 });
 
 test("thumbnails draw into the tiles: text for mono styles, spans for Color", async () => {

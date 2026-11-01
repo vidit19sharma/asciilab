@@ -1,4 +1,5 @@
 import {
+  type Background,
   type CellBuffer,
   DEFAULT_OPTIONS,
   type FontName,
@@ -57,6 +58,13 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   }),
 });
 
+/**
+ * The demo's starting background. The mascot's near-black hair and shirt sit on transparency:
+ * on the dark plate both composite to black and vanish, and invert turns the backdrop into a
+ * wall of `@`. On white paper the backdrop is blank and the dark areas draw as ink.
+ */
+export const DEMO_BACKGROUND: Background = "light";
+
 export type Status = "idle" | "loading" | "rendering" | "ready" | "error";
 
 export interface RuntimeState {
@@ -81,6 +89,8 @@ export interface RuntimeState {
   defaultCols: number;
   /** Simple or Pro inspector; a URL with Pro-only values forces Pro for the session only. */
   inspector: InspectorMode;
+  /** The demo set DEMO_BACKGROUND itself: not a user choice, so the URL omits it. */
+  demoLook: boolean;
 }
 
 export interface AppState extends RuntimeState {
@@ -114,6 +124,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   helpOpen: false,
   defaultCols: DEFAULT_OPTIONS.cols,
   inspector: "simple",
+  demoLook: false,
 });
 
 const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];

@@ -21,6 +21,30 @@ test("demo autoloads and the status line reports the render", async ({ page }) =
   expect(text.trim().length).toBeGreaterThan(100);
 });
 
+test("?demo=N renders that pose and leaves no trace in the URL", async ({ page }) => {
+  const pose = page.waitForResponse((r) => new URL(r.url()).pathname === "/demo/2.png");
+  await gotoAndSettle(page, "/?demo=2");
+  expect((await pose).ok()).toBe(true);
+  await waitForRender(page);
+  await expect(statusLine(page)).toHaveText(/\d+ × \d+ cells · tone · \d+ ms/);
+  expect(new URL(page.url()).search).toBe("");
+  // The demo starts on white paper; the setting shows it, the URL does not.
+  const background = page.getByRole("radiogroup", { name: "Background" });
+  await expect(background.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
+});
+
+test("the random pose sticks for the session", async ({ page }) => {
+  const posePath = async (): Promise<string> => {
+    const r = page.waitForResponse((res) =>
+      /^\/demo\/[1-4]\.png$/.test(new URL(res.url()).pathname),
+    );
+    await page.reload();
+    return new URL((await r).url()).pathname;
+  };
+  const first = await posePath();
+  expect(await posePath()).toBe(first);
+});
+
 test.describe("default columns at 1280×800", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 

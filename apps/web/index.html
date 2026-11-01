@@ -15,9 +15,6 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-    <!-- The demo render is the LCP on `/`: start its fetch alongside the JS, not after it runs.
-         as=fetch + crossorigin matches the controller's fetch("/demo.png"), so it is reused. -->
-    <link rel="preload" href="/demo.png" as="fetch" type="image/png" crossorigin />
     <meta property="og:title" content="Image to ASCII art, in your browser — asciilab" />
     <meta
       property="og:description"

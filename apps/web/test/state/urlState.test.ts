@@ -106,3 +106,8 @@ test("isSimple: Pro-only values or a style that is no preset", () => {
     expect(simple(qs), qs).toBe(false);
   }
 });
+
+test("?demo is not a setting: parse ignores it and serialize drops it", () => {
+  expect(parseSettings("?demo=2")).toEqual(DEFAULT_SETTINGS);
+  expect(serializeSettings(parseSettings("?demo=2&m=braille"))).toBe("?m=braille");
+});

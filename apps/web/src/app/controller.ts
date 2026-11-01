@@ -1,10 +1,11 @@
-import type { CellBuffer, Frame, RenderOptions } from "@asciilab/engine";
+import { type CellBuffer, DEFAULT_OPTIONS, type Frame, type RenderOptions } from "@asciilab/engine";
 import { useSyncExternalStore } from "react";
 import { type FrameSource, SourceError } from "../sources/FrameSource.ts";
 import { ImageSource } from "../sources/ImageSource.ts";
-import { appStore } from "../state/store.ts";
+import { appStore, DEMO_BACKGROUND } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { EngineClient } from "../worker/client.ts";
+import { type DemoPick, pickDemo } from "./demoPick.ts";
 
 export interface RenderClient {
   render(frame: Frame | null, options: RenderOptions): Promise<CellBuffer | null>;
@@ -64,11 +65,28 @@ function replace(next: FrameSource | null): void {
 }
 
 /** `remote` loads (demo, URL) fail as decode/CORS errors when offline; say what actually happened. */
-async function load(
-  make: () => Promise<FrameSource>,
-  name: string,
-  remote: boolean,
-): Promise<void> {
+type LoadKind = "file" | "url" | "demo";
+
+/** The demo starts on its own background; any other image gets the default back. */
+function applyDemoLook(kind: LoadKind): void {
+  const { settings, demoLook, setOptions, setRuntime } = appStore.getState();
+  const { background } = settings.options;
+  switch (kind) {
+    case "demo":
+      if (background !== DEFAULT_OPTIONS.background) return; // the URL or the user chose one
+      setOptions({ background: DEMO_BACKGROUND });
+      setRuntime({ demoLook: true });
+      return;
+    case "file":
+    case "url":
+      if (!demoLook) return;
+      setRuntime({ demoLook: false });
+      if (background === DEMO_BACKGROUND) setOptions({ background: DEFAULT_OPTIONS.background });
+      return;
+  }
+}
+
+async function load(make: () => Promise<FrameSource>, name: string, kind: LoadKind): Promise<void> {
   const token = ++loadToken;
   const { setRuntime } = appStore.getState();
   setRuntime({ status: "loading", error: null });
@@ -87,10 +105,11 @@ async function load(
         ? strings.notices.downscaled(info.originalWidth, info.originalHeight)
         : null,
     });
+    applyDemoLook(kind);
     replace(next);
   } catch (err) {
     if (token !== loadToken) return;
-    const offline = remote && typeof navigator !== "undefined" && !navigator.onLine;
+    const offline = kind !== "file" && typeof navigator !== "undefined" && !navigator.onLine;
     const error = offline
       ? strings.errors.offline
       : err instanceof SourceError
@@ -101,19 +120,32 @@ async function load(
 }
 
 export const loadBlob = (blob: Blob, name: string): Promise<void> =>
-  load(() => deps.fromBlob(blob, name), name, false);
+  load(() => deps.fromBlob(blob, name), name, "file");
 
-export const loadUrl = (url: string): Promise<void> => load(() => deps.fromUrl(url), url, true);
+export const loadUrl = (url: string): Promise<void> => load(() => deps.fromUrl(url), url, "url");
 
-export function loadDemo(): Promise<void> {
+/** Read before useUrlSync rewrites the query: `?demo=N` is not a setting, so it is dropped. */
+const LANDING_SEARCH = window.location.search;
+
+function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null; // storage disabled: a fresh random pose per load
+  }
+}
+
+export function loadDemo(
+  pick: DemoPick = pickDemo(LANDING_SEARCH, sessionStore(), Math.random),
+): Promise<void> {
   return load(
     async () => {
-      const res = await deps.fetch("/demo.png");
+      const res = await deps.fetch(`/demo/${pick}.png`);
       if (!res.ok) throw new Error(`demo fetch ${res.status}`);
       return deps.fromBlob(await res.blob(), "demo.png");
     },
     "demo.png",
-    true,
+    "demo",
   );
 }
 

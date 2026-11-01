@@ -11,8 +11,8 @@ const ASSET_TYPES = ["script", "stylesheet", "font"];
 function allowed(r: Request, baseURL: string): boolean {
   const u = new URL(r.url());
   if (r.method() !== "GET" || u.origin !== new URL(baseURL).origin) return false;
-  // Named exception: "Load demo image" fetches the app's own static demo.
-  if (u.pathname === "/demo.png") return true;
+  // Named exception: "Load demo image" fetches the app's own static demo pose.
+  if (/^\/demo\/[1-4]\.png$/.test(u.pathname)) return true;
   return u.pathname.startsWith("/assets/") && ASSET_TYPES.includes(r.resourceType());
 }
 

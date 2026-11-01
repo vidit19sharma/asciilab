@@ -4,7 +4,7 @@ import { type JSX, type KeyboardEvent, useId, useLayoutEffect, useRef } from "re
 import { useThumbnails } from "../../app/useThumbnails.ts";
 import { matchPreset, PRESET_IDS, PRESETS } from "../../state/presets.ts";
 import { useAppStore } from "../../state/store.ts";
-import { isSimple } from "../../state/urlState.ts";
+import { isSimple, sharedSettings } from "../../state/urlState.ts";
 import { strings } from "../../strings.ts";
 import { stripPreWrapper } from "../OutputPane.tsx";
 import { labelClass } from "../ui/Button.tsx";
@@ -54,12 +54,14 @@ export function StylePicker(): JSX.Element {
   const labelId = useId();
   const captionId = useId();
   const settings = useAppStore((s) => s.settings);
+  const demoLook = useAppStore((s) => s.demoLook);
   const defaultCols = useAppStore((s) => s.defaultCols);
   const setOptions = useAppStore((s) => s.setOptions);
   const tiles = useThumbnails();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const checked = matchPreset(settings.options);
-  const proActive = checked !== null && !isSimple(settings, defaultCols);
+  const proActive =
+    checked !== null && !isSimple(sharedSettings({ settings, demoLook }), defaultCols);
   const tabStop = checked === null ? 0 : PRESET_IDS.indexOf(checked);
 
   const select = (i: number): void => {

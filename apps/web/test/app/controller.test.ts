@@ -1,3 +1,4 @@
+import { DEFAULT_OPTIONS } from "@asciilab/engine";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   clear,
@@ -9,8 +10,9 @@ import {
   loadDemo,
   loadUrl,
 } from "../../src/app/controller.ts";
+import { DEMO_KEY } from "../../src/app/demoPick.ts";
 import { type FrameSource, SourceError, type SourceInfo } from "../../src/sources/FrameSource.ts";
-import { appStore } from "../../src/state/store.ts";
+import { appStore, DEMO_BACKGROUND } from "../../src/state/store.ts";
 import { strings } from "../../src/strings.ts";
 
 const real = { ...deps };
@@ -38,7 +40,9 @@ function fakeSource(info: Partial<SourceInfo> = {}): FrameSource & { disposed: n
 
 beforeEach(() => {
   clear();
-  appStore.getState().setRuntime({ error: null, notice: null });
+  sessionStorage.clear();
+  appStore.getState().resetAll();
+  appStore.getState().setRuntime({ error: null, notice: null, demoLook: false });
 });
 afterEach(() => Object.assign(deps, real));
 
@@ -96,23 +100,87 @@ test("clear() disposes the source and empties runtime state", async () => {
   expect(appStore.getState()).toMatchObject({ source: null, cells: null });
 });
 
-test("loadDemo fetches /demo.png and decodes it as demo.png", async () => {
-  const fetchSpy = vi.fn(() => Promise.resolve(new Response(new Blob(["x"]))));
-  deps.fetch = fetchSpy;
+function serveDemo(): { urls: string[]; names: string[] } {
+  const urls: string[] = [];
   const names: string[] = [];
+  deps.fetch = (url) => {
+    urls.push(url);
+    return Promise.resolve(new Response(new Blob(["x"])));
+  };
   deps.fromBlob = (_b, name) => {
     names.push(name);
     return Promise.resolve(fakeSource({ name }));
   };
-  await loadDemo();
-  expect(fetchSpy).toHaveBeenCalledWith("/demo.png");
+  return { urls, names };
+}
+
+const background = (): string => appStore.getState().settings.options.background;
+
+test("loadDemo(n) fetches /demo/n.png and decodes it as demo.png", async () => {
+  const { urls, names } = serveDemo();
+  await loadDemo(3);
+  expect(urls).toEqual(["/demo/3.png"]);
   expect(names).toEqual(["demo.png"]);
+});
+
+test("loadDemo() fetches the session's pose", async () => {
+  sessionStorage.setItem(DEMO_KEY, "4");
+  const { urls } = serveDemo();
+  await loadDemo();
+  await loadDemo();
+  expect(urls).toEqual(["/demo/4.png", "/demo/4.png"]);
+});
+
+test("the demo starts on the light background, flagged as the demo's look", async () => {
+  serveDemo();
+  await loadDemo(1);
+  expect(background()).toBe(DEMO_BACKGROUND);
+  expect(appStore.getState().demoLook).toBe(true);
+});
+
+test("the demo keeps a background the URL or the user already chose", async () => {
+  serveDemo();
+  appStore.getState().setOptions({ background: "transparent" });
+  await loadDemo(1);
+  expect(background()).toBe("transparent");
+  expect(appStore.getState().demoLook).toBe(false);
+});
+
+test("a failed demo load leaves the background alone", async () => {
+  deps.fetch = () => Promise.resolve(new Response(null, { status: 404 }));
+  await loadDemo(2);
+  expect(background()).toBe(DEFAULT_OPTIONS.background);
+  expect(appStore.getState().demoLook).toBe(false);
+});
+
+test("a dropped image after the demo gets the default background back", async () => {
+  serveDemo();
+  await loadDemo(1);
+  await loadBlob(new Blob(), "mine.png");
+  expect(background()).toBe(DEFAULT_OPTIONS.background);
+  expect(appStore.getState().demoLook).toBe(false);
+});
+
+test("a dropped image keeps a background the user picked over the demo's", async () => {
+  serveDemo();
+  await loadDemo(1);
+  appStore.getState().setOptions({ background: "transparent" });
+  await loadBlob(new Blob(), "mine.png");
+  expect(background()).toBe("transparent");
+});
+
+test("Reset all restores the default background and keeps the demo image", async () => {
+  serveDemo();
+  await loadDemo(1);
+  appStore.getState().resetAll();
+  expect(background()).toBe(DEFAULT_OPTIONS.background);
+  expect(hasFrame()).toBe(true);
 });
 
 test("a demo fetch that rejects while offline reports the offline copy", async () => {
   const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   deps.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
-  await loadDemo();
+  await loadDemo(1);
   expect(appStore.getState().error).toBe(strings.errors.offline);
   onLine.mockRestore();
 });
@@ -120,7 +188,7 @@ test("a demo fetch that rejects while offline reports the offline copy", async (
 test("a demo fetch that rejects while online keeps the decode copy", async () => {
   const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
   deps.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
-  await loadDemo();
+  await loadDemo(1);
   expect(appStore.getState().error).toBe(strings.errors.decode("demo.png"));
   onLine.mockRestore();
 });

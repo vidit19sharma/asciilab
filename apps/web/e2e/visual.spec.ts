@@ -23,7 +23,7 @@ test("empty state", async ({ page }) => {
 });
 
 test("rendered tone (demo)", async ({ page }) => {
-  await gotoAndSettle(page, "/");
+  await gotoAndSettle(page, "/?demo=1"); // fixed pose: `/` picks one of four at random
   await waitForRender(page);
   await shot(page, "tone.png");
 });

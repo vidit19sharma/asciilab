@@ -1,4 +1,4 @@
-// Deterministic demo image + Playwright fixtures. Run: node scripts/gen-fixtures.ts
+// Deterministic Playwright fixtures (the demo images come from gen-demo.ts). Run: node scripts/gen-fixtures.ts
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,11 +21,6 @@ function mulberry32(seed: number): () => number {
 }
 
 const clamp = (v: number): number => Math.max(0, Math.min(255, Math.round(v)));
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-const smooth = (e0: number, e1: number, x: number): number => {
-  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
 
 function raster(width: number, height: number, px: Pixel): PNG {
   const png = new PNG({ width, height });
@@ -52,67 +47,6 @@ function write(rel: string, width: number, height: number, px: Pixel): void {
   save(rel, PNG.sync.write(raster(width, height, px)));
 }
 
-/** Ridge line: y of a mountain silhouette at column x (sum of seeded sines). */
-function ridge(seed: number, base: number, amp: number): (x: number) => number {
-  const rnd = mulberry32(seed);
-  const waves = Array.from({ length: 5 }, (_, k) => ({
-    f: (k + 1) * (0.004 + rnd() * 0.006),
-    p: rnd() * Math.PI * 2,
-    a: amp / (k + 1.3),
-  }));
-  return (x) => base - waves.reduce((s, w) => s + w.a * (1 + Math.sin(x * w.f + w.p)) * 0.5, 0);
-}
-
-function demo(): void {
-  const W = 800;
-  const H = 533;
-  const horizon = 340;
-  const ground = 455;
-  const sun = { x: 560, y: 180, r: 58 };
-  const layers = [
-    { y: ridge(11, horizon, 90), shade: [178, 172, 188] },
-    { y: ridge(23, horizon + 45, 70), shade: [122, 118, 130] },
-    { y: ridge(37, horizon + 95, 50), shade: [74, 72, 78] },
-  ] as const;
-  const png = raster(W, H, (x, y) => {
-    if (y >= ground) {
-      // Foreground: rolling swell over a vertical darkening ramp.
-      const t = (y - ground) / (H - ground);
-      const swell = Math.sin(x * 0.021 + Math.sin(y * 0.09) * 2) * 10;
-      const v = mix(150, 60, t) + swell;
-      return [v * 0.95, v, v * 0.85, 255];
-    }
-    for (let i = layers.length - 1; i >= 0; i--) {
-      const layer = layers[i];
-      if (layer !== undefined && y >= layer.y(x)) {
-        const depth = (y - layer.y(x)) / 140;
-        const k = 1 - Math.min(0.35, depth * 0.35);
-        const [r, g, b] = layer.shade;
-        return [r * k, g * k, b * k, 255];
-      }
-    }
-    // Sky: deep slate at the top → warm haze at the horizon, plus the sun's glow.
-    const t = Math.min(1, y / horizon);
-    let r = mix(34, 240, t ** 1.3);
-    let g = mix(48, 206, t ** 1.2);
-    let b = mix(92, 166, t);
-    const d = Math.hypot(x - sun.x, y - sun.y);
-    const disc = 1 - smooth(sun.r - 10, sun.r + 2, d);
-    const glow = Math.exp(-(((d - sun.r) / 120) ** 2)) * 0.45 * (d > sun.r ? 1 : 0);
-    r = mix(r, 255, Math.max(disc, glow));
-    g = mix(g, 244, Math.max(disc, glow * 0.85));
-    b = mix(b, 214, Math.max(disc, glow * 0.6));
-    return [r, g, b, 255];
-  });
-  // Posterize to 64 levels/channel, then opaque RGB at max deflate: this file is fetched on every
-  // first visit (LCP path), and smooth 8-bit gradients defeat PNG compression (~295 KB → ~73 KB).
-  for (let i = 0; i < png.data.length; i++) png.data[i] = (png.data[i] ?? 0) & 0xfc;
-  save(
-    "public/demo.png",
-    PNG.sync.write(png, { colorType: 2, inputHasAlpha: true, deflateLevel: 9 }),
-  );
-}
-
 function sample(): void {
   const quad: readonly Rgba[] = [
     [220, 40, 40, 255],
@@ -130,7 +64,6 @@ function sample(): void {
   });
 }
 
-demo();
 sample();
 write("e2e/fixtures/wide.png", 5000, 100, (x) => {
   const v = (x / 4999) * 255;

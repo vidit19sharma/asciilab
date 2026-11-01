@@ -12,7 +12,15 @@ import { useEffect } from "react";
 import * as z from "zod/mini";
 import { useRoute } from "../app/router.ts";
 import { matchPreset } from "./presets.ts";
-import { appStore, DEFAULT_SETTINGS, type FontChoice, presetFor, type Settings } from "./store.ts";
+import {
+  type AppState,
+  appStore,
+  DEFAULT_SETTINGS,
+  DEMO_BACKGROUND,
+  type FontChoice,
+  presetFor,
+  type Settings,
+} from "./store.ts";
 
 type Target = keyof RenderOptions | "aspectAuto" | "rampPreset" | "calibrate" | "font" | "fontSize";
 
@@ -190,6 +198,14 @@ export function serializeSettings(
   return qs === "" ? "" : `?${qs}`;
 }
 
+/** The user's settings: the demo's own starting background is not a choice to share or flag. */
+export function sharedSettings(s: Pick<AppState, "settings" | "demoLook">): Settings {
+  const { settings } = s;
+  if (!s.demoLook || settings.options.background !== DEMO_BACKGROUND) return settings;
+  const background = DEFAULT_SETTINGS.options.background;
+  return { ...settings, options: { ...settings.options, background } };
+}
+
 /** The query keys Simple can write: style presets, Size and Invert (spec §3). */
 export const SIMPLE_URL_KEYS: ReadonlySet<string> = new Set([
   "m",
@@ -223,12 +239,9 @@ export function useUrlSync(env: UrlEnv = window): void {
   useEffect(() => {
     if (!onImage) return;
     const write = (): void => {
-      const { settings, defaultCols } = appStore.getState();
-      env.history.replaceState(
-        null,
-        "",
-        env.location.pathname + serializeSettings(settings, defaultCols),
-      );
+      const state = appStore.getState();
+      const qs = serializeSettings(sharedSettings(state), state.defaultCols);
+      env.history.replaceState(null, "", env.location.pathname + qs);
     };
     const { settings, setSettings } = appStore.getState();
     setSettings(parseSettings(env.location.search, settings));

@@ -209,7 +209,7 @@ try {
     const cells = shots.map((s) => `${s.cols}×${s.rows} / ${s.ms} ms`);
     rows.push(`| [${img.label}](${sheet}) | ${cells.join(" | ")} | ${exports} |`);
   }
-  await page.goto(`${origin}/`);
+  await page.goto(`${origin}/?demo=1`); // a fixed mascot pose, not the per-session random one
   await waitAfter(page, 0);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForLoadState("networkidle");

@@ -120,6 +120,7 @@ area is the genuinely dark foreground. Tone no longer skews sparse.
 ## (c) README screenshot
 
 `pnpm -C apps/web qa:screenshots` builds the app to `apps/web/dist-qa`, serves it on
-`127.0.0.1:4197`, and captures `/` with the demo at 1280×800 in dark mode to
+`127.0.0.1:4197`, and captures `/?demo=1` (the demo's first mascot pose; `/` picks one of four
+at random per session) at 1280×800 in dark mode to
 `docs/assets/screenshot.png` (same run as the QA contact sheets; pass
 `--base-url <url>` to reuse a running server).

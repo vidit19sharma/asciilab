@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "gen:fixtures": "node scripts/gen-fixtures.ts",
+    "gen:demo": "node scripts/gen-demo.ts",
     "gen:icons": "node scripts/gen-icons.ts",
     "gen:og": "node scripts/gen-og.ts",
     "gen:mascot": "node scripts/gen-mascot.ts",
