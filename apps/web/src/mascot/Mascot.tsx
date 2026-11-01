@@ -30,20 +30,24 @@ export function Mascot(props: MascotProps): JSX.Element {
   const ref = useRef<HTMLPreElement>(null);
   const [token] = useState(() => Symbol("mascot"));
   const [lead, setLead] = useState(false);
-  const [index, setIndex] = useState(0);
-  const animate = lead && !reduced && clip.frames.length > 1;
+  const [frame, setFrame] = useState({ clip, i: 0 });
+  // A new clip renders its frame 0 immediately instead of one frame at the stale index.
+  const index = frame.clip === clip ? frame.i : 0;
+  const wants = !reduced && clip.frames.length > 1;
+  const animate = lead && wants;
 
+  // Only instances that would animate claim the lock, so static ones never starve others.
   useEffect(() => {
-    if (owner !== null) return;
+    if (!wants || owner !== null) return;
     owner = token;
     setLead(true);
     return () => {
       owner = null;
+      setLead(false);
     };
-  }, [token]);
+  }, [token, wants]);
 
   useEffect(() => {
-    setIndex(0);
     const el = ref.current;
     if (!animate || el === null) return;
     const { fps, frames } = clip;
@@ -52,9 +56,10 @@ export function Mascot(props: MascotProps): JSX.Element {
     let start: number | null = null;
     let onScreen = true;
     const tick = (t: number): void => {
+      // Not reset on resume: the phase jumps after a hidden tab, which is accepted.
       start ??= t;
       const i = Math.floor(((t - start) * fps) / 1000);
-      setIndex(loops ? i % frames.length : Math.min(i, last));
+      setFrame({ clip, i: loops ? i % frames.length : Math.min(i, last) });
       if (loops || i < last) raf = requestAnimationFrame(tick);
     };
     // Paused off-screen and in background tabs.

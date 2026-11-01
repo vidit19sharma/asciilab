@@ -102,15 +102,95 @@ test("only the first mounted instance animates", () => {
   expect(pre(1).textContent).toBe(FRAMES[40].waiting!.frames[0]);
 });
 
-test("pauses while the tab is hidden", () => {
+function setVisibility(state: "visible" | "hidden"): void {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+test("stays on frame 0 when mounted in a hidden tab", () => {
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
   mount(<Mascot mood="idle" size={40} />);
-  act(() => document.dispatchEvent(new Event("visibilitychange")));
   advance(1100);
   expect(pre().textContent).toBe(idle40[0]);
+});
+
+test("pauses when the tab is hidden and resumes when visible again", () => {
+  mount(<Mascot mood="idle" size={40} />);
+  advance(1100);
+  expect(pre().textContent).toBe(idle40[5]);
+  setVisibility("hidden");
+  advance(2000);
+  expect(pre().textContent).toBe(idle40[5]);
+  setVisibility("visible");
+  advance(300);
+  expect(pre().textContent).not.toBe(idle40[5]);
 });
 
 test("a mood missing at a size falls back to that size's idle", () => {
   mount(<Mascot mood="error" size={64} />);
   expect(pre().textContent).toBe(FRAMES[64].idle!.frames[0]);
+});
+
+test("pauses off-screen via IntersectionObserver and disconnects on unmount", () => {
+  let notify: (entries: Array<{ isIntersecting: boolean }>) => void = () => undefined;
+  let observed = 0;
+  const disconnect = vi.fn();
+  class FakeIO {
+    constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+      notify = cb;
+    }
+    observe(): void {
+      observed += 1;
+    }
+    disconnect(): void {
+      disconnect();
+    }
+  }
+  vi.stubGlobal("IntersectionObserver", FakeIO);
+  mount(<Mascot mood="idle" size={40} />);
+  expect(observed).toBe(1);
+  advance(1100);
+  expect(pre().textContent).toBe(idle40[5]);
+  act(() => notify([{ isIntersecting: false }]));
+  advance(2000);
+  expect(pre().textContent).toBe(idle40[5]);
+  act(() => notify([{ isIntersecting: true }]));
+  advance(300);
+  expect(pre().textContent).not.toBe(idle40[5]);
+  act(() => root.unmount());
+  expect(disconnect).toHaveBeenCalled();
+  root = createRoot(host);
+});
+
+test("unmount cancels the frame loop and removes the visibility listener", () => {
+  const remove = vi.spyOn(document, "removeEventListener");
+  mount(<Mascot mood="idle" size={40} />);
+  advance(500);
+  act(() => root.unmount());
+  expect(vi.getTimerCount()).toBe(0);
+  expect(remove).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
+  remove.mockRestore();
+  root = createRoot(host);
+});
+
+test("unmounting the animated instance releases the lock", () => {
+  mount(<Mascot key="a" mood="idle" size={40} />);
+  expect(pre().hasAttribute("data-animated")).toBe(true);
+  mount(null);
+  mount(<Mascot key="b" mood="idle" size={40} />);
+  expect(pre().hasAttribute("data-animated")).toBe(true);
+});
+
+test("a static instance mounted first does not take the lock", () => {
+  expect(FRAMES[40].error!.frames).toHaveLength(1);
+  mount(
+    <>
+      <Mascot mood="error" size={40} />
+      <Mascot mood="idle" size={40} />
+    </>,
+  );
+  expect(pre(0).hasAttribute("data-animated")).toBe(false);
+  expect(pre(1).hasAttribute("data-animated")).toBe(true);
 });

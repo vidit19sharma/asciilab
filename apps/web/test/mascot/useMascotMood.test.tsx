@@ -62,3 +62,14 @@ test("useDozed flips once the delay has passed since mount", () => {
   });
   expect(host.textContent).toBe("true");
 });
+
+test("remounting resets useDozed", () => {
+  vi.useFakeTimers();
+  act(() => root.render(<DozeProbe key="a" />));
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(host.textContent).toBe("true");
+  act(() => root.render(<DozeProbe key="b" />));
+  expect(host.textContent).toBe("false");
+});
