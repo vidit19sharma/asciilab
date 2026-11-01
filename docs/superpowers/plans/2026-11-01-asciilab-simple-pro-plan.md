@@ -49,7 +49,7 @@ Zustand 5, Tailwind v4, Radix Slider, Phosphor icons, Vitest 5 + happy-dom, Play
 | D4 | §10 "same `STEP` map as `Segmented`" — `STEP` is module-private | Export `STEP` from `components/ui/Segmented.tsx` (one keyword); `StylePicker` imports it. |
 | D5 | Where `useThumbnails` is called | Inside `StylePicker` (mounted only by `SimplePanel`), so Pro and the closed sheet render no thumbnails (§5 Mount). |
 | D6 | "Generation counter" (§5 Scheduling) | Each effect run owns a `live` flag captured by the batch; React cleanup (status → `rendering`, key or frame change, unmount) flips it, and the batch stops after its current tile. Partial batches stay cached and only missing tiles render next time. |
-| D7 | "Settled" when there is no source | `source === null ? status !== "loading" : status === "idle" && cells !== null`; so the scene fallback previews on an empty/errored stage but never races the demo decode. |
+| D7 | "Settled" (incl. no source) | `status === "idle" && (source === null \|\| cells !== null)`: `loading` and `rendering` always unsettle, with or without a source, so every main render invalidates the running batch (effect cleanup flips `live`). An empty stage previews the scene; an `error` stage shows no new thumbnails (cached tiles stay). |
 | D8 | Test seam for module-level client/cache | `thumbDeps.client` (as spec) plus `resetThumbnails(): void` (test-only reset of client, sent-frame key and cache). |
 | D9 | Thumbnail render failures | Swallowed at the batch boundary (thumbnails are decorative; the tile stays empty); the sent-frame key is cleared so the next batch resends the frame. |
 | D10 | Toggle position in the phone sheet | First row of the sheet body (spec §6); the sheet header keeps Reset all, so phone focus order is Reset all → toggle → Style (desktop matches §10 exactly). `ImageWorkspace` stays unmodified. |
@@ -582,19 +582,25 @@ test("changing only Size re-renders nothing; a tone change re-renders all six", 
 });
 
 test("a new main render stops the batch after its current tile; finished tiles stay cached", async () => {
+  // source stays null: with D7 the status flip alone unsettles and cleans up the effect.
   fake.manual = true;
-  await advance(150);
+  await advance(150); // batch A starts: classic sent (with the scene frame) and held
   expect(fake.calls).toHaveLength(1);
-  act(() => appStore.getState().setRuntime({ status: "rendering" }));
-  fake.held.shift()?.();
+  expect(fake.calls[0]?.sentFrame).toBe(true);
+  act(() => appStore.getState().setRuntime({ status: "rendering" })); // cleanup: A.live = false
+  await advance(300); // unsettled: no new timer, no new batch
+  expect(fake.calls).toHaveLength(1);
+  fake.held.shift()?.(); // classic resolves → cached; A is stale, so not shown, and A stops
   await flush();
   expect(fake.calls).toHaveLength(1);
-  expect(latest?.classic).toBeNull(); // stale batch: its result is cached, not shown
-  act(() => appStore.getState().setRuntime({ status: "idle" }));
-  await advance(150);
+  expect(latest?.classic).toBeNull();
+  act(() => appStore.getState().setRuntime({ status: "idle" })); // settled again: new timer
+  await advance(150); // batch B: classic from cache (shown), detailed sent options-only, held
   expect(fake.calls).toHaveLength(2);
-  expect(fake.calls[1]?.options.mode).toBe(PRESETS.detailed.mode);
+  expect(fake.calls[1]?.options.ramp).toBe(PRESETS.detailed.ramp);
+  expect(fake.calls[1]?.sentFrame).toBe(false);
   expect(latest?.classic).not.toBeNull();
+  expect(latest?.detailed).toBeNull();
 });
 
 test("no thumbnails while the demo is loading", async () => {
@@ -674,9 +680,9 @@ export function shrinkFrame(f: Frame, longEdge: number): Frame {
 Part 2 of 2 (append to the same file):
 
 ```ts
-/** Main render done (or nothing to render, and not mid-decode): the worker is free for us. */
+/** Idle with a finished render (or no source): any `loading`/`rendering` unsettles (D7). */
 const isSettled = (s: AppState): boolean =>
-  s.source === null ? s.status !== "loading" : s.status === "idle" && s.cells !== null;
+  s.status === "idle" && (s.source === null || s.cells !== null);
 
 /** Tile options minus the style keys (cols fixed): the part of the batch key the store drives. */
 const thumbBase = (s: AppState): string =>
@@ -1560,7 +1566,7 @@ reload of `/` alone opens Simple again; `/text` has no toggle; focus rings visib
 | §4.4 Invert | Switch → `options.invert` | 6 |
 | §5 Worker | second lazy `EngineClient`, main loop untouched | 4 |
 | §5 Source frame | 128 px point sample, `scene(128, 96)` fallback, frame sent once | 4 |
-| §5 Options / scheduling | preset over effective options, 24 cols, 150 ms after settle, sequential, stop on new render | 4 (+ D6, D7) |
+| §5 Options / scheduling | preset over effective options, 24 cols, 150 ms after settle (`status === "idle" && (source === null \|\| cells !== null)`), sequential, stop on new render | 4 (+ D6, D7) |
 | §5 Cache / display / mount | key = frame + base, text vs coloured spans, only while Simple mounted | 4, 5 (+ D5) |
 | §6 Pro | Segmented "Simple \| Pro" in header / first sheet row, seven sections unchanged, Reset all semantics | 6 (+ D10, D11), 2 |
 | §7 `/text` | unchanged, no toggle | not touched; Task 8 Step 4 checks |
