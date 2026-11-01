@@ -42,6 +42,7 @@ interface Call {
 let calls: Call[] = [];
 let clients = 0;
 let disposed = 0;
+let waits: number[] = [];
 function fakeClient(): HomeClient {
   clients++;
   return {
@@ -78,13 +79,16 @@ beforeEach(() => {
   calls = [];
   clients = 0;
   disposed = 0;
+  waits = [];
   latest = null;
   Object.assign(homeDeps, {
     client: fakeClient,
     pick: () => 3,
     frame: async () => FRAME,
     wide: () => true,
-    wait: async () => undefined,
+    wait: async (ms: number) => {
+      waits.push(ms);
+    },
   });
   host = document.createElement("div");
   document.body.append(host);
@@ -121,6 +125,8 @@ test("no engine work before the frame resolves; then hero and the five modes, in
   expect(latest?.hero).toBe("h".repeat(96));
   expect(latest?.modes.glyph).toBe("g".repeat(STRIP_COLS));
   expect(latest?.aspect).toBe(2);
+  // One gap before each tile, plus a trailing one before the loop sees nothing left.
+  expect(waits).toEqual([150, 150, 150, 150, 150, 150]);
 });
 
 test("below 768 px the hero renders at 48 columns; the tiles still follow", async () => {
@@ -176,4 +182,32 @@ test("a failed decode or a missing Worker leaves the image alone", async () => {
   await settle();
   expect(latest?.hero).toBeNull();
   expect(latest?.modes).toEqual({});
+});
+
+test("a wait that settles after unmount starts no further render", async () => {
+  let resume: () => void = () => undefined;
+  homeDeps.wait = () =>
+    new Promise<void>((r) => {
+      resume = r;
+    });
+  mount();
+  await settle();
+  act(() => root.unmount());
+  root = createRoot(host);
+  await act(async () => resume());
+  await settle();
+  expect(order()).toEqual(["hero"]);
+});
+
+test("a different pose clears the cache and renders again from the frame", async () => {
+  mount();
+  await settle();
+  act(() => root.unmount());
+  root = createRoot(host);
+  homeDeps.pick = () => 2;
+  mount();
+  await settle();
+  expect(clients).toBe(2);
+  expect(calls[6]?.frame).toBe(FRAME);
+  expect(calls.length).toBe(12);
 });
