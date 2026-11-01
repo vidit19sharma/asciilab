@@ -44,6 +44,7 @@ function type(input: HTMLInputElement, value: string): void {
 
 beforeEach(() => {
   appStore.getState().resetAll();
+  appStore.getState().setRuntime({ inspector: "pro" });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -234,4 +235,52 @@ test("useCalibration: off → calibratedRamp null", () => {
   appStore.getState().setSettings({ calibrate: false });
   act(() => root.render(<Calibrator ctx={() => fakeCtx([])} />));
   expect(appStore.getState().calibratedRamp).toBeNull();
+});
+
+const viewRadio = (name: string): HTMLButtonElement =>
+  [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
+    (b) => b.textContent === name && b.closest("[data-section]") === null,
+  ) ??
+  (() => {
+    throw new Error(`missing view radio ${name}`);
+  })();
+/** Style tiles carry their label in the last child (the thumbnail before it is aria-hidden). */
+const styleTile = (name: string): HTMLButtonElement =>
+  [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
+    (b) => b.lastElementChild?.textContent === name,
+  ) ??
+  (() => {
+    throw new Error(`missing style tile ${name}`);
+  })();
+
+test("Simple view: Style, Size and Invert only", () => {
+  appStore.getState().setRuntime({ inspector: "simple" });
+  mount();
+  expect(container.querySelector("[data-section]")).toBeNull();
+  expect(viewRadio(strings.inspector.simple).getAttribute("aria-checked")).toBe("true");
+  expect(q('[role="slider"]').getAttribute("aria-label")).toBe(strings.simple.size);
+  const invert = q<HTMLInputElement>('input[role="switch"]');
+  act(() => invert.click());
+  expect(appStore.getState().settings.options.invert).toBe(true);
+});
+
+test("toggling Pro shows the sections with the values the last preset set, and persists", () => {
+  appStore.getState().setRuntime({ inspector: "simple" });
+  mount();
+  act(() => styleTile(strings.simple.styles.braille).click());
+  act(() => viewRadio(strings.inspector.pro).click());
+  expect(appStore.getState().inspector).toBe("pro");
+  expect(localStorage.getItem("asciilab.inspector")).toBe("pro");
+  expect(radio("mode", strings.controls.modes.braille).getAttribute("aria-checked")).toBe("true");
+  expect(container.querySelectorAll("[data-section]").length).toBeGreaterThanOrEqual(6);
+  q('[data-section="dither"]'); // the Dither section is back (its Radix value text is portal-driven)
+  expect(appStore.getState().settings.options.dither).toBe("atkinson");
+});
+
+test("the sheet body (titled=false) still starts with the view toggle", () => {
+  act(() => root.render(<Controls titled={false} />));
+  expect(container.querySelector("h2")).toBeNull();
+  expect(container.querySelector('[role="radiogroup"]')?.getAttribute("aria-label")).toBe(
+    strings.inspector.label,
+  );
 });
