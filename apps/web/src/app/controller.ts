@@ -184,16 +184,14 @@ export function loadDemo(
 
 export function clear(): void {
   loadToken++;
-  appStore
-    .getState()
-    .setRuntime({
-      source: null,
-      cells: null,
-      error: null,
-      notice: null,
-      status: "idle",
-      camera: "off",
-    });
+  appStore.getState().setRuntime({
+    source: null,
+    cells: null,
+    error: null,
+    notice: null,
+    status: "idle",
+    camera: "off",
+  });
   replace(null);
 }
 

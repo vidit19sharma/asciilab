@@ -56,15 +56,13 @@ beforeEach(() => {
   clear();
   sessionStorage.clear();
   appStore.getState().resetAll();
-  appStore
-    .getState()
-    .setRuntime({
-      error: null,
-      notice: null,
-      demoLook: false,
-      demoBackground: false,
-      mirror: true,
-    });
+  appStore.getState().setRuntime({
+    error: null,
+    notice: null,
+    demoLook: false,
+    demoBackground: false,
+    mirror: true,
+  });
 });
 afterEach(() => Object.assign(deps, real));
 
