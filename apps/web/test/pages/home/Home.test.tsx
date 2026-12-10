@@ -115,7 +115,7 @@ afterEach(() => {
   host.remove();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  Reflect.deleteProperty(HTMLElement.prototype, "scrollBy");
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollTo");
   Object.assign(homeDeps, real);
 });
 
@@ -185,12 +185,14 @@ test("Pause stops the strip and becomes Play; Play resumes it", () => {
   expect(pauseButton()?.textContent).toBe(h.pause);
 });
 
-/** Spies `scrollBy` on every element and fixes the tile pitch at 300 px. */
+/** Spies `scrollTo` on every element; tile pitch 300 px, scroll range 0–2600 px. */
 function spyScroll(): ReturnType<typeof vi.fn> {
-  const scrollBy = vi.fn();
+  const scrollTo = vi.fn();
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
-  Object.defineProperty(HTMLElement.prototype, "scrollBy", { value: scrollBy, configurable: true });
-  return scrollBy;
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(3000);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  Object.defineProperty(HTMLElement.prototype, "scrollTo", { value: scrollTo, configurable: true });
+  return scrollTo;
 }
 const key = (el: Element, k: string): void => {
   act(() => {
@@ -199,32 +201,51 @@ const key = (el: Element, k: string): void => {
 };
 
 test("keyboard focus makes the strip a browsable scroller; arrows step one tile", () => {
-  const scrollBy = spyScroll();
+  const scrollTo = spyScroll();
   mount();
   const strip = q("[data-strip]");
   if (strip === null) throw new Error("no strip");
   expect(strip.hasAttribute("data-browsing")).toBe(false);
   act(() => strip.focus());
   expect(strip.hasAttribute("data-browsing")).toBe(true);
+  strip.scrollLeft = 900;
   key(strip, "ArrowRight");
-  expect(scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: "smooth" });
+  expect(scrollTo).toHaveBeenLastCalledWith({ left: 1200, behavior: "smooth" });
+  act(() => strip.dispatchEvent(new Event("scrollend")));
   key(strip, "ArrowLeft");
-  expect(scrollBy).toHaveBeenLastCalledWith({ left: -300, behavior: "smooth" });
+  expect(scrollTo).toHaveBeenLastCalledWith({ left: 600, behavior: "smooth" });
   act(() => strip.blur());
   expect(strip.hasAttribute("data-browsing")).toBe(false);
 });
 
 test("Pause also makes the strip browsable; Play hands it back to the animation", () => {
-  const scrollBy = spyScroll();
+  const scrollTo = spyScroll();
   mount();
   const strip = q("[data-strip]");
   if (strip === null) throw new Error("no strip");
   act(() => pauseButton()?.click());
   expect(strip.hasAttribute("data-browsing")).toBe(true);
   key(strip, "ArrowRight");
-  expect(scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: "smooth" });
+  expect(scrollTo).toHaveBeenLastCalledWith({ left: 300, behavior: "smooth" });
   act(() => pauseButton()?.click());
   expect(strip.hasAttribute("data-browsing")).toBe(false);
+});
+
+test("quick presses step from the pending target, so none is lost mid-scroll; clamped to the ends", () => {
+  const scrollTo = spyScroll();
+  mount();
+  const strip = q("[data-strip]");
+  if (strip === null) throw new Error("no strip");
+  act(() => strip.focus());
+  key(strip, "Home");
+  strip.scrollLeft = 120; // the Home scroll is still in flight
+  key(strip, "ArrowRight");
+  strip.scrollLeft = 150; // the first step is still in flight
+  key(strip, "ArrowRight");
+  expect(scrollTo.mock.calls.map(([o]) => o.left)).toEqual([0, 300, 600]);
+  key(strip, "End");
+  key(strip, "ArrowRight");
+  expect(scrollTo).toHaveBeenLastCalledWith({ left: 2600, behavior: "smooth" });
 });
 
 test("leaving browse mode seeks the marquee to the browsed offset, including 0", () => {

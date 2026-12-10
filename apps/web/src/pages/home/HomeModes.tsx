@@ -63,6 +63,7 @@ function useBrowsing(
     if (s === null || t === null) return;
     // Snap only after the user scrolls: snapping the handed-over offset would itself be the jump.
     delete s.dataset.snap;
+    delete s.dataset.to;
     if (on) {
       const x = translateXOf(t);
       // `!important`: a running animation outranks a normal inline declaration.
@@ -94,8 +95,17 @@ function onStripKey(e: KeyboardEvent<HTMLElement>): void {
   if (step === undefined && to === undefined) return;
   e.preventDefault();
   s.dataset.snap = "";
-  if (step !== undefined) s.scrollBy({ left: step, behavior: "smooth" });
-  else if (to !== undefined) s.scrollTo({ left: to, behavior: "smooth" });
+  // Step from where a smooth scroll in flight is heading, not from mid-flight: from there the
+  // mandatory snap would round a quick second press back down, so it would be lost.
+  const from = Number(s.dataset.to ?? s.scrollLeft);
+  const left = Math.max(0, Math.min(to ?? from + (step ?? 0), s.scrollWidth - s.clientWidth));
+  s.dataset.to = String(left);
+  s.scrollTo({ left, behavior: "smooth" });
+}
+
+/** The pending key target is spent once the scroll settles or the user scrolls by other means. */
+function clearTarget(e: { currentTarget: HTMLElement }): void {
+  delete e.currentTarget.dataset.to;
 }
 
 /** One strip tile: dimmed demo image until its render lands, then the ASCII; caption below (§6.2). */
@@ -178,7 +188,10 @@ export function HomeModes(props: { renders: HomeRenders; reduced: boolean }): JS
         }}
         onBlur={() => setFocused(false)}
         onKeyDown={onStripKey}
+        onScrollEnd={clearTarget}
+        onWheel={clearTarget}
         onTouchStart={(e) => {
+          clearTarget(e);
           e.currentTarget.dataset.snap = "";
         }}
         className="home-strip mt-10"
