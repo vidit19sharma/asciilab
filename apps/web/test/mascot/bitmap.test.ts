@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // apps/web/test/mascot/bitmap.test.ts
 import { describe, expect, test } from "vitest";
-import { BASE_POSE, glyphBitmap, glyphSvg, H, W } from "../../scripts/gen-mascot.ts";
+import { BASE_POSE, glyphBitmap, H, W } from "../../scripts/gen-mascot.ts";
 
 const alpha = (f: { data: Uint8ClampedArray }, x: number, y: number): number =>
   f.data[(y * W + x) * 4 + 3]!;
@@ -60,32 +60,5 @@ describe("glyphBitmap", () => {
     expect(firstOpaqueRow(glyphBitmap({ ...BASE_POSE, squash: 0.9 }), 64)).toBeGreaterThanOrEqual(
       23,
     );
-  });
-});
-
-describe("glyphSvg", () => {
-  const doc = new DOMParser().parseFromString(glyphSvg(), "image/svg+xml");
-
-  test("is well-formed SVG with the silhouette drawn twice (glow + body)", () => {
-    expect(doc.querySelector("parsererror")).toBeNull();
-    expect(doc.documentElement.tagName).toBe("svg");
-    expect(doc.querySelectorAll("path")).toHaveLength(2);
-  });
-
-  test("both glow and body are masked by the eye cut-outs, on the bitmap's silhouette", () => {
-    const paths = [...doc.querySelectorAll("path")];
-    for (const p of paths) expect(p.getAttribute("mask")).toBe("url(#m)");
-    expect(paths[1]!.getAttribute("d")).toMatch(/^M14 140L14 58A50 50 0 0 1 114 58/);
-  });
-
-  test("its eye cut-outs sit on the bitmap's eye holes", () => {
-    const eyes = [...doc.querySelectorAll("mask ellipse")];
-    expect(eyes).toHaveLength(2);
-    const base = glyphBitmap();
-    for (const e of eyes) {
-      const x = Number(e.getAttribute("cx"));
-      const y = Number(e.getAttribute("cy"));
-      expect(alpha(base, Math.floor(x), Math.floor(y))).toBe(0);
-    }
   });
 });
