@@ -20,6 +20,8 @@ interface Geometry {
   overRight: number;
   overBottom: number;
   offCentre: number;
+  /** Vertical off-centre against the scroller's content box (its top padding clears the toolbar). */
+  offMiddle: number;
   scrollable: boolean;
 }
 
@@ -28,11 +30,16 @@ function geometry(page: Page): Promise<Geometry> {
     const stage = pre.parentElement as HTMLElement;
     const p = pre.getBoundingClientRect();
     const s = stage.getBoundingClientRect();
+    const cs = getComputedStyle(stage);
+    const top = s.top + Number.parseFloat(cs.paddingTop) + Number.parseFloat(cs.borderTopWidth);
+    const bottom =
+      s.bottom - Number.parseFloat(cs.paddingBottom) - Number.parseFloat(cs.borderBottomWidth);
     return {
       fontPx: Number.parseFloat(getComputedStyle(pre).fontSize),
       overRight: p.right - s.right,
       overBottom: p.bottom - s.bottom,
       offCentre: Math.abs(p.left + p.right - s.left - s.right) / 2,
+      offMiddle: Math.abs(p.top + p.bottom - top - bottom),
       scrollable:
         stage.scrollWidth > stage.clientWidth + 1 || stage.scrollHeight > stage.clientHeight + 1,
     };
@@ -45,7 +52,8 @@ async function expectFitted(page: Page, label: string): Promise<void> {
     .poll(
       async () => {
         const g = await geometry(page);
-        if (g.overRight <= 1 && g.overBottom <= 1 && g.offCentre <= 2) return "fits";
+        if (g.overRight <= 1 && g.overBottom <= 1 && g.offCentre <= 2 && g.offMiddle <= 1)
+          return "fits";
         return g.fontPx <= 4 && g.scrollable ? "floor" : JSON.stringify(g);
       },
       { message: label },
@@ -82,6 +90,16 @@ for (const [width, height] of [
     await expectFitted(page, "wide");
   });
 }
+
+test("the default columns fit a short desktop stage at 100 % (height-limited, not width-only)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoAndSettle(page, "/convert?demo=1");
+  await waitForRender(page);
+  await expect(output(page)).toHaveCSS("font-size", "12px");
+  await expect(page.getByRole("group", { name: "Preview zoom" })).toHaveText(/^100%/);
+});
 
 test("zoom 200 % scrolls the stage; Fit and the 0 key bring it back", async ({ page }) => {
   await gotoAndSettle(page, "/convert?demo=1&c=160");
@@ -122,4 +140,16 @@ test("the zoom is remembered across a reload in the same session", async ({ page
   await page.reload();
   await waitForRender(page);
   await expect(page.getByRole("group", { name: "Preview zoom" })).toHaveText(readout ?? "");
+});
+
+test("the zoom is per variant: 200 % on /convert leaves /text at Fit", async ({ page }) => {
+  await gotoAndSettle(page, "/convert?demo=1&c=160");
+  await waitForRender(page);
+  const zoomIn = page.getByRole("button", { name: "Zoom in" });
+  while (!(await page.getByText("200%").isVisible())) await zoomIn.click();
+  await gotoAndSettle(page, "/text");
+  await expect(page.getByRole("button", { name: "Fit to stage" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

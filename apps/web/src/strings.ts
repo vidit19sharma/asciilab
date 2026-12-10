@@ -102,6 +102,7 @@ export const strings = {
       `Text art output, ${cols} by ${rows} characters`,
     fontSize: "Preview font size",
     plainText: "Show as plain text",
+    plainTextShort: "Plain text",
     empty: "Drop an image, paste, or load the demo",
     loadDemo: "Load demo image",
   },

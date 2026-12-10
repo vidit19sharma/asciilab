@@ -39,7 +39,8 @@ Root causes:
 - **Zoom** replaces the "Preview font size" slider in the output toolbar: `−` / readout / `+` /
   `Fit`. 100 % = `settings.fontSize` (12 px default; still the export / `fs` size). Steps
   25 · 33 · 50 · 67 · 75 · 90 · 100 · 110 · 125 · 150 · 175 · 200 · 250 · 300 · 400 %; from Fit,
-  `+`/`−` step from the current fitted percentage. Remembered per session (`sessionStorage`).
+  `+`/`−` step from the current fitted percentage. Remembered per session, per variant (`sessionStorage`
+  `asciilab.zoom.image` / `asciilab.zoom.banner`).
   Keyboard: `+`/`=` in, `-` out, `0` Fit (converter only, via the existing shortcuts layer).
 - Zoom above fit: the stage scrolls on both axes; the plate is pinned top-left with its padding
   (auto margins collapse to 0 on overflow).

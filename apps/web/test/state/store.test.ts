@@ -6,7 +6,7 @@ import {
   effectiveOptions,
   type Settings,
 } from "../../src/state/store.ts";
-import { readZoom, ZOOM_KEY } from "../../src/state/zoom.ts";
+import { readZoom, zoomKey } from "../../src/state/zoom.ts";
 
 const st = () => appStore.getState();
 beforeEach(() => st().resetAll());
@@ -87,13 +87,21 @@ test("effectiveOptions applies calibrated ramp only when calibrate", () => {
 });
 
 test("setZoom: remembered for the session, untouched by Reset all", () => {
-  st().setZoom(150);
-  expect(sessionStorage.getItem(ZOOM_KEY)).toBe("150");
-  expect(readZoom()).toBe(150);
+  st().setZoom("image", 150);
+  expect(sessionStorage.getItem(zoomKey("image"))).toBe("150");
+  expect(readZoom("image")).toBe(150);
   st().resetAll();
-  expect(st().zoom).toBe(150);
-  st().setZoom("fit");
-  expect(readZoom()).toBe("fit");
+  expect(st().zoom.image).toBe(150);
+  st().setZoom("image", "fit");
+  expect(readZoom("image")).toBe("fit");
+});
+
+test("setZoom: each variant keeps its own zoom", () => {
+  st().setZoom("banner", "fit");
+  st().setZoom("image", 200);
+  expect(st().zoom).toEqual({ image: 200, banner: "fit" });
+  expect(readZoom("banner")).toBe("fit");
+  st().setZoom("image", "fit");
 });
 
 test.each([

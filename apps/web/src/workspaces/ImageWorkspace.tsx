@@ -10,8 +10,8 @@ import { OutputPane } from "../components/OutputPane.tsx";
 import { SourcePanel } from "../components/SourcePanel.tsx";
 import { StatusLine } from "../components/StatusLine.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { measureStage } from "../lib/fit.ts";
-import { FONT_STACKS, fitColumns } from "../lib/measureFont.ts";
+import { defaultCols, measureStage } from "../lib/fit.ts";
+import { FONT_STACKS } from "../lib/measureFont.ts";
 import { appStore } from "../state/store.ts";
 import { useUrlSync } from "../state/urlState.ts";
 import { strings } from "../strings.ts";
@@ -20,16 +20,10 @@ import { strings } from "../strings.ts";
 let demoRequested = false;
 /** Default columns are fitted to the output pane once per page load, never again. */
 let colsFitted = false;
-/** Room for a classic (non-overlay) vertical scrollbar in the output scroller. */
-const SCROLLBAR_PX = 16;
 /** Phones only: vaul and the sheet load as their own chunk, off the desktop critical path. */
 const Sheet = lazy(() => import("../components/ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
 
-/**
- * Without a `c` URL param, pick the default column count so a square image (the demo) fits the
- * stage at 100 % zoom on both axes: its art is as tall as it is wide (rows × cell height =
- * cols × cell width), so the limit is the smaller side of the stage.
- */
+/** Without a `c` URL param, fit the default column count to the stage (`defaultCols`). */
 function fitDefaultCols(): void {
   if (colsFitted) return;
   colsFitted = true;
@@ -39,7 +33,7 @@ function fitDefaultCols(): void {
   if (new URLSearchParams(window.location.search).has("c")) return;
   const { settings, setRuntime, setOptions } = appStore.getState();
   const box = measureStage(pane, out, FONT_STACKS[settings.font]);
-  const cols = fitColumns(Math.min(box.w - SCROLLBAR_PX, box.h), box.advance * settings.fontSize);
+  const cols = defaultCols(box, settings.fontSize);
   setRuntime({ defaultCols: cols });
   setOptions({ cols });
 }

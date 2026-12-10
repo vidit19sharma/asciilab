@@ -1,20 +1,14 @@
 import { type Background, toHtml, toText } from "@asciilab/engine";
-import { Minus, Plus } from "@phosphor-icons/react";
 import { type CSSProperties, type JSX, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getFrameVersion } from "../app/controller.ts";
-import {
-  FIT_MAX,
-  FIT_MIN,
-  fitFontSize,
-  measureStage,
-  type StageBox,
-  zoomStep,
-} from "../lib/fit.ts";
+import { FIT_MAX, FIT_MIN, fitFontSize, measureStage, type StageBox } from "../lib/fit.ts";
 import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
 import { StageMascot } from "../mascot/StageMascot.tsx";
 import { activeCells, activeColorMode, appStore, useAppStore } from "../state/store.ts";
+import type { ZoomVariant } from "../state/zoom.ts";
 import { strings } from "../strings.ts";
-import { Button, IconButton } from "./ui/Button.tsx";
+import { Button } from "./ui/Button.tsx";
+import { ZoomControl } from "./ZoomControl.tsx";
 
 /** `<pre class="asciilab">…</pre>` → `…` (the spans only). */
 export function stripPreWrapper(html: string): string {
@@ -81,7 +75,7 @@ const preClass =
   "m-auto w-max shrink-0 p-3 lg:p-4 rounded-10 whitespace-pre leading-[1.2] tracking-normal";
 
 /** `banner` (/text): a short stage sized for a few rows. */
-export type OutputVariant = "image" | "banner";
+export type OutputVariant = ZoomVariant;
 
 /** Fixed stage heights: the art is fitted to the stage, never the stage to the art. */
 const SCROLLER: Record<OutputVariant, string> = {
@@ -99,7 +93,7 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
   const background = useAppStore((s) => s.settings.options.background);
   const font = useAppStore((s) => s.settings.font);
   const base = useAppStore((s) => s.settings.fontSize);
-  const zoom = useAppStore((s) => s.zoom);
+  const zoom = useAppStore((s) => s.zoom[variant]);
   const setZoom = useAppStore((s) => s.setZoom);
   const [box, setBox] = useState<StageBox>({ w: 0, h: 0, advance: 0.6 });
   const setRuntime = useAppStore((s) => s.setRuntime);
@@ -200,45 +194,17 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
       className="stage relative min-w-0 overflow-hidden rounded-20 outline-offset-[-2px] group-data-dragover/drop:outline-2 group-data-dragover/drop:outline-accent"
     >
       <div className="material-bar absolute top-3 right-3 z-10 flex h-11 items-center gap-1 rounded-full border border-line pr-1 pl-3">
-        <fieldset aria-label={strings.zoom.group} className="flex items-center">
-          <IconButton
-            id="zoom-out"
-            size="sm"
-            label={strings.zoom.out}
-            icon={<Minus size={16} weight="bold" aria-hidden="true" />}
-            onClick={() => setZoom(zoomStep(pct, -1))}
-            className="rounded-full"
-          />
-          <span className="w-11 text-center text-readout text-text">
-            {strings.zoom.readout(pct)}
-          </span>
-          <IconButton
-            id="zoom-in"
-            size="sm"
-            label={strings.zoom.in}
-            icon={<Plus size={16} weight="bold" aria-hidden="true" />}
-            onClick={() => setZoom(zoomStep(pct, 1))}
-            className="rounded-full"
-          />
-          <Button
-            id="zoom-fit"
-            variant="ghost"
-            aria-pressed={zoom === "fit"}
-            aria-label={strings.zoom.fitLabel}
-            onClick={() => setZoom("fit")}
-            className="rounded-full aria-pressed:bg-accent-soft aria-pressed:text-text"
-          >
-            {strings.zoom.fit}
-          </Button>
-        </fieldset>
+        <ZoomControl pct={pct} fitted={zoom === "fit"} onZoom={(z) => setZoom(variant, z)} />
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-line-strong" />
         <Button
           variant="ghost"
           aria-pressed={plainText}
+          aria-label={strings.output.plainText}
           onClick={() => setRuntime({ plainText: !plainText })}
           className="rounded-full aria-pressed:bg-accent-soft aria-pressed:text-text"
         >
-          {strings.output.plainText}
+          <span className="sm:hidden">{strings.output.plainTextShort}</span>
+          <span className="hidden sm:inline">{strings.output.plainText}</span>
         </Button>
       </div>
       <div

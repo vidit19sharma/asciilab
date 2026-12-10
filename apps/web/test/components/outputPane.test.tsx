@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => appStore.getState().setZoom("fit"));
+  act(() => appStore.getState().setZoom("image", "fit"));
   act(() => root.unmount());
   container.remove();
   Object.assign(deps, real);
@@ -148,11 +148,11 @@ test("Zoom: + leaves Fit for the next preset above the fitted size; Fit returns"
   setStage(600, 600); // fit = 10 px = 83 % of 12
   expect(button("Fit to stage").getAttribute("aria-pressed")).toBe("true");
   act(() => button("Zoom in").click());
-  expect(appStore.getState().zoom).toBe(90);
+  expect(appStore.getState().zoom.image).toBe(90);
   expect(output().style.fontSize).toBe(`${(12 * 90) / 100}px`);
   expect(button("Fit to stage").getAttribute("aria-pressed")).toBe("false");
   act(() => button("Fit to stage").click());
-  expect(appStore.getState().zoom).toBe("fit");
+  expect(appStore.getState().zoom.image).toBe("fit");
   expect(output().style.fontSize).toBe("10px");
   vi.unstubAllGlobals();
 });

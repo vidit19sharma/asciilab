@@ -1,4 +1,4 @@
-import { getMeasureCtx, measureCell } from "./measureFont.ts";
+import { fitColumns, getMeasureCtx, measureCell } from "./measureFont.ts";
 
 /** Preview px bounds at Fit: below 4 px the art is noise (the stage scrolls instead), above 32 a few cols balloon. */
 export const FIT_MIN = 4;
@@ -62,4 +62,16 @@ export function measureStage(scroller: HTMLElement, plate: HTMLElement, family: 
     h: scroller.clientHeight - pad(scroller, "Top", "Bottom") - pad(plate, "Top", "Bottom"),
     advance,
   };
+}
+
+/** Room for a classic (non-overlay) vertical scrollbar in the output scroller. */
+const SCROLLBAR_PX = 16;
+
+/**
+ * Default column count at which a square image (the demo) fits `box` at 100 % zoom on both axes:
+ * its art is as tall as it is wide (rows × cell height = cols × cell width), so the smaller side
+ * of the stage is the limit.
+ */
+export function defaultCols(box: StageBox, fontSize: number): number {
+  return fitColumns(Math.min(box.w - SCROLLBAR_PX, box.h), box.advance * fontSize);
 }

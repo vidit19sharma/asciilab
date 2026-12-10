@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { FIT_MAX, FIT_MIN, fitFontSize, zoomStep } from "../../src/lib/fit.ts";
+import { defaultCols, FIT_MAX, FIT_MIN, fitFontSize, zoomStep } from "../../src/lib/fit.ts";
 
 const box = { advance: 0.6, lineHeight: 1.2, min: FIT_MIN, max: FIT_MAX };
 
@@ -41,4 +41,13 @@ test("zoomStep: stays inside 25–400 %", () => {
   expect(zoomStep(25, -1)).toBe(25);
   expect(zoomStep(10, -1)).toBe(25);
   expect(zoomStep(900, 1)).toBe(400);
+});
+
+test("defaultCols: a short wide stage is limited by its height (square art fits both axes)", () => {
+  // 1000 px wide, 500 px tall, 12 px × 0.6 = 7.2 px cells: width alone would give 136 cols.
+  expect(defaultCols({ w: 1016, h: 500, advance: 0.6 }, 12)).toBe(69);
+});
+
+test("defaultCols: a narrow tall stage is limited by its width, minus scrollbar room", () => {
+  expect(defaultCols({ w: 376, h: 800, advance: 0.6 }, 12)).toBe(50);
 });
