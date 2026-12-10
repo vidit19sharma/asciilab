@@ -61,6 +61,9 @@ function composer(job: GifJob): { palette: Rgb[]; compose(spec: FrameSpec): Uint
   return { palette: t.palette, compose: (spec) => composeColour(job, spec, t) };
 }
 
+const hold = (f: GifFrame | null): GifFrame | null =>
+  f === null ? null : { ...f, delayCs: f.delayCs + GIF_DELAY_CS };
+
 /**
  * Compose → delta → encode one frame at a time: only the previous plane and one pending frame stay
  * alive. Identical consecutive frames extend the pending frame's delay (holds cost nothing).
@@ -88,9 +91,8 @@ export function runGifJob(job: GifJob, onProgress: (done: number, total: number)
           }
         : deltaFrame(prev, plane, size, palette.length - 1, GIF_DELAY_CS);
     if (next === null) {
-      // Spread a const, not the mutable binding (TS2698: flow analysis collapses `pending`).
-      const held: GifFrame | null = pending;
-      if (held !== null) pending = { ...held, delayCs: held.delayCs + GIF_DELAY_CS };
+      // A typed helper, not an inline spread: loop flow analysis collapses `pending` (TS2698).
+      pending = hold(pending);
     } else {
       if (pending !== null) parts.push(gifFrame(pending, bits));
       pending = next;
