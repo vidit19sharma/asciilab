@@ -178,7 +178,7 @@ cameraCount: number;   // video inputs after permission; initial 0
 ### 4.5 UI
 
 New `components/CameraBar.tsx` (in the `ImageWorkspace` chunk; ~1 kB gz of JSX + icons):
-`CameraButton` (Use camera), `CameraBar` (live controls), `ResumeButton`, `CameraAnnouncer`
+`CameraButton` (Use camera when off, Resume camera when captured), `CameraStrip` (icon, caption and live controls while requesting/live), `CameraAnnouncer`
 (`sr-only` `role="status"` text for `requesting`/`live`/`captured`; empty when `off`), and
 `useStopCameraOnLeave()` (`pagehide` listener + unmount cleanup). `SourcePanel` renders them;
 `StatusLine` sets `aria-live="off"` while live; `OutputPane` uses `strings.camera.preview` as the
