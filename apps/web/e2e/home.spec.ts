@@ -332,29 +332,38 @@ test("7 reduced motion: fully developed hero, static scrollable strip of five", 
 });
 
 const heroMark = (page: Page): Locator => page.locator(".hero-mark");
+/** Font metrics in em (font units / 1000): JetBrains Mono 700 bracket ink, its `[` left side
+ *  bearing, Geist cap height. */
+const BRACKET_EM = 0.94;
+const BEARING_EM = 0.1845;
+const CAP_EM = 0.71;
 
 for (const [width, height] of [
   [1280, 800],
   [390, 844],
 ] as const) {
-  test(`8 at ${width} px the [a.] mark sits above the h1, ink on its left edge; no Glyph on /`, async ({
+  test(`8 at ${width} px the [a.] mark sits above the h1, ink on its left edge, brackets as tall as its capitals; no Glyph on /`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await gotoAndSettle(page, "/");
     await expect(heroMark(page)).toHaveText("[a.]");
     await expect(heroMark(page)).toBeVisible();
-    const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const h1 = await page.getByRole("heading", { level: 1 }).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, size: Number.parseFloat(getComputedStyle(el).fontSize) };
+    });
     const mark = await heroMark(page).evaluate((el) => {
       const r = el.getBoundingClientRect();
-      // The box starts one side bearing (0.1845em) left of the bracket's ink.
       return {
-        inkLeft: r.left + 0.1845 * Number.parseFloat(getComputedStyle(el).fontSize),
+        left: r.left,
         bottom: r.bottom,
+        size: Number.parseFloat(getComputedStyle(el).fontSize),
       };
     });
-    expect(mark.bottom).toBeLessThanOrEqual(h1?.y ?? 0);
-    expect(Math.abs(mark.inkLeft - (h1?.x ?? 0))).toBeLessThan(1);
+    expect(mark.bottom).toBeLessThanOrEqual(h1.top);
+    expect(Math.abs(mark.left + BEARING_EM * mark.size - h1.left)).toBeLessThan(1);
+    expect(Math.abs(BRACKET_EM * mark.size - CAP_EM * h1.size)).toBeLessThanOrEqual(1.5);
     await expect(page.locator('pre[data-size="64"]')).toHaveCount(0);
     await expect(page.locator("pre[data-mascot]")).toHaveCount(0);
   });
@@ -388,30 +397,53 @@ test("8b the hero ASCII is accent ink; the strip tiles stay text ink", async ({ 
   expect(colours.tile).toBe(colours.text);
 });
 
-test("8c the mark types in once (done by 400 ms) and its dot blinks every 8 s", async ({
+const TYPE_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const typeIn = (name: string, delay: number) => ({
+  name,
+  delay,
+  duration: 160,
+  iterations: 1,
+  easing: TYPE_EASE,
+});
+
+test("8c the mark types in [ a . ] at 60/120/180/240 ms, 160 ms each; the dot blinks every 8 s", async ({
   page,
 }) => {
   await gotoAndSettle(page, "/");
   const runs = await heroMark(page).evaluate((el) =>
     [...el.children].map((span) =>
       span.getAnimations().map((a) => {
-        const t = a.effect?.getComputedTiming();
+        const effect = a.effect as KeyframeEffect;
+        const t = effect.getComputedTiming();
         return {
-          delay: Number(t?.delay),
-          duration: Number(t?.duration),
-          iterations: t?.iterations,
+          name: (a as CSSAnimation).animationName,
+          delay: Number(t.delay),
+          duration: Number(t.duration),
+          iterations: t.iterations,
+          // CSS animations put animation-timing-function on each keyframe (the effect is linear).
+          easing: [...new Set(effect.getKeyframes().map((k) => k.easing))].join(" | "),
         };
       }),
     ),
   );
-  expect(runs).toHaveLength(4);
-  for (const glyph of runs) {
-    const once = glyph.filter((a) => a.iterations === 1);
-    expect(once).toHaveLength(1);
-    expect((once[0]?.delay ?? 0) + (once[0]?.duration ?? 0)).toBeLessThanOrEqual(400);
-  }
-  expect(runs[2]?.filter((a) => a.iterations === Number.POSITIVE_INFINITY)).toEqual([
-    { delay: 400, duration: 8000, iterations: Number.POSITIVE_INFINITY },
+  expect(runs.map((glyph) => glyph.filter((a) => a.iterations === 1))).toEqual([
+    [typeIn("mark-type", 60)],
+    [typeIn("mark-type", 120)],
+    [typeIn("mark-dot", 180)],
+    [typeIn("mark-type", 240)],
+  ]);
+  const blink = {
+    name: "mark-blink",
+    delay: 400,
+    duration: 8000,
+    iterations: Number.POSITIVE_INFINITY,
+    easing: "ease-in-out",
+  };
+  expect(runs.map((glyph) => glyph.filter((a) => a.iterations !== 1))).toEqual([
+    [],
+    [],
+    [blink],
+    [],
   ]);
 });
 

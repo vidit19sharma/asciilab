@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { GLYPHS } from "../../scripts/brand-glyphs.ts";
 import { ACCENT, faviconSvg, INK, iconSvg, layout, TILE } from "../../scripts/brand-icons.ts";
+import { writeIcons } from "../../scripts/gen-icons.ts";
+import { writeOg } from "../../scripts/gen-og.ts";
 
 const parse = (svg: string): Element =>
   new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
@@ -64,4 +67,27 @@ describe("the full [a.] icon (favicon-32.png, apple-touch-icon.png)", () => {
     for (const [i, origin] of icon.entries())
       expect(Math.abs(origin - (live[i] ?? 0))).toBeLessThan(1);
   });
+});
+
+// The PNGs are Chromium rasters, so they are byte-stable only on the OS that made them: macOS
+// renders text and edges differently from Linux, and CI runs unit tests before installing browsers.
+describe.skipIf(process.platform !== "darwin")("the committed brand PNGs", () => {
+  test("regenerating every brand asset reproduces public/ byte for byte", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "asciilab-brand-"));
+    try {
+      await Promise.all([writeIcons(dir), writeOg(dir)]);
+      const files = readdirSync(dir).sort();
+      expect(files).toEqual(["apple-touch-icon.png", "favicon-32.png", "favicon.svg", "og.png"]);
+      for (const file of files) {
+        const fresh = readFileSync(join(dir, file));
+        const committed = readFileSync(join(import.meta.dirname, "../../public", file));
+        expect(
+          fresh.equals(committed),
+          `public/${file} is stale: pnpm -C apps/web gen:icons && pnpm -C apps/web gen:og`,
+        ).toBe(true);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

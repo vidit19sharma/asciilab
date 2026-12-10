@@ -477,7 +477,7 @@ The product owner picked logo direction 3 of the mockup gallery (`.omo/mock/logo
 ### 14.3 Home hero
 
 - Glyph leaves the home hero: `HomeHero` no longer renders `<Mascot>` (or reads `WIDE_QUERY`). In its place the mark alone (no wordmark: the header carries it) sits above the eyebrow and the h1, left-aligned with them (bracket ink on the text edge), at every width.
-- Size: the brackets are as tall as the h1's capitals: 42px font size from `md` (h1 56px, cap 39.8px; brackets 39.5px) and 33px below (h1 44px, cap 31.2px; brackets 31px). Space below the mark: 24px from `md`, 20px below.
+- Size: the brackets are as tall as the h1's capitals: 42px font size from `md` (h1 56px, cap 39.8px; brackets 39.5px) and 24px below (h1 32px, cap 22.7px; brackets 22.6px). Below `md` the h1 is `text-h1` (32px), not the display size. Space below the mark: 24px from `md`, 16px below.
 - Motion (CSS only: `@keyframes` in the hero block of `index.css`, `animation-fill-mode: both`, no `will-change` (the glyphs are too small to need a layer)):
   - Type-in, once per mount: `[`, `a`, `.`, `]` each go `opacity 0→1` and `translateY(2px→0)` over 160ms with `cubic-bezier(.2,.8,.2,1)`, starting at 60 / 120 / 180 / 240ms, so the mark is complete at 400ms. The `.` also scales 0.6→1 about its own centre. No overshoot, no bounce.
   - Idle: once every 8s the dot blinks like a resting cursor: opacity 1 → .35 → 1 over 240ms (80ms down, 80ms held, 80ms up), holding 1 for the rest of the cycle. The first blink lands about 8.2s after mount. It is a blip in 3% of each cycle, not a breathing oscillation.

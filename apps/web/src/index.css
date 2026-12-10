@@ -562,11 +562,12 @@ body {
   }
 }
 @layer components {
-  /* Brackets as tall as the h1 capitals (0.94em brackets vs Geist's 0.71em caps at 44/56 px). */
+  /* Brackets as tall as the h1 capitals: 0.94em brackets vs Geist's 0.71em caps on the 32 px
+     (text-h1, phones) and 56 px (md:text-display) h1, so 24 px and 42 px. */
   .hero-mark {
     display: block;
     width: fit-content;
-    font-size: 33px;
+    font-size: 24px;
   }
   @media (width >= 48rem) {
     .hero-mark {

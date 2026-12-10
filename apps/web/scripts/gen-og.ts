@@ -1,16 +1,16 @@
 // OG image (home spec §14.5): a large [a.] above the wordmark and the tagline, centred on the dark
 // page so square crops keep it. The mark is drawn from its outlines (brand-icons.ts).
-// Run: pnpm gen:og
+// Run: pnpm gen:og  (test/brand/favicon.test.ts regenerates into a temp dir and byte-compares)
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { strings } from "../src/strings.ts";
 import { INK, markPaths } from "./brand-icons.ts";
 
 const geist = readFileSync(
-  new URL(
+  join(
+    import.meta.dirname,
     "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
-    import.meta.url,
   ),
 ).toString("base64");
 
@@ -29,16 +29,23 @@ h1{margin-top:44px;font-size:92px;font-weight:600;letter-spacing:-0.03em;line-he
 p{margin-top:20px;font-size:34px;font-weight:500;letter-spacing:-0.01em;line-height:1.2;color:#a3a3ab}
 </style></head><body>${mark}<h1>${strings.wordmark}</h1><p>${strings.image.h1}</p></body></html>`;
 
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({
-    viewport: { width: 1200, height: 630 },
-    deviceScaleFactor: 1,
-  });
-  await page.setContent(html);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await page.screenshot({ path: fileURLToPath(new URL("../public/og.png", import.meta.url)) });
+/** Writes og.png (1200×630) into `dir`. */
+export async function writeOg(dir: string): Promise<void> {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1200, height: 630 },
+      deviceScaleFactor: 1,
+    });
+    await page.setContent(html);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.screenshot({ path: join(dir, "og.png") });
+  } finally {
+    await browser.close();
+  }
+}
+
+if (import.meta.main) {
+  await writeOg(join(import.meta.dirname, "../public"));
   console.log("wrote public/og.png (1200×630)");
-} finally {
-  await browser.close();
 }
