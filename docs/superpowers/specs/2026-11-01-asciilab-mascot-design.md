@@ -64,6 +64,8 @@ Hand-set, 5 lines, reproduced verbatim:
 
 ## 3. Forms and scale rules
 
+> Glyph is the mascot; the brand mark is `[a.]` (home spec §14). Glyph no longer appears in the home hero, the favicon/app icons or the OG image; every other placement in §5 stands.
+
 One ghost, three forms.
 
 1. **Rendered form (character).** Engine render of the bitmap. Only at ≥ 40 columns.

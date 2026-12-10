@@ -5,7 +5,7 @@ Apple-grade polish: clarity (type carries hierarchy), deference (content first, 
 
 ## Typefaces (max two)
 - UI + display: Geist Variable (`@fontsource-variable/geist`), `font-sans`.
-- Mono: JetBrains Mono Variable (`@fontsource-variable/jetbrains-mono`), `font-mono` — ONLY for the ASCII output, numeric readouts, code/kbd chips, CLI commands.
+- Mono: JetBrains Mono Variable (`@fontsource-variable/jetbrains-mono`), `font-mono` — ONLY for the ASCII output, numeric readouts, code/kbd chips, CLI commands and the brand mark `[a.]` (weight 700).
 Both self-hosted; `font-display: swap`; never a CDN link (CSP).
 
 ## Type scale (desktop / mobile) — Tailwind utilities defined in index.css @theme
@@ -30,7 +30,7 @@ Light: --bg #f6f6f7  --surface #ffffff  --surface-2 #fafafa  --line #e4e4e8  --l
        --text #151518  --text-2 #55555e  --text-3 #6b6b74 (4.9:1 bg · 5.3:1 surface)
        --accent #367b24  --accent-ink #ffffff  --accent-soft rgb(54 123 36 / 0.10)
        --stage #fcfcfd  --success #0e7c83  --danger #c92a2a  --scrim rgb(20 20 24 / .35)
-Usage rules: the accent appears ONLY on (1) the one primary action per view, (2) active/selected state as a soft wash + accent glyph/text, (3) the focus ring, (4) the brand dot. Toolbars, tab bars, menus, section headers stay monochrome. Status uses glyph + colour, never colour alone. All text ≥ 4.5:1, controls/icons ≥ 3:1 in BOTH themes. Placeholders use `text-2`. Disabled = explicit tokens (`text-3` on `surface-2`, `line` edge), never opacity.
+Usage rules: the accent appears ONLY on (1) the one primary action per view, (2) active/selected state as a soft wash + accent glyph/text, (3) the focus ring, (4) the brand dot (the `.` of `[a.]`), (5) one decorative exception: the home hero's ASCII render (`--text` under `prefers-contrast: more`). Toolbars, tab bars, menus, section headers stay monochrome. Status uses glyph + colour, never colour alone. All text ≥ 4.5:1, controls/icons ≥ 3:1 in BOTH themes. Placeholders use `text-2`. Disabled = explicit tokens (`text-3` on `surface-2`, `line` edge), never opacity.
 
 ## Shape
 Radius scale: 6 (chips/kbd) · 10 (inputs, buttons, tiles) · 14 (panels, cards) · 20 (stage, sheets) · full (pills, segmented groups, switches).
@@ -80,6 +80,14 @@ Frequent actions never animate (option changes re-render instantly, keyboard sho
 - Simplicity ≠ minimalism: common path first (Mode, Columns, Colour, Export), advanced one level deeper (collapsible groups), nothing buried.
 - Feedback kinds: status (rendering…), completion (copied ✓ in place), warning (image downscaled), error (next to the object, with the fix). A confirmation dialog only for destructive, irreversible actions — never for routine ones.
 - Agency: easy undo (Reset per group, Reset all), choices not forced paths.
+
+## Brand mark `[a.]` (home spec §14)
+- `[` `a` `]` in `--text`, the `.` in `--accent`; JetBrains Mono 700 (the second typeface, not a third). Live text in the app (`BrandMark`, `src/brand/BrandMark.tsx`: four `aria-hidden` spans); icons and the OG image draw the same outlines (`scripts/brand-glyphs.ts`), because SVG images cannot load webfonts.
+- Spacing is part of the mark: equal 0.125em ink gaps, left bearing cancelled so the bracket ink sits on the text edge, `letter-spacing: 0`, `line-height: 1`, no wrap. Never re-track, stretch or re-space it.
+- Lockup `[a.] asciilab`: mark 13px on the wordmark's baseline (Geist 600 17px; brackets as tall as its ascenders, bracket centre on its x-height centre), 5px after the mark. No trailing dot on the wordmark, ever. Header and footer; the link's accessible name is "asciilab".
+- Home hero: the mark alone above the eyebrow, brackets as tall as the h1 capitals (42px from `md`, 33px below). It types in once (400ms) and its dot blinks every 8s; static under reduced motion. The only place the mark moves.
+- Do: dot always `--accent`; brackets and `a` always `--text` (both themes, every contrast setting); minimum size 24px wide (13px live text, 24px icon tile); below that draw `[.]` (the 16px favicon).
+- Don't: recolour the brackets or the `a`, put the mark on an accent fill, outline it, set it in another font or weight, add a second dot, or use Glyph where the brand mark belongs (Glyph is the mascot, not the logo).
 
 ## Icons
 `@phosphor-icons/react`, weight "regular" at 20px in controls/inspector, "bold" at 16px inside dense toolbars/chips. Every icon-only button has `aria-label` + `title`. One family only; no emoji; no hand-drawn SVG.

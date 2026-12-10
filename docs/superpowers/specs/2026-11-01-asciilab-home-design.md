@@ -1,6 +1,6 @@
 # asciilab — Home page (`/`) and converter at `/convert` design spec
 
-Status: Draft v3, 2026-11-01. v1 (`5b28e8b`) transcribed the approved outline. v2 amends it for `9f8e6fe`/`f63faf7`: four demo poses picked per session, no demo preload, the hero look chosen by a render test, green accent. v3 (product owner): the five-modes section is a slow continuous marquee strip instead of a sticky scroll-scrubbed stage (§6), and the outdated "One image, five ways" showcase leaves the old landing under `/convert` (§3.5). Scope: `apps/web` routing, a new home page at `/`, the image converter moved to `/convert`. Baseline: `d80bf44`.
+Status: Draft v4, 2026-12-11. v4 (product owner): the brand mark `[a.]` replaces the wordmark dot and Glyph in the home hero, the favicon and the OG image (§14). v1 (`5b28e8b`) transcribed the approved outline. v2 amends it for `9f8e6fe`/`f63faf7`: four demo poses picked per session, no demo preload, the hero look chosen by a render test, green accent. v3 (product owner): the five-modes section is a slow continuous marquee strip instead of a sticky scroll-scrubbed stage (§6), and the outdated "One image, five ways" showcase leaves the old landing under `/convert` (§3.5). Scope: `apps/web` routing, a new home page at `/`, the image converter moved to `/convert`. Baseline: `d80bf44`.
 
 ## 1. Goal
 
@@ -453,3 +453,57 @@ Updated: every converter navigation in `errors`, `shell`, `a11y`, `controls`, `m
 - Moving or rewriting `Landing.tsx` / the FAQ beyond removing the showcase (§3.5); the remaining sections stay below the converter on `/convert` until a later pruning phase.
 - Copy buttons on the home page's code blocks; a home visual-regression baseline.
 - Server-side redirects.
+
+## 14. Brand mark `[a.]` (v4 addendum)
+
+The product owner picked logo direction 3 of the mockup gallery (`.omo/mock/logo`): `[a.]`. §13 already holds "Out of scope" (and the home plan cites it), so the mark is appended here as §14. This section supersedes: §4 item 1 (Glyph beside the intro row), §4 item 7 (footer wordmark dot), §5.4 and the §10 contrast line (hero ink colour), the §7 Glyph row, §12.2 case 8, and the mascot spec rows for the home hero, the favicon/app icons and the OG image (mascot spec §3 note).
+
+### 14.1 The mark
+
+- `[` `a` `.` `]` in JetBrains Mono (the shipped variable font) at weight 700. Brackets and `a` in `--text`; the `.` (the font's square-ish period) in `--accent`: it is the brand dot. Brackets and `a` are never recoloured; the dot is always `--accent`.
+- Live text wherever the app draws it (header, footer, home hero), never an SVG there: `<BrandMark>` (`src/brand/BrandMark.tsx`) renders `<span class="brand-mark" aria-hidden="true">` with four child `<span>`s in order; the dot span carries `text-accent`. It is decorative: the wordmark text or the page's h1 carries the name.
+- Each glyph is an inline-block (so it can animate). Spacing is optical and em-based, so it scales with the font size: the three ink gaps are equal at 0.125em, set as inline-end margins on the preceding glyph (`[` −0.066em, `a` −0.156em, `.` −0.217em; the monospace cells alone would leave 0.19 / 0.28 / 0.34em, which lets the `]` drift off). The left bracket's side bearing is cancelled (`margin-inline-start: −0.1845em`), so its ink sits on the text edge it aligns with. `letter-spacing: 0` (the header link's tracking must not leak in), ligatures off, `line-height: 1`, no wrapping.
+- Geometry (font units, 1000/em): bracket ink from −0.11em to 0.83em around the baseline (0.94em tall, centre 0.36em above the baseline), `a` x-height 0.55em, dot 0.187em square.
+- Minimum size: 24px wide (13px font size as live text, a 24px tile as an icon). Smaller than that, the `a` stops reading and the mark is drawn as `[.]` (the 16px favicon, §14.5).
+
+### 14.2 Lockup: header and footer
+
+- `[a.]` + `asciilab` (Geist 600, 17px, −0.02em). The wordmark's trailing green dot is removed everywhere (header and footer): the dot now lives inside the brackets, so the page never shows two dots or two wordmark forms. `strings.wordmarkDot` stays (append-only keys) but is unused.
+- Mark at 13px on the wordmark's baseline: its brackets are as tall as the wordmark's ascenders (12.2 vs 12.1px), which puts the bracket centre on the wordmark's x-height centre (measured in Chromium: 0.14px off, below a device pixel). The brackets descend 1.4px below the baseline, as brackets do in running text; no extra nudge.
+- Gap: 5px of margin after the mark's box, about 8px ink to ink once the `]` side bearing (2.4px) and the `a`'s (0.7px) are added: a little more than a word space, so it reads as a lockup, not as typed text.
+- Static: the header and footer marks never animate. The header link keeps `href="/"`, the 44px hit area and the press scale; its accessible name stays "asciilab" (the mark is `aria-hidden`).
+- Phones: below `md` (768px) the header privacy link is hidden (`hidden md:inline-flex`); the privacy link stays in the footer. That frees the 44px the mark needs at 390px with room to spare (measured in §14.7).
+
+### 14.3 Home hero
+
+- Glyph leaves the home hero: `HomeHero` no longer renders `<Mascot>` (or reads `WIDE_QUERY`). In its place the mark alone (no wordmark: the header carries it) sits above the eyebrow and the h1, left-aligned with them (bracket ink on the text edge), at every width.
+- Size: the brackets are as tall as the h1's capitals: 42px font size from `md` (h1 56px, cap 39.8px; brackets 39.5px) and 33px below (h1 44px, cap 31.2px; brackets 31px). Space below the mark: 24px from `md`, 20px below.
+- Motion (CSS only: `@keyframes` in the hero block of `index.css`, `animation-fill-mode: both`, no `will-change` (the glyphs are too small to need a layer)):
+  - Type-in, once per mount: `[`, `a`, `.`, `]` each go `opacity 0→1` and `translateY(2px→0)` over 160ms with `cubic-bezier(.2,.8,.2,1)`, starting at 60 / 120 / 180 / 240ms, so the mark is complete at 400ms. The `.` also scales 0.6→1 about its own centre. No overshoot, no bounce.
+  - Idle: once every 8s the dot blinks like a resting cursor: opacity 1 → .35 → 1 over 240ms (80ms down, 80ms held, 80ms up), holding 1 for the rest of the cycle. The first blink lands about 8.2s after mount. It is a blip in 3% of each cycle, not a breathing oscillation.
+  - Hidden tab: nothing to do (CSS animations).
+  - `prefers-reduced-motion: reduce`: no type-in (every glyph is visible from the first frame) and no blink.
+- Only the hero mark moves. It is not a Glyph, so the one-animated-Glyph rule (mascot spec §4) is untouched.
+
+### 14.4 Hero ASCII colour
+
+- The hero `<pre>` ink becomes `var(--accent)`: the home hero only; the strip tiles and `/convert` stay `--text`. Contrast: dark `#7ade52` on `#0a0a0b` 11.7:1, light `#367b24` on `#f6f6f7` 4.8:1 (AA). Under `prefers-contrast: more` it falls back to `--text`. The wipe (§5.3), the 3× layout and the clip paths are unchanged.
+- `DESIGN.md`'s accent rule lists this as its one decorative exception.
+
+### 14.5 Favicon, app icons and OG image
+
+- SVG used as an image cannot load webfonts, so the icons draw outlines. `apps/web/scripts/brand-glyphs.ts` is a committed data module with the four glyph outlines (SVG path data in font units, y down, baseline at 0), their advance width and `unitsPerEm`, extracted once from `@fontsource-variable/jetbrains-mono` 5.3.0 (latin subset) instanced at wght 700 with fontTools (instancer + SVG path pen, run from a throwaway venv in the gitignored `.omo/`; fontTools is not a repo dependency). The outlines are frozen brand geometry: a font update does not change the logo. Icons use the same spacing as the live mark (§14.1).
+- `favicon.svg` (browsers draw it at 16 to 32px): decided on a real 16px raster. The full `[a.]` leaves a 3.5px-tall `a` (a grey smudge); drawn 1.2× larger and heavier it is still a 5×6px blob that does not read as a letter. So the favicon is `[.]`: the brackets and the accent dot on the dark rounded tile, the dot enlarged so it holds a full pixel at 16px.
+- `favicon-32.png` (fallback for browsers without SVG favicons) and `apple-touch-icon.png` (180px, opaque `#0b0b0c` square; iOS rounds it): the full `[a.]` on the dark tile, text `#ededf0`, dot `#7ade52` (the dark-theme tokens).
+- `og.png` (1200×630): a large `[a.]`, the `asciilab` wordmark and the tagline ("Image to ASCII art, in your browser", the page title) on the dark page. Glyph's 48-col render is gone.
+- `gen-icons.ts` and `gen-og.ts` write all four files through headless Chromium; a second run is byte-identical. `glyphSvg()` (the ghost source form) leaves `gen-mascot.ts`, and its tests move: `test/brand/favicon.test.ts` checks the favicon (well-formed, viewBox, the glyph paths, the dot filled with the accent, deterministic output). The Glyph bitmap tests stay.
+
+### 14.6 What Glyph still does
+
+Glyph is the mascot; `[a.]` is the brand mark. Glyph keeps the `/convert` header hero (64 cols, `idle`/`done`), the converter empty stage, the `/text` placeholder, the loading skeleton, the error stage, 404, the footer's typographic sign-off, the CLI `--help` banner and the README. It leaves the home hero, the favicon and app icons, and the OG image.
+
+### 14.7 Tests
+
+- Unit: `test/brand/BrandMark.test.tsx` (four spans `[`, `a`, `.`, `]` in order, `aria-hidden`, the dot has `text-accent`, the class name passes through); `test/App.test.tsx` (header link `href="/"`, visible text `asciilab` with no trailing dot, the mark inside it; the privacy link has `hidden md:inline-flex`); `HomeHero.test.tsx` and `Home.test.tsx` (the hero renders the mark above the h1 and no `Mascot` at any width); `test/mascot/footer.test.tsx` (footer lockup); `test/brand/favicon.test.ts` (§14.5).
+- E2E: `home.spec.ts` case 8 becomes: at 1280 and 390px the mark is visible and above the h1, left edges aligned; no `pre[data-size="64"]` on `/`; the hero `<pre>`'s computed colour equals `--accent`; under reduced motion every mark glyph has `animation-name: none` and opacity 1. `shell.spec.ts`: the header link shows the `[a.]` mark and `asciilab` and goes to `/`; at 390px every header control ends inside the viewport and the privacy dot is hidden, at 1280px it is visible. `mascot.spec.ts` has no `/` hero assertions (the `/convert` hero tests stay). `a11y.spec.ts` unchanged and clean.
+- Budgets (§11) unchanged: `Home-*.js` ≤ 15 kB gzipped, Lighthouse performance ≥ 0.90 on `/` and `/convert`, best practices 1.
