@@ -52,7 +52,7 @@ function constraints(deviceId: string | null): MediaStreamConstraints {
   return { video, audio: false };
 }
 
-function fit(w: number, h: number): { width: number; height: number } {
+function fitEdge(w: number, h: number): { width: number; height: number } {
   const scale = Math.min(1, CAMERA_EDGE / Math.max(w, h));
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
@@ -111,7 +111,7 @@ export class CameraSource implements LiveSource {
   };
 
   private constructor({ stream, video, opts, deviceIds }: CameraInit) {
-    const { width, height } = fit(video.videoWidth, video.videoHeight);
+    const { width, height } = fitEdge(video.videoWidth, video.videoHeight);
     const canvas = cameraDeps.makeCanvas(width, height);
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (ctx === null) throw new Error("2d canvas context unavailable");
