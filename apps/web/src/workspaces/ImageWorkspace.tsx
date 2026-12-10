@@ -10,7 +10,8 @@ import { OutputPane } from "../components/OutputPane.tsx";
 import { SourcePanel } from "../components/SourcePanel.tsx";
 import { StatusLine } from "../components/StatusLine.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { FONT_STACKS, fitColumns, getMeasureCtx, measureCell } from "../lib/measureFont.ts";
+import { measureStage } from "../lib/fit.ts";
+import { FONT_STACKS, fitColumns } from "../lib/measureFont.ts";
 import { appStore } from "../state/store.ts";
 import { useUrlSync } from "../state/urlState.ts";
 import { strings } from "../strings.ts";
@@ -21,16 +22,14 @@ let demoRequested = false;
 let colsFitted = false;
 /** Room for a classic (non-overlay) vertical scrollbar in the output scroller. */
 const SCROLLBAR_PX = 16;
-
-/** Horizontal padding of `el` in px (the scroller and the plate pad differently per breakpoint). */
-function padX(el: Element): number {
-  const cs = getComputedStyle(el);
-  return Number.parseFloat(cs.paddingLeft) + Number.parseFloat(cs.paddingRight);
-}
 /** Phones only: vaul and the sheet load as their own chunk, off the desktop critical path. */
 const Sheet = lazy(() => import("../components/ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
 
-/** Without a `c` URL param, make the default column count fit the pane at the current font. */
+/**
+ * Without a `c` URL param, pick the default column count so a square image (the demo) fits the
+ * stage at 100 % zoom on both axes: its art is as tall as it is wide (rows × cell height =
+ * cols × cell width), so the limit is the smaller side of the stage.
+ */
 function fitDefaultCols(): void {
   if (colsFitted) return;
   colsFitted = true;
@@ -39,11 +38,8 @@ function fitDefaultCols(): void {
   if (out == null || pane == null || pane.clientWidth === 0) return; // no layout (jsdom)
   if (new URLSearchParams(window.location.search).has("c")) return;
   const { settings, setRuntime, setOptions } = appStore.getState();
-  const ctx = getMeasureCtx();
-  const px = settings.fontSize;
-  // Every supported monospace face advances ~0.6em, so the fallback is the measured value too.
-  const cellW = ctx === null ? px * 0.6 : measureCell(ctx, FONT_STACKS[settings.font], px).w;
-  const cols = fitColumns(pane.clientWidth - padX(pane) - padX(out) - SCROLLBAR_PX, cellW);
+  const box = measureStage(pane, out, FONT_STACKS[settings.font]);
+  const cols = fitColumns(Math.min(box.w - SCROLLBAR_PX, box.h), box.advance * settings.fontSize);
   setRuntime({ defaultCols: cols });
   setOptions({ cols });
 }

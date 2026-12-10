@@ -142,9 +142,16 @@ test("plain-text toggle swaps in a selectable pre with the same text", async ({ 
   expect(trimRows((await plain.textContent()) ?? "")).toBe(art);
 });
 
-test("font-size slider changes the output font size", async ({ page }) => {
-  await page.getByLabel("Preview font size").fill("20");
-  await expect(output(page)).toHaveCSS("font-size", "20px");
+test("zoom in sets a fixed output size; Fit restores the fitted size", async ({ page }) => {
+  const fitted = await output(page).evaluate((el) => getComputedStyle(el).fontSize);
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(page.getByRole("button", { name: "Fit to stage" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(output(page)).not.toHaveCSS("font-size", fitted);
+  await page.getByRole("button", { name: "Fit to stage" }).click();
+  await expect(output(page)).toHaveCSS("font-size", fitted);
 });
 
 test("output line-height is 1.2× font size (matches the measured cell aspect)", async ({
@@ -157,11 +164,9 @@ test("output line-height is 1.2× font size (matches the measured cell aspect)",
   expect(Math.abs(lh - fs * 1.2)).toBeLessThanOrEqual(0.5);
 });
 
-test("font-size slider does not re-run the engine", async ({ page }) => {
+test("zooming does not re-run the engine", async ({ page }) => {
   const before = await renderSeq(page);
-  const slider = page.getByLabel("Preview font size");
-  await slider.focus();
-  for (let i = 0; i < 3; i++) await slider.press("ArrowRight");
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Zoom in" }).click();
   await page.waitForTimeout(300);
   expect(await renderSeq(page)).toBe(before);
 });

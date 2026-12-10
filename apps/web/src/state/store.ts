@@ -11,6 +11,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SourceInfo } from "../sources/FrameSource.ts";
 import { type InspectorMode, readInspector, writeInspector } from "./inspector.ts";
 import { SECTION_KEYS, type SectionName } from "./sections.ts";
+import { readZoom, writeZoom, type Zoom } from "./zoom.ts";
 
 export type FontChoice = "jetbrains" | "system" | "courier";
 
@@ -20,15 +21,7 @@ export interface BannerSettings {
   layout: "full" | "fitted" | "smushed";
   width: number;
   align: "left" | "center" | "right";
-  /** Preview-only px size of the banner stage; not in the URL, not read by the FIGlet render. */
-  fontSize: number;
 }
-
-/** Banner preview font-size bounds (the image tab keeps its own 8–24). */
-export const BANNER_FONT_SIZE: Readonly<{ min: number; max: number }> = Object.freeze({
-  min: 12,
-  max: 40,
-});
 
 export interface Settings {
   options: RenderOptions;
@@ -36,6 +29,7 @@ export interface Settings {
   rampPreset: RampPreset | "custom";
   calibrate: boolean;
   font: FontChoice;
+  /** SVG/PNG export px size, and the preview's 100 % zoom. */
   fontSize: number;
   banner: BannerSettings;
 }
@@ -53,7 +47,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
     layout: "smushed",
     width: 80,
     align: "left",
-    fontSize: 20,
   }),
 });
 
@@ -99,6 +92,8 @@ export interface RuntimeState {
    * a reset owning it, or a user image replacing the demo.
    */
   demoBackground: boolean;
+  /** Preview zoom of the output stage (session-only). */
+  zoom: Zoom;
 }
 
 export interface AppState extends RuntimeState {
@@ -108,6 +103,8 @@ export interface AppState extends RuntimeState {
   setRuntime(patch: Partial<RuntimeState>): void;
   /** The user's toggle: sets the view and persists it (URL-forced Pro uses setRuntime). */
   setInspector(mode: InspectorMode): void;
+  /** Sets the preview zoom and remembers it for the session. */
+  setZoom(zoom: Zoom): void;
   resetSection(name: SectionName): void;
   resetAll(): void;
   /** Resets the image render settings only; the banner, font and font size survive. */
@@ -134,6 +131,7 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   inspector: "simple",
   demoLook: false,
   demoBackground: false,
+  zoom: "fit",
 });
 
 const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];
@@ -153,6 +151,7 @@ function defaultSettings(cols: number = DEFAULT_OPTIONS.cols): Settings {
 export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
   ...INITIAL_RUNTIME,
   inspector: readInspector(),
+  zoom: readZoom(),
   settings: defaultSettings(),
   setOptions: (patch) =>
     set(({ settings }) => {
@@ -180,6 +179,10 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
   setInspector: (mode) => {
     writeInspector(mode);
     set({ inspector: mode });
+  },
+  setZoom: (zoom) => {
+    writeZoom(zoom);
+    set({ zoom });
   },
   resetSection: (name) =>
     set(({ settings, defaultCols }) => {

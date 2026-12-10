@@ -307,4 +307,12 @@ const cells = render(frame, { mode: "braille", cols: 80 });
 console.log(toText(cells));`,
     ctaTitle: "Try it on your own image",
   },
+  zoom: {
+    group: "Preview zoom",
+    in: "Zoom in",
+    out: "Zoom out",
+    fit: "Fit",
+    fitLabel: "Fit to stage",
+    readout: (pct: number): string => `${pct}%`,
+  },
 } as const;

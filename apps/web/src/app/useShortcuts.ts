@@ -69,6 +69,15 @@ function run(action: Exclude<ShortcutAction, "help">): void {
     case "reset":
       s.resetRender();
       break;
+    case "zoom:in":
+      click("zoom-in");
+      break;
+    case "zoom:out":
+      click("zoom-out");
+      break;
+    case "zoom:fit":
+      click("zoom-fit");
+      break;
     default: {
       const unreachable: never = action;
       throw new Error(`unknown shortcut ${String(unreachable)}`);

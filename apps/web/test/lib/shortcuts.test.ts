@@ -38,6 +38,10 @@ describe("resolveShortcut mapping", () => {
     ["3", false, "mode:braille"],
     ["4", false, "mode:blocks"],
     ["5", false, "mode:glyph"],
+    ["+", true, "zoom:in"],
+    ["=", false, "zoom:in"],
+    ["-", false, "zoom:out"],
+    ["0", false, "zoom:fit"],
     ["[", false, "cols:-10"],
     ["]", false, "cols:+10"],
     ["i", false, "invert"],
@@ -53,7 +57,7 @@ describe("resolveShortcut mapping", () => {
     expect(resolveShortcut(press("C"))).toBe("copyText");
   });
 
-  test.each(["x", "6", "0", "Enter", "Escape", "{"])("unmapped %s → null", (key) => {
+  test.each(["x", "6", "Enter", "Escape", "{"])("unmapped %s → null", (key) => {
     expect(resolveShortcut(press(key))).toBeNull();
   });
 

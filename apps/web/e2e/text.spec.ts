@@ -106,16 +106,18 @@ test("the textarea accepts up to 500 characters and says so", async ({ page }) =
   await expect(box).toHaveValue("a".repeat(500));
 });
 
-test("the banner stage is short and its preview size slider scales the art", async ({ page }) => {
+test("the banner stage is short and the banner is fitted inside it", async ({ page }) => {
   await page.goto("/text");
   await expect(output(page)).toContainText("_");
   const stage = page.locator('[data-variant="banner"]');
-  await expect(stage).toHaveClass(/min-h-\[18rem\]/);
-  await expect(output(page)).toHaveCSS("font-size", "20px");
-  const slider = page.getByRole("slider", { name: "Preview font size" });
-  await expect(slider).toHaveAttribute("max", "40");
-  await slider.fill("32");
-  await expect(output(page)).toHaveCSS("font-size", "32px");
+  await expect(stage).toHaveClass(/h-\[18rem\]/);
+  const [pre, box] = await Promise.all([output(page).boundingBox(), stage.boundingBox()]);
+  expect((pre?.x ?? 0) + (pre?.width ?? 0)).toBeLessThanOrEqual(
+    (box?.x ?? 0) + (box?.width ?? 0) + 1,
+  );
+  expect((pre?.y ?? 0) + (pre?.height ?? 0)).toBeLessThanOrEqual(
+    (box?.y ?? 0) + (box?.height ?? 0) + 1,
+  );
 });
 
 for (const width of [1440, 390]) {

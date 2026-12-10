@@ -1,18 +1,20 @@
 import { type Background, toHtml, toText } from "@asciilab/engine";
-import { TextAa } from "@phosphor-icons/react";
-import { type CSSProperties, type JSX, useEffect, useLayoutEffect, useRef } from "react";
+import { Minus, Plus } from "@phosphor-icons/react";
+import { type CSSProperties, type JSX, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getFrameVersion } from "../app/controller.ts";
+import {
+  FIT_MAX,
+  FIT_MIN,
+  fitFontSize,
+  measureStage,
+  type StageBox,
+  zoomStep,
+} from "../lib/fit.ts";
 import { FONT_STACKS, LINE_HEIGHT } from "../lib/measureFont.ts";
 import { StageMascot } from "../mascot/StageMascot.tsx";
-import {
-  activeCells,
-  activeColorMode,
-  appStore,
-  BANNER_FONT_SIZE,
-  useAppStore,
-} from "../state/store.ts";
+import { activeCells, activeColorMode, appStore, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { Button } from "./ui/Button.tsx";
+import { Button, IconButton } from "./ui/Button.tsx";
 
 /** `<pre class="asciilab">…</pre>` → `…` (the spans only). */
 export function stripPreWrapper(html: string): string {
@@ -74,16 +76,17 @@ export function markDevelop(out: HTMLElement, version: number, shown: number): v
   out.addEventListener("animationend", () => out.classList.remove(DEVELOP_CLASS), { once: true });
 }
 
-/** Centred plate; padding is part of the fit-to-width gutter in ImageWorkspace. */
+/** Centred plate (auto margins collapse to the top-left once zoomed art overflows the stage). */
 const preClass =
-  "mx-auto w-max p-3 lg:my-auto lg:p-4 rounded-10 whitespace-pre leading-[1.2] tracking-normal";
+  "m-auto w-max shrink-0 p-3 lg:p-4 rounded-10 whitespace-pre leading-[1.2] tracking-normal";
 
-/** `banner` (/text): a short stage sized for a few rows, with its own preview font size. */
+/** `banner` (/text): a short stage sized for a few rows. */
 export type OutputVariant = "image" | "banner";
 
+/** Fixed stage heights: the art is fitted to the stage, never the stage to the art. */
 const SCROLLER: Record<OutputVariant, string> = {
-  image: "max-h-[78vh] min-h-[50vh] lg:min-h-[60vh]",
-  banner: "max-h-none min-h-[18rem] lg:min-h-[24rem]",
+  image: "h-[max(22rem,56svh)] lg:h-[max(28rem,70svh)]",
+  banner: "h-[18rem] min-h-[18rem] lg:h-[24rem] lg:min-h-[24rem]",
 };
 
 export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
@@ -95,10 +98,10 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
   const mode = useAppStore((s) => s.settings.options.mode);
   const background = useAppStore((s) => s.settings.options.background);
   const font = useAppStore((s) => s.settings.font);
-  const fontSize = useAppStore((s) =>
-    isBanner ? s.settings.banner.fontSize : s.settings.fontSize,
-  );
-  const setSettings = useAppStore((s) => s.setSettings);
+  const base = useAppStore((s) => s.settings.fontSize);
+  const zoom = useAppStore((s) => s.zoom);
+  const setZoom = useAppStore((s) => s.setZoom);
+  const [box, setBox] = useState<StageBox>({ w: 0, h: 0, advance: 0.6 });
   const setRuntime = useAppStore((s) => s.setRuntime);
   // /text placeholder: Glyph waits on an empty banner field.
   const bannerEmpty = useAppStore((s) => isBanner && s.settings.banner.text.trim() === "");
@@ -147,6 +150,41 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
     };
   }, [isBanner]);
 
+  // Re-measure the stage on resize, on a preview-font change and once web fonts finish loading.
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    const pre = outRef.current;
+    if (el === null || pre === null) return;
+    const update = (): void => {
+      const next = measureStage(el, pre, FONT_STACKS[font]);
+      setBox((b) => (b.w === next.w && b.h === next.h && b.advance === next.advance ? b : next));
+    };
+    update();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    const fonts = typeof document.fonts === "object" ? document.fonts : null;
+    fonts?.addEventListener("loadingdone", update);
+    return () => {
+      ro?.disconnect();
+      fonts?.removeEventListener("loadingdone", update);
+    };
+  }, [font]);
+
+  const fitPx =
+    box.w > 0 && box.h > 0
+      ? fitFontSize({
+          availW: box.w,
+          availH: box.h,
+          cols: cells?.cols ?? 0,
+          rows: cells?.rows ?? 0,
+          advance: box.advance,
+          lineHeight: LINE_HEIGHT,
+          min: FIT_MIN,
+          max: FIT_MAX,
+        })
+      : base;
+  const fontSize = zoom === "fit" ? fitPx : (base * zoom) / 100;
+  const pct = Math.round((fontSize / base) * 100);
   const plate: CSSProperties = {
     ...SURFACE[background],
     fontFamily: FONT_STACKS[font],
@@ -162,26 +200,37 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
       className="stage relative min-w-0 overflow-hidden rounded-20 outline-offset-[-2px] group-data-dragover/drop:outline-2 group-data-dragover/drop:outline-accent"
     >
       <div className="material-bar absolute top-3 right-3 z-10 flex h-11 items-center gap-1 rounded-full border border-line pr-1 pl-3">
-        <label className="flex items-center gap-2 text-text-2">
-          <TextAa size={16} weight="bold" aria-hidden="true" />
-          <input
-            type="range"
-            min={isBanner ? BANNER_FONT_SIZE.min : 8}
-            max={isBanner ? BANNER_FONT_SIZE.max : 24}
-            step={1}
-            value={fontSize}
-            aria-label={strings.output.fontSize}
-            onChange={(e) => {
-              const size = Number(e.currentTarget.value);
-              const { banner } = appStore.getState().settings;
-              setSettings(
-                isBanner ? { banner: { ...banner, fontSize: size } } : { fontSize: size },
-              );
-            }}
-            className="range w-20 sm:w-28"
+        <fieldset aria-label={strings.zoom.group} className="flex items-center">
+          <IconButton
+            id="zoom-out"
+            size="sm"
+            label={strings.zoom.out}
+            icon={<Minus size={16} weight="bold" aria-hidden="true" />}
+            onClick={() => setZoom(zoomStep(pct, -1))}
+            className="rounded-full"
           />
-          <span className="w-9 text-readout text-text">{fontSize}px</span>
-        </label>
+          <span className="w-11 text-center text-readout text-text">
+            {strings.zoom.readout(pct)}
+          </span>
+          <IconButton
+            id="zoom-in"
+            size="sm"
+            label={strings.zoom.in}
+            icon={<Plus size={16} weight="bold" aria-hidden="true" />}
+            onClick={() => setZoom(zoomStep(pct, 1))}
+            className="rounded-full"
+          />
+          <Button
+            id="zoom-fit"
+            variant="ghost"
+            aria-pressed={zoom === "fit"}
+            aria-label={strings.zoom.fitLabel}
+            onClick={() => setZoom("fit")}
+            className="rounded-full aria-pressed:bg-accent-soft aria-pressed:text-text"
+          >
+            {strings.zoom.fit}
+          </Button>
+        </fieldset>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-line-strong" />
         <Button
           variant="ghost"

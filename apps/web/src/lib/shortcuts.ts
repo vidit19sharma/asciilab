@@ -12,6 +12,9 @@ export type ShortcutAction =
   | "cols:+10"
   | "invert"
   | "reset"
+  | "zoom:in"
+  | "zoom:out"
+  | "zoom:fit"
   | "help";
 
 export interface ShortcutKeyEvent {
@@ -32,6 +35,10 @@ const KEYMAP: Readonly<Record<string, ShortcutAction>> = {
   i: "invert",
   r: "reset",
   "?": "help",
+  "+": "zoom:in",
+  "=": "zoom:in",
+  "-": "zoom:out",
+  "0": "zoom:fit",
   ...Object.fromEntries(MODES.map((m, i) => [String(i + 1), `mode:${m}` as const])),
 };
 
@@ -81,5 +88,8 @@ export const SHORTCUT_TABLE: ReadonlyArray<{
   { keys: "]", action: "cols:+10", label: k.colsUp },
   { keys: "I", action: "invert", label: k.invert },
   { keys: "R", action: "reset", label: k.reset },
+  { keys: "+", action: "zoom:in", label: strings.zoom.in },
+  { keys: "-", action: "zoom:out", label: strings.zoom.out },
+  { keys: "0", action: "zoom:fit", label: strings.zoom.fitLabel },
   { keys: "?", action: "help", label: k.help },
 ];

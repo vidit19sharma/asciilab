@@ -71,7 +71,8 @@ async function exerciseControls(page: Page): Promise<void> {
   await page.getByLabel("Custom ramp").fill(" .:-=+*#%@");
   for (const f of ["System monospace", "Courier", "JetBrains Mono"])
     await choose(page, "Preview font", f);
-  await page.getByLabel("Preview font size").fill("16");
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.getByRole("button", { name: "Fit to stage" }).click();
   const plain = page.getByRole("button", { name: "Show as plain text" });
   await plain.click();
   await plain.click();

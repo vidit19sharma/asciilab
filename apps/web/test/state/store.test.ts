@@ -2,11 +2,11 @@ import { DEFAULT_OPTIONS, RAMPS } from "@asciilab/engine";
 import { beforeEach, expect, test } from "vitest";
 import {
   appStore,
-  BANNER_FONT_SIZE,
   DEFAULT_SETTINGS,
   effectiveOptions,
   type Settings,
 } from "../../src/state/store.ts";
+import { readZoom, ZOOM_KEY } from "../../src/state/zoom.ts";
 
 const st = () => appStore.getState();
 beforeEach(() => st().resetAll());
@@ -86,15 +86,14 @@ test("effectiveOptions applies calibrated ramp only when calibrate", () => {
   );
 });
 
-test("banner preview font size: defaults to 20 within 12–40, banner Reset restores it, image size untouched", () => {
-  const { setSettings } = appStore.getState();
-  expect(DEFAULT_SETTINGS.banner.fontSize).toBe(20);
-  expect(BANNER_FONT_SIZE).toEqual({ min: 12, max: 40 });
-  const imageSize = appStore.getState().settings.fontSize;
-  setSettings({ banner: { ...appStore.getState().settings.banner, fontSize: 36 } });
-  expect(appStore.getState().settings.fontSize).toBe(imageSize);
-  setSettings({ banner: { ...DEFAULT_SETTINGS.banner } });
-  expect(appStore.getState().settings.banner.fontSize).toBe(20);
+test("setZoom: remembered for the session, untouched by Reset all", () => {
+  st().setZoom(150);
+  expect(sessionStorage.getItem(ZOOM_KEY)).toBe("150");
+  expect(readZoom()).toBe(150);
+  st().resetAll();
+  expect(st().zoom).toBe(150);
+  st().setZoom("fit");
+  expect(readZoom()).toBe("fit");
 });
 
 test.each([

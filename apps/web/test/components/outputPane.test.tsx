@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { clear, deps, loadBlob } from "../../src/app/controller.ts";
 import { DEVELOP_CLASS, markDevelop, OutputPane } from "../../src/components/OutputPane.tsx";
 import type { FrameSource } from "../../src/sources/FrameSource.ts";
-import { appStore, DEFAULT_SETTINGS } from "../../src/state/store.ts";
+import { appStore } from "../../src/state/store.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -47,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => appStore.getState().setZoom("fit"));
   act(() => root.unmount());
   container.remove();
   Object.assign(deps, real);
@@ -85,24 +86,75 @@ test("markDevelop: same frame version touches nothing; a new version re-applies 
   expect(add).toHaveBeenCalledWith(DEVELOP_CLASS);
 });
 
-test("banner variant: short stage, banner font size bound to a 12–40 slider", () => {
+/** Captures the OutputPane's ResizeObserver so a test can report a new stage size. */
+let resize: (() => void) | null = null;
+class FakeObserver {
+  constructor(cb: () => void) {
+    resize = cb;
+  }
+  observe(): void {}
+  disconnect(): void {}
+}
+
+const scroller = (): HTMLElement => {
+  const el = output().parentElement;
+  if (el === null) throw new Error("missing scroller");
+  return el;
+};
+function setStage(w: number, h: number): void {
+  Object.defineProperty(scroller(), "clientWidth", { value: w, configurable: true });
+  Object.defineProperty(scroller(), "clientHeight", { value: h, configurable: true });
+  act(() => resize?.());
+}
+/** Remount with the fake observer installed (the pane observes its stage on mount). */
+function remountObserved(): void {
+  vi.stubGlobal("ResizeObserver", FakeObserver);
+  act(() => root.unmount());
+  root = createRoot(container);
+  act(() => root.render(<OutputPane />));
+}
+const button = (name: string): HTMLButtonElement => {
+  const el = container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  if (el === null) throw new Error(`missing ${name}`);
+  return el;
+};
+
+test("banner variant: a short stage of fixed height", () => {
   act(() => root.render(<OutputPane variant="banner" />));
-  const scroller = container.querySelector<HTMLElement>('[data-variant="banner"]');
-  expect(scroller?.className).toContain("min-h-[18rem]");
-  expect(scroller?.className).toContain("lg:min-h-[24rem]");
-  expect(scroller?.className).not.toContain("min-h-[50vh]");
-  const slider = container.querySelector<HTMLInputElement>('input[type="range"]');
-  expect(slider?.min).toBe("12");
-  expect(slider?.max).toBe("40");
-  expect(slider?.value).toBe(String(DEFAULT_SETTINGS.banner.fontSize));
-  expect(output().style.fontSize).toBe(`${DEFAULT_SETTINGS.banner.fontSize}px`);
+  const el = container.querySelector<HTMLElement>('[data-variant="banner"]');
+  expect(el?.className).toContain("h-[18rem]");
+  expect(el?.className).toContain("lg:h-[24rem]");
 });
 
-test("image variant keeps the 8–24 slider bound to settings.fontSize", () => {
-  const slider = container.querySelector<HTMLInputElement>('input[type="range"]');
-  expect(slider?.min).toBe("8");
-  expect(slider?.max).toBe("24");
+test("no layout yet (zero stage): the art shows at the 100 % size", () => {
+  showCells();
   expect(output().style.fontSize).toBe(`${appStore.getState().settings.fontSize}px`);
+});
+
+test("Fit: the font fills the stage box and refits when the stage resizes", () => {
+  remountObserved();
+  act(() => appStore.getState().setRuntime({ cells: createCellBuffer(100, 10) }));
+  // 100 cols × 0.6 em in 600 px → 10 px (height allows 50).
+  setStage(600, 600);
+  expect(output().style.fontSize).toBe("10px");
+  setStage(300, 600);
+  expect(output().style.fontSize).toBe("5px");
+  vi.unstubAllGlobals();
+});
+
+test("Zoom: + leaves Fit for the next preset above the fitted size; Fit returns", () => {
+  remountObserved();
+  act(() => appStore.getState().setRuntime({ cells: createCellBuffer(100, 10) }));
+  setStage(600, 600); // fit = 10 px = 83 % of 12
+  expect(button("Fit to stage").getAttribute("aria-pressed")).toBe("true");
+  act(() => button("Zoom in").click());
+  expect(appStore.getState().zoom).toBe(90);
+  expect(output().style.fontSize).toBe(`${(12 * 90) / 100}px`);
+  expect(button("Fit to stage").getAttribute("aria-pressed")).toBe("false");
+  act(() => button("Fit to stage").click());
+  expect(appStore.getState().zoom).toBe("fit");
+  expect(output().style.fontSize).toBe("10px");
+  vi.unstubAllGlobals();
 });
 
 test("a colour-mode change paints once, when the re-rendered cells land, not on the stale buffer", () => {
