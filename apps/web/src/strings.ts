@@ -315,4 +315,30 @@ console.log(toText(cells));`,
     fitLabel: "Fit to stage",
     readout: (pct: number): string => `${pct}%`,
   },
+  camera: {
+    use: "Use camera",
+    name: "camera.png",
+    live: "Live camera",
+    requesting:
+      "Allow camera access in your browser. Frames stay on this device — nothing is uploaded.",
+    capture: "Capture",
+    resume: "Resume camera",
+    stop: "Stop camera",
+    mirror: "Mirror",
+    switch: "Switch camera",
+    preview: "Live camera preview as ASCII",
+    privacy:
+      "Camera frames are processed on your device and never uploaded; the camera stops when you capture or leave.",
+    announce: {
+      requesting: "Waiting for camera permission",
+      live: "Camera on",
+      captured: "Frame captured, camera off",
+    },
+    errors: {
+      denied:
+        "Camera access is blocked. Allow it from the camera icon in the address bar or your browser's site settings, or choose a file instead.",
+      missing: "No camera found. Connect one, or choose a file instead.",
+      busy: "The camera is in use by another app or couldn't start. Close it and try again.",
+    },
+  },
 } as const;

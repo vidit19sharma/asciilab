@@ -36,7 +36,13 @@ export function checkSize(width: number, height: number): SizeCheck {
   };
 }
 
-export type SourceErrorKind = "decode" | "url" | "too-large";
+export type SourceErrorKind =
+  | "decode"
+  | "url"
+  | "too-large"
+  | "camera-denied"
+  | "camera-missing"
+  | "camera-busy";
 
 export class SourceError extends Error {
   readonly kind: SourceErrorKind;
@@ -62,3 +68,22 @@ export function nameFromUrl(url: string): string {
     return last;
   }
 }
+
+/** Options for opening a camera; `onFrame` fires (≤ 30 Hz) when new pixels can be pulled. */
+export interface OpenCamera {
+  deviceId: string | null;
+  mirror: boolean;
+  onFrame: () => void;
+}
+
+/** A stream: `current()` grabs the newest pixels on demand (spec 2026-11-02 §4.2). */
+export interface LiveSource extends FrameSource {
+  readonly deviceId: string;
+  readonly deviceIds: readonly string[];
+  readonly facing: "user" | "environment" | null;
+  setMirror(on: boolean): void;
+  /** Stops the ticker; resolves to a PNG of the last grabbed frame. */
+  snapshot(): Promise<Blob>;
+}
+
+export const isLive = (s: FrameSource): s is LiveSource => "snapshot" in s;

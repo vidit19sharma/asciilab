@@ -11,7 +11,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { SourceInfo } from "../sources/FrameSource.ts";
 import { type InspectorMode, readInspector, writeInspector } from "./inspector.ts";
 import { SECTION_KEYS, type SectionName } from "./sections.ts";
-import { readZoom, writeZoom, type Zoom } from "./zoom.ts";
+import { readZooms, writeZoom, type Zoom, type Zooms, type ZoomVariant } from "./zoom.ts";
 
 export type FontChoice = "jetbrains" | "system" | "courier";
 
@@ -62,6 +62,9 @@ export const DEMO_LOOK: Readonly<{ background: "transparent"; invert: true }> = 
 
 export type Status = "idle" | "loading" | "rendering" | "ready" | "error";
 
+/** Camera source lifecycle (spec 2026-11-02 §3); runtime only, never in the URL. */
+export type CameraPhase = "off" | "requesting" | "live" | "captured";
+
 export interface RuntimeState {
   tab: "image" | "text";
   source: SourceInfo | null;
@@ -92,8 +95,13 @@ export interface RuntimeState {
    * a reset owning it, or a user image replacing the demo.
    */
   demoBackground: boolean;
-  /** Preview zoom of the output stage (session-only). */
-  zoom: Zoom;
+  camera: CameraPhase;
+  /** Flip camera frames horizontally before render (exports match the preview). */
+  mirror: boolean;
+  /** Video inputs listed after permission; Switch camera shows above 1. */
+  cameraCount: number;
+  /** Preview zoom of each output stage (session-only, per variant). */
+  zoom: Zooms;
 }
 
 export interface AppState extends RuntimeState {
@@ -104,7 +112,7 @@ export interface AppState extends RuntimeState {
   /** The user's toggle: sets the view and persists it (URL-forced Pro uses setRuntime). */
   setInspector(mode: InspectorMode): void;
   /** Sets the preview zoom and remembers it for the session. */
-  setZoom(zoom: Zoom): void;
+  setZoom(variant: ZoomVariant, zoom: Zoom): void;
   resetSection(name: SectionName): void;
   resetAll(): void;
   /** Resets the image render settings only; the banner, font and font size survive. */
@@ -131,7 +139,10 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   inspector: "simple",
   demoLook: false,
   demoBackground: false,
-  zoom: "fit",
+  camera: "off",
+  mirror: true,
+  cameraCount: 0,
+  zoom: { image: "fit", banner: "fit" } satisfies Zooms,
 });
 
 const RAMP_ENTRIES = Object.entries(RAMPS) as [RampPreset, string][];
@@ -151,7 +162,7 @@ function defaultSettings(cols: number = DEFAULT_OPTIONS.cols): Settings {
 export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
   ...INITIAL_RUNTIME,
   inspector: readInspector(),
-  zoom: readZoom(),
+  zoom: readZooms(),
   settings: defaultSettings(),
   setOptions: (patch) =>
     set(({ settings }) => {
@@ -180,9 +191,9 @@ export const appStore: StoreApi<AppState> = createStore<AppState>()((set) => ({
     writeInspector(mode);
     set({ inspector: mode });
   },
-  setZoom: (zoom) => {
-    writeZoom(zoom);
-    set({ zoom });
+  setZoom: (variant, zoom) => {
+    writeZoom(variant, zoom);
+    set((s) => ({ zoom: { ...s.zoom, [variant]: zoom } }));
   },
   resetSection: (name) =>
     set(({ settings, defaultCols }) => {

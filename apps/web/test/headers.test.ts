@@ -10,6 +10,8 @@ test("parses the real public/_headers file", () => {
   const all = parsed["/*"];
   expect(all?.["X-Content-Type-Options"]).toBe("nosniff");
   expect(all?.["Referrer-Policy"]).toBe("no-referrer");
+  // The camera source (spec 2026-11-02 §6) needs camera for this origin only; nothing else.
+  expect(all?.["Permissions-Policy"]).toBe("camera=(self), microphone=(), geolocation=()");
   expect(all?.["Content-Security-Policy"]).toContain(
     "connect-src 'self' https://cloudflareinsights.com",
   );
