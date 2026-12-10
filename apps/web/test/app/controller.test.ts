@@ -1,6 +1,7 @@
 import { DEFAULT_OPTIONS } from "@asciilab/engine";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  capture,
   clear,
   deps,
   getFrame,
@@ -11,10 +12,20 @@ import {
   loadDemo,
   loadUrl,
   notifyPixels,
+  resumeCamera,
+  setMirror,
+  startCamera,
+  stopCamera,
   subscribeFrame,
+  switchCamera,
 } from "../../src/app/controller.ts";
 import { DEMO_KEY } from "../../src/app/demoPick.ts";
-import { type FrameSource, SourceError, type SourceInfo } from "../../src/sources/FrameSource.ts";
+import {
+  type FrameSource,
+  type OpenCamera,
+  SourceError,
+  type SourceInfo,
+} from "../../src/sources/FrameSource.ts";
 import { appStore, DEMO_LOOK } from "../../src/state/store.ts";
 import { strings } from "../../src/strings.ts";
 
@@ -47,7 +58,13 @@ beforeEach(() => {
   appStore.getState().resetAll();
   appStore
     .getState()
-    .setRuntime({ error: null, notice: null, demoLook: false, demoBackground: false });
+    .setRuntime({
+      error: null,
+      notice: null,
+      demoLook: false,
+      demoBackground: false,
+      mirror: true,
+    });
 });
 afterEach(() => Object.assign(deps, real));
 
@@ -247,4 +264,133 @@ test("notifyPixels bumps only the pixels version and notifies frame subscribers"
     pixels + 1,
     1,
   ]);
+});
+
+function fakeLive(deviceId = "a", facing: "user" | "environment" | null = "user") {
+  return Object.assign(fakeSource({ name: strings.camera.name }), {
+    deviceId,
+    deviceIds: ["a", "b"],
+    facing,
+    mirrored: [] as boolean[],
+    setMirror(on: boolean) {
+      this.mirrored.push(on);
+    },
+    snapshot: () => Promise.resolve(new Blob(["png"], { type: "image/png" })),
+  });
+}
+
+test("startCamera goes requesting → live and opens with the store mirror", async () => {
+  const cam = fakeLive();
+  const opened: OpenCamera[] = [];
+  deps.openCamera = (opts) => {
+    opened.push(opts);
+    return Promise.resolve(cam);
+  };
+  const started = startCamera();
+  expect(appStore.getState().camera).toBe("requesting");
+  await started;
+  expect(appStore.getState()).toMatchObject({ camera: "live", cameraCount: 2, source: cam.info });
+  expect(opened).toEqual([{ deviceId: null, mirror: true, onFrame: notifyPixels }]);
+});
+
+test("capture loads the snapshot as an image and stops the camera", async () => {
+  const cam = fakeLive();
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  const still = fakeSource({ name: strings.camera.name });
+  const names: string[] = [];
+  deps.fromBlob = (_blob, name) => {
+    names.push(name);
+    return Promise.resolve(still);
+  };
+  await capture();
+  expect([appStore.getState().camera, cam.disposed, names]).toEqual([
+    "captured",
+    1,
+    [strings.camera.name],
+  ]);
+  expect(getFrame()).toBe(still.current());
+});
+
+test("resumeCamera reopens the last device", async () => {
+  deps.openCamera = () => Promise.resolve(fakeLive("b"));
+  await startCamera();
+  deps.fromBlob = () => Promise.resolve(fakeSource());
+  await capture();
+  const ids: (string | null)[] = [];
+  deps.openCamera = (opts) => {
+    ids.push(opts.deviceId);
+    return Promise.resolve(fakeLive("b"));
+  };
+  await resumeCamera();
+  expect([ids, appStore.getState().camera]).toEqual([["b"], "live"]);
+});
+
+test("a denied camera keeps the image, shows the error and returns to off", async () => {
+  const img = fakeSource();
+  deps.fromBlob = () => Promise.resolve(img);
+  await loadBlob(new Blob(), "a.png");
+  deps.openCamera = () =>
+    Promise.reject(new SourceError("camera-denied", strings.camera.errors.denied));
+  await startCamera();
+  expect(appStore.getState()).toMatchObject({
+    camera: "off",
+    error: strings.camera.errors.denied,
+    source: img.info,
+  });
+  expect(getFrame()).toBe(img.current());
+});
+
+test("loading a file while live stops the camera", async () => {
+  const cam = fakeLive();
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  deps.fromBlob = () => Promise.resolve(fakeSource());
+  await loadBlob(new Blob(), "b.png");
+  expect([cam.disposed, appStore.getState().camera]).toEqual([1, "off"]);
+});
+
+test("switchCamera stops the old stream before opening the next and mirrors by facing", async () => {
+  const front = fakeLive("a", "user");
+  const back = fakeLive("b", "environment");
+  const order: string[] = [];
+  deps.openCamera = (opts) => {
+    order.push(`${opts.deviceId}:${front.disposed}`);
+    return Promise.resolve(opts.deviceId === "b" ? back : front);
+  };
+  await startCamera();
+  await switchCamera();
+  expect(order).toEqual(["null:0", "b:1"]);
+  expect([appStore.getState().mirror, back.mirrored]).toEqual([false, [false]]);
+});
+
+test("setMirror updates the store and the live source", async () => {
+  const cam = fakeLive();
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  setMirror(false);
+  expect([appStore.getState().mirror, cam.mirrored]).toEqual([false, [false]]);
+});
+
+test("stopCamera clears a live source and leaves an image alone", async () => {
+  const cam = fakeLive();
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  stopCamera();
+  expect([cam.disposed, appStore.getState().camera, hasFrame()]).toEqual([1, "off", false]);
+  deps.fromBlob = () => Promise.resolve(fakeSource());
+  await loadBlob(new Blob(), "a.png");
+  stopCamera();
+  expect(hasFrame()).toBe(true);
+});
+
+test("stopCamera while permission is pending disposes the camera once it opens", async () => {
+  const cam = fakeLive();
+  let open: (s: typeof cam) => void = () => undefined;
+  deps.openCamera = () => new Promise((resolve) => (open = resolve));
+  const started = startCamera();
+  stopCamera();
+  open(cam);
+  await started;
+  expect([cam.disposed, hasFrame(), appStore.getState().camera]).toEqual([1, false, "off"]);
 });

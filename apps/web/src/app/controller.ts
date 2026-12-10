@@ -1,8 +1,14 @@
 import { type CellBuffer, DEFAULT_OPTIONS, type Frame, type RenderOptions } from "@asciilab/engine";
 import { useSyncExternalStore } from "react";
-import { type FrameSource, SourceError } from "../sources/FrameSource.ts";
+import {
+  type FrameSource,
+  isLive,
+  type LiveSource,
+  type OpenCamera,
+  SourceError,
+} from "../sources/FrameSource.ts";
 import { ImageSource } from "../sources/ImageSource.ts";
-import { appStore, DEMO_LOOK } from "../state/store.ts";
+import { appStore, type CameraPhase, DEMO_LOOK } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { EngineClient } from "../worker/client.ts";
 import { type DemoPick, pickDemo, sessionStore } from "./demoPick.ts";
@@ -17,11 +23,13 @@ export const deps: {
   fromUrl: (url: string) => Promise<FrameSource>;
   fetch: (url: string) => Promise<Response>;
   now: () => number;
+  openCamera: (opts: OpenCamera) => Promise<LiveSource>;
 } = {
   fromBlob: (blob, name) => ImageSource.fromBlob(blob, name),
   fromUrl: (url) => ImageSource.fromUrl(url),
   fetch: (url) => fetch(url),
   now: () => performance.now(),
+  openCamera: async (opts) => (await import("../sources/CameraSource.ts")).CameraSource.open(opts),
 };
 
 let client: RenderClient | null = null;
@@ -30,6 +38,8 @@ let frameVersion = 0;
 let pixelsVersion = 0;
 /** Latest-wins token: a slow decode never overwrites a newer load or a clear. */
 let loadToken = 0;
+/** Device of the last live camera, reopened by Resume. */
+let cameraDevice: string | null = null;
 const listeners = new Set<() => void>();
 
 export function getClient(): RenderClient {
@@ -75,7 +85,7 @@ function replace(next: FrameSource | null): void {
 }
 
 /** `remote` loads (demo, URL) fail as decode/CORS errors when offline; say what actually happened. */
-type LoadKind = "file" | "url" | "demo";
+type LoadKind = "file" | "url" | "demo" | "camera" | "capture";
 
 /** The demo starts on its own look; any other image gets the defaults back if it still shows. */
 function applyDemoLook(kind: LoadKind): void {
@@ -90,10 +100,26 @@ function applyDemoLook(kind: LoadKind): void {
       return;
     case "file":
     case "url":
+    case "camera":
+    case "capture":
       // Revert whatever of the demo look is still the demo's (a user change cleared its flag).
       if (demoLook) setOptions({ invert: DEFAULT_OPTIONS.invert });
       if (demoBackground) setOptions({ background: DEFAULT_OPTIONS.background });
       return;
+  }
+}
+
+/** The camera phase a successful load leaves behind. */
+function phaseAfter(kind: LoadKind): CameraPhase {
+  switch (kind) {
+    case "camera":
+      return "live";
+    case "capture":
+      return "captured";
+    case "file":
+    case "url":
+    case "demo":
+      return "off";
   }
 }
 
@@ -109,24 +135,28 @@ async function load(make: () => Promise<FrameSource>, name: string, kind: LoadKi
     }
     const { info } = next;
     const downscaled = info.width !== info.originalWidth || info.height !== info.originalHeight;
+    if (isLive(next)) cameraDevice = next.deviceId;
     setRuntime({
       source: info,
       error: null,
       notice: downscaled
         ? strings.notices.downscaled(info.originalWidth, info.originalHeight)
         : null,
+      camera: phaseAfter(kind),
+      ...(isLive(next) ? { cameraCount: next.deviceIds.length } : {}),
     });
     applyDemoLook(kind);
     replace(next);
   } catch (err) {
     if (token !== loadToken) return;
-    const offline = kind !== "file" && typeof navigator !== "undefined" && !navigator.onLine;
+    const offline =
+      (kind === "url" || kind === "demo") && typeof navigator !== "undefined" && !navigator.onLine;
     const error = offline
       ? strings.errors.offline
       : err instanceof SourceError
         ? err.message
         : strings.errors.decode(name);
-    setRuntime({ status: "error", error });
+    setRuntime({ status: "error", error, ...(kind === "camera" ? { camera: "off" } : {}) });
   }
 }
 
@@ -156,6 +186,58 @@ export function clear(): void {
   loadToken++;
   appStore
     .getState()
-    .setRuntime({ source: null, cells: null, error: null, notice: null, status: "idle" });
+    .setRuntime({
+      source: null,
+      cells: null,
+      error: null,
+      notice: null,
+      status: "idle",
+      camera: "off",
+    });
   replace(null);
+}
+
+const liveSource = (): LiveSource | null => (source !== null && isLive(source) ? source : null);
+
+export function startCamera(deviceId: string | null = null): Promise<void> {
+  const { mirror, setRuntime } = appStore.getState();
+  setRuntime({ camera: "requesting" });
+  return load(
+    () => deps.openCamera({ deviceId, mirror, onFrame: notifyPixels }),
+    strings.camera.name,
+    "camera",
+  );
+}
+
+/** Freeze the last grabbed frame into a normal image source; replacing the camera stops it. */
+export async function capture(): Promise<void> {
+  const cam = liveSource();
+  if (cam === null) return;
+  const blob = await cam.snapshot();
+  const name = strings.camera.name;
+  await load(() => deps.fromBlob(blob, name), name, "capture");
+}
+
+export const resumeCamera = (): Promise<void> => startCamera(cameraDevice);
+
+/** Next video input; the old stream stops first (phones refuse two open cameras). */
+export async function switchCamera(): Promise<void> {
+  const cam = liveSource();
+  if (cam === null) return;
+  const ids = cam.deviceIds;
+  const next = ids[(ids.indexOf(cam.deviceId) + 1) % ids.length] ?? null;
+  cam.dispose();
+  await startCamera(next);
+  const now = liveSource();
+  if (now !== null) setMirror(now.facing !== "environment");
+}
+
+export function setMirror(on: boolean): void {
+  appStore.getState().setRuntime({ mirror: on });
+  liveSource()?.setMirror(on);
+}
+
+/** Leaving the converter (unmount, pagehide): a live or pending camera stops and the stage clears. */
+export function stopCamera(): void {
+  if (liveSource() !== null || appStore.getState().camera === "requesting") clear();
 }
