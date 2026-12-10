@@ -27,6 +27,8 @@ from `DownloadMenu.tsx`.
 Radix Dialog, vaul (existing `Sheet`), Tailwind v4, Vitest + happy-dom, Playwright, Biome 2.
 **No new dependencies** (spec §6: `gifenc` cannot write delta frames; measured 2.8× over budget).
 
+**Review note:** Tasks 1–5 were smoke-run by the reviewer in a scratch copy (unit tests pass as written). Four fixes came from that run: chooser-scoped `radios()` (Task 6 test), `const prev` spread in `run.ts` (TS2698), explicit `(v: Scale)` on the Size `Segmented` `onChange`, and the `biome-ignore` on `GifChooser`'s `role="radio"` button.
+
 ---
 
 ## Ground rules for every task
@@ -1241,7 +1243,9 @@ export function runGifJob(job: GifJob, onProgress: (done: number, total: number)
         ? { x: 0, y: 0, w: size.w, h: size.h, indices: plane, delayCs: GIF_DELAY_CS, transparent: null }
         : deltaFrame(prev, plane, size, palette.length - 1, GIF_DELAY_CS);
     if (next === null) {
-      if (pending !== null) pending = { ...pending, delayCs: pending.delayCs + GIF_DELAY_CS };
+      // Spread a const, not the mutable binding (TS2698: flow analysis collapses `pending`).
+      const prev = pending;
+      if (prev !== null) pending = { ...prev, delayCs: prev.delayCs + GIF_DELAY_CS };
     } else {
       if (pending !== null) parts.push(gifFrame(pending, bits));
       pending = next;
@@ -1658,7 +1662,12 @@ function mount(colorMode: "none" | "fg"): void {
   appStore.getState().setOptions({ colorMode });
   act(() => root.render(<GifDialog open compact={false} onOpenChange={() => {}} returnFocus={createRef()} />));
 }
-const radios = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[role='radio']")];
+// Scoped to the chooser: the Size `Segmented` (1×/2×) also renders role="radio".
+const radios = (): HTMLElement[] => [
+  ...(document
+    .querySelector(`[role='radiogroup'][aria-label='${strings.gif.animation}']`)
+    ?.querySelectorAll<HTMLElement>("[role='radio']") ?? []),
+];
 const byName = (name: string): HTMLElement | undefined => radios().find((r) => r.textContent?.includes(name));
 const button = (name: string): HTMLButtonElement | undefined =>
   [...document.querySelectorAll("button")].find((b) => b.textContent === name);
@@ -1806,6 +1815,7 @@ export function GifChooser(props: {
         const tick = reduced ? Math.floor(ANIMATIONS[id].frames / 2) : k;
         const pv = props.preview === null ? null : previewRows(props.preview, props.variants, id, tick);
         return (
+          // biome-ignore lint/a11y/useSemanticElements: styled segmented buttons; roving focus + aria-checked give native radio semantics
           <button
             key={id}
             ref={(el) => {
@@ -1979,7 +1989,7 @@ export function GifDialog(props: {
           variants={previewVariants}
           running={props.open && !busy}
         />
-        <Segmented label={strings.gif.size} value={scale} options={SCALES} onChange={setScale} />
+        <Segmented label={strings.gif.size} value={scale} options={SCALES} onChange={(v: Scale) => setScale(v)} />
       </div>
       {busy && (
         <div

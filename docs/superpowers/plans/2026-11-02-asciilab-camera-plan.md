@@ -31,7 +31,7 @@ Tailwind v4, Vitest + happy-dom, Playwright (chromium + webkit) + @axe-core/play
    Single file: `pnpm -C apps/web exec vitest run <path>`. Run `pnpm biome check --write <changed
    files>` before the green check; formatting-only rewrites of the code here are expected.
 4. `apps/web/index.html` is **not touched** (its inline script hash is pinned in `public/_headers`).
-5. `apps/web/src/strings.ts` is append-only: the `camera` group goes after `home`. No in-place edits.
+5. `apps/web/src/strings.ts` is append-only: it now ends with a `zoom` group (after `home`) — append the `camera` group after whatever is last. No in-place edits.
 6. `apps/web/src/index.css`: no change is needed. If one becomes necessary, append one block delimited
    by `/* camera (spec 2026-11-02) */` … `/* end camera */`; never edit existing rules.
 7. Tool calls that write files stay ≤ 120 lines; split larger files into several appends.
@@ -49,7 +49,7 @@ Tailwind v4, Vitest + happy-dom, Playwright (chromium + webkit) + @axe-core/play
 | D2 | Thumbnails while live (brief: "every 2 s or only on Capture — decide from the code") | **Live start + Capture only.** `useThumbnails` keys on `useFrameVersion()` = source identity, so it needs **no change**; options changes re-render tiles options-only from the frame the thumb client already holds. |
 | D3 | Frame dropping | Pull model: ticker → `notifyPixels()`; `current()` grabs only when `run()` sends. With one render in flight + `dirty`, the newest pixels always go next. |
 | D4 | 30 Hz `"rendering"` status would flicker the readout and unsettle thumbnails | A render whose source and options are unchanged (pixels only) skips `status: "rendering"`; `StatusLine` uses `aria-live="off"` while `camera === "live"`. |
-| D5 | Where camera UI lives / chunking | `CameraBar.tsx` is a static import of `SourcePanel` (inside the already-lazy `ImageWorkspace` chunk, ~1 kB gz). Only `CameraSource.ts` is dynamic (`CameraSource-*.js`). |
+| D5 | Where camera UI lives / chunking | `CameraBar.tsx` is a static import of `SourcePanel` (inside the already-lazy `ImageWorkspace` chunk, ~1 kB gz). Only `CameraSource.ts` is dynamic (`CameraSource-*.js`). `cameraSupported()` lives in `CameraBar.tsx`, not `controller.ts`: the controller is statically reachable from the entry (`App` → `Header` → `useShortcuts` → `controller`), so the literal `getUserMedia` there would land in `index-*.js` and fail Task 7 Step 2. |
 | D6 | Device picker vs facing flip | One **Switch camera** button (shown when `cameraCount > 1`) cycling `deviceIds`; it disposes the old stream before opening the next and sets Mirror from the new track's `facingMode`. |
 | D7 | Capture pipeline | `snapshot()` → PNG blob of the camera canvas (holds the last grabbed frame) → normal `load(() => deps.fromBlob(blob, "camera.png"), …, "capture")`. Reuses thumbnail, export and share paths unchanged. |
 | D8 | Leaving while live | `stopCamera()` = `clear()` when a live source is loaded (unmount of `SourcePanel`, `pagehide`). Capture-on-leave would surprise. |
@@ -406,6 +406,8 @@ beforeEach(() => {
   cameraDeps.makeCanvas = () => canvas;
   cameraDeps.makeVideo = () => {
     const v = document.createElement("video");
+    // happy-dom's setter rejects non-MediaStream objects
+    Object.defineProperty(v, "srcObject", { value: null, writable: true });
     Object.defineProperty(v, "videoWidth", { value: 1280 });
     Object.defineProperty(v, "videoHeight", { value: 720 });
     v.play = () => Promise.resolve();
@@ -481,6 +483,8 @@ test.each([
 test("a failure after the stream opened stops its tracks", async () => {
   cameraDeps.makeVideo = () => {
     const v = document.createElement("video");
+    // happy-dom's setter rejects non-MediaStream objects
+    Object.defineProperty(v, "srcObject", { value: null, writable: true });
     v.play = () => Promise.reject(new DOMException("x", "NotReadableError"));
     return v;
   };
@@ -715,7 +719,7 @@ export class CameraSource implements LiveSource {
 }
 ```
 
-- [ ] **Step 4: Run Step 2 again, expect PASS** (10 tests). Then the full green check (rule 3).
+- [ ] **Step 4: Run Step 2 again, expect PASS** (13 tests: 7 + 6 `test.each` cases). Then the full green check (rule 3).
   `pnpm -C apps/web typecheck` must accept `new OffscreenCanvas(...)` as `CameraCanvas` (method
   parameter bivariance: `HTMLVideoElement` is a `CanvasImageSource`); if TS rejects the overloaded
   `getContext`, wrap it: `makeCanvas: (w, h) => { const c = new OffscreenCanvas(w, h); return { getContext: (k, o) => c.getContext(k, o), convertToBlob: (o) => c.convertToBlob(o) }; }`.
@@ -952,11 +956,6 @@ and in the `catch`, replace the `offline` line and the final `setRuntime` with:
 In `clear()`, add `camera: "off"` to the `setRuntime` patch. Append at the end of the file:
 
 ```ts
-/** Absent on insecure (http:) origins and old browsers: the camera button is not rendered. */
-export function cameraSupported(): boolean {
-  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
-}
-
 const liveSource = (): LiveSource | null => (source !== null && isLive(source) ? source : null);
 
 export function startCamera(deviceId: string | null = null): Promise<void> {
@@ -1154,7 +1153,6 @@ test("unmount and pagehide stop a live camera", async () => {
 import { Aperture, Camera, CameraRotate, FlipHorizontal, Stop } from "@phosphor-icons/react";
 import { type JSX, useEffect, useRef } from "react";
 import {
-  cameraSupported,
   capture,
   resumeCamera,
   setMirror,
@@ -1165,6 +1163,12 @@ import {
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { Button } from "./ui/Button.tsx";
+
+/** Absent on insecure (http:) origins and old browsers: the camera button is not rendered.
+ * Lives here, not in controller.ts, so `getUserMedia` stays out of the entry chunk (D5). */
+export function cameraSupported(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
+}
 
 const ICON = { size: 16, weight: "bold", "aria-hidden": true } as const;
 
@@ -1574,8 +1578,8 @@ Task 3 Step 4, minifier note in Task 7 Step 2) state their exact trigger and rep
 - `getPixelsVersion`, `notifyPixels` — Task 2; `notifyPixels` passed as `onFrame` in Task 4.
 - `CameraSource.open(opts)`, `cameraDeps`, `CameraCtx`, `CameraCanvas`, `CAMERA_EDGE`, `MIN_GAP_MS`
   — Task 3; `deps.openCamera` default imports it in Task 4.
-- `cameraSupported`, `startCamera`, `capture`, `resumeCamera`, `switchCamera`, `setMirror`,
-  `stopCamera` — Task 4; used by `CameraBar.tsx` (Task 5).
+- `startCamera`, `capture`, `resumeCamera`, `switchCamera`, `setMirror`,
+  `stopCamera` — Task 4; used by `CameraBar.tsx` (Task 5). `cameraSupported` — Task 5 (`CameraBar.tsx`).
 - `CameraButton`, `CameraStrip`, `CameraAnnouncer`, `useStopCameraOnLeave` — Task 5 (`CameraBar.tsx`),
   used by `SourcePanel.tsx`.
 - DOM contract shared with e2e: buttons "Use camera" / "Capture" / "Resume camera"; `#output`
