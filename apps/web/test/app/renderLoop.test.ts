@@ -5,7 +5,7 @@ import {
   type RenderOptions,
 } from "@asciilab/engine";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { clear, deps, loadBlob, setClient } from "../../src/app/controller.ts";
+import { clear, deps, loadBlob, notifyPixels, setClient } from "../../src/app/controller.ts";
 import { measureDeps, startRenderLoop } from "../../src/app/useRenderLoop.ts";
 import type { FrameSource } from "../../src/sources/FrameSource.ts";
 import { appStore } from "../../src/state/store.ts";
@@ -237,4 +237,29 @@ test("queued changes behind one slow glyph render do not inflate renderMs of the
   expect(calls.at(-1)?.options.cols).toBe(48);
   expect(appStore.getState().settings.options.workFactor).toBe(0.5);
   expect(appStore.getState().notice).toBeNull();
+});
+
+test("new live pixels send the frame again without a rendering status", async () => {
+  const statuses: string[] = [];
+  const off = appStore.subscribe((s) => statuses.push(s.status));
+  notifyPixels();
+  await settle();
+  off();
+  expect(calls).toHaveLength(2);
+  expect(calls[1]?.frame).not.toBeNull();
+  expect(statuses).not.toContain("rendering");
+});
+
+test("a render of older pixels is kept and the newest pixels render next", async () => {
+  let release: (cells: CellBuffer) => void = () => undefined;
+  reply = () => new Promise((resolve) => (release = resolve));
+  notifyPixels();
+  await settle(); // render #2 in flight
+  notifyPixels();
+  notifyPixels(); // two updates while busy: one more render, not two
+  release(createCellBuffer(7, 2));
+  await settle();
+  expect(appStore.getState().cells?.cols).toBe(7); // same source: not stale
+  expect(calls).toHaveLength(3);
+  expect(calls[2]?.frame).not.toBeNull();
 });

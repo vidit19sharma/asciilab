@@ -8,6 +8,7 @@ import {
   getClient,
   getFrame,
   getFrameVersion,
+  getPixelsVersion,
   hasFrame,
   subscribeFrame,
 } from "./controller.ts";
@@ -57,6 +58,7 @@ export function startRenderLoop(): () => void {
   let cancelFrame: (() => void) | null = null;
   let sentKey = "";
   let sentVersion = -1;
+  let sentPixels = -1;
   // Font whose aspect is in the store; renders wait for it so the first one is final.
   let measuredFor = "";
   let pendingFor = "";
@@ -89,10 +91,16 @@ export function startRenderLoop(): () => void {
     if (!hasFrame()) return;
     const options = effectiveOptions(state);
     const version = getFrameVersion();
-    const frameChanged = version !== sentVersion;
+    const pixels = getPixelsVersion();
+    const key = JSON.stringify(options);
+    // Only new pixels of the same live source: render quietly (no 30 Hz "Rendering…" flicker,
+    // thumbnails stay settled). Source or option changes still report "rendering".
+    const quiet = version === sentVersion && key === sentKey;
+    const frameChanged = pixels !== sentPixels;
     sentVersion = version;
-    sentKey = JSON.stringify(options);
-    state.setRuntime({ status: "rendering" });
+    sentPixels = pixels;
+    sentKey = key;
+    if (!quiet) state.setRuntime({ status: "rendering" });
     inFlight = true;
     const t0 = deps.now();
     // Cleared or replaced while in flight: the result belongs to a frame that is gone.
@@ -127,7 +135,7 @@ export function startRenderLoop(): () => void {
     measure(s.settings.font);
     if (!hasFrame() || measuredFor !== s.settings.font) return;
     const key = JSON.stringify(effectiveOptions(s));
-    if (key === sentKey && getFrameVersion() === sentVersion) return;
+    if (key === sentKey && getPixelsVersion() === sentPixels) return;
     if (inFlight) {
       dirty = true;
       return;

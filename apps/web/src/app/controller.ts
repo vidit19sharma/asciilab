@@ -27,6 +27,7 @@ export const deps: {
 let client: RenderClient | null = null;
 let source: FrameSource | null = null;
 let frameVersion = 0;
+let pixelsVersion = 0;
 /** Latest-wins token: a slow decode never overwrites a newer load or a clear. */
 let loadToken = 0;
 const listeners = new Set<() => void>();
@@ -44,6 +45,15 @@ export const getFrame = (): Frame | null => source?.current() ?? null;
 export const hasFrame = (): boolean => source !== null;
 export const getFrameVersion = (): number => frameVersion;
 
+/** Bumped by every source change and by a live source's new pixels; only the render loop reads it. */
+export const getPixelsVersion = (): number => pixelsVersion;
+
+/** A live source has new pixels: the render loop pulls them; source-keyed consumers ignore it. */
+export function notifyPixels(): void {
+  pixelsVersion++;
+  for (const cb of listeners) cb();
+}
+
 export function subscribeFrame(cb: () => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
@@ -55,7 +65,7 @@ export function useFrameVersion(): number {
 
 function bump(): void {
   frameVersion++;
-  for (const cb of listeners) cb();
+  notifyPixels();
 }
 
 function replace(next: FrameSource | null): void {

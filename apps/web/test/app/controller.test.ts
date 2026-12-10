@@ -5,10 +5,13 @@ import {
   deps,
   getFrame,
   getFrameVersion,
+  getPixelsVersion,
   hasFrame,
   loadBlob,
   loadDemo,
   loadUrl,
+  notifyPixels,
+  subscribeFrame,
 } from "../../src/app/controller.ts";
 import { DEMO_KEY } from "../../src/app/demoPick.ts";
 import { type FrameSource, SourceError, type SourceInfo } from "../../src/sources/FrameSource.ts";
@@ -222,4 +225,26 @@ test("a URL load that fails while offline reports the offline copy, not the CORS
   await loadUrl("https://example.com/a.png");
   expect(appStore.getState().error).toBe(strings.errors.offline);
   onLine.mockRestore();
+});
+
+test("a source change bumps both the frame and the pixels version", async () => {
+  deps.fromBlob = () => Promise.resolve(fakeSource());
+  const [frame, pixels] = [getFrameVersion(), getPixelsVersion()];
+  await loadBlob(new Blob(), "a.png");
+  expect([getFrameVersion(), getPixelsVersion()]).toEqual([frame + 1, pixels + 1]);
+});
+
+test("notifyPixels bumps only the pixels version and notifies frame subscribers", async () => {
+  deps.fromBlob = () => Promise.resolve(fakeSource());
+  await loadBlob(new Blob(), "a.png");
+  const [frame, pixels] = [getFrameVersion(), getPixelsVersion()];
+  const cb = vi.fn();
+  const off = subscribeFrame(cb);
+  notifyPixels();
+  off();
+  expect([getFrameVersion(), getPixelsVersion(), cb.mock.calls.length]).toEqual([
+    frame,
+    pixels + 1,
+    1,
+  ]);
 });
