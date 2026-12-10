@@ -1,6 +1,6 @@
 # asciilab — animated GIF export design spec
 
-Status: Draft, 2026-11-02. Product owner: "gif option for photo, which can have some predefined
+Status: Draft, 2026-11-02 (amended with the plan: palette sizes, Develop formula, streaming encoder API, floor cell sizes). Product owner: "gif option for photo, which can have some predefined
 animations in them". Scope: `apps/web` only (the engine is unchanged). Baseline: `61fe17a`.
 Measurements: `.omo/scratch/gif/` (gitignored; `measure.mjs`, `lzw.mjs`, `synth.mjs`, `verify.py`,
 `measurements*.json`).
@@ -59,7 +59,7 @@ Radix `Dialog` (already a dependency; same chrome as `CopyFallbackDialog`) on �
 1. Title `strings.gif.title` ("Animated GIF").
 2. **Animation** radiogroup (`role="radiogroup"`, roving focus, arrows select, disabled options
    skipped): five 44 px+ rows, each = a tiny live preview (`<pre aria-hidden="true">`, ≤ 24 columns,
-   9 px mono, plays only while the row is visible and reduced motion is off; reduced motion → a
+   6 px mono, plays while the chooser is open and reduced motion is off; reduced motion → a
    single representative still) + the name + a one-line description as text. A disabled option keeps
    its row, uses the disabled tokens (`text-3` on `surface-2`) and shows its reason as the description.
 3. **Size** `Segmented` (`1×`, `2×`), default 1×.
@@ -89,10 +89,10 @@ for the plate (dark plate `#7ade52`, light plate `#367b24`).
 
 | Animation | What moves | Frames (raw → merged) | Loop | Palette (mono) | Mono | Colour (`fg`, `fg+bg`) | `/text` banner |
 |---|---|---|---|---|---|---|---|
-| **Develop** | Rows appear top → bottom: row `r` visible from frame `⌈(r+1)·18/rows⌉−1`; then hold | 18 reveal + 18 hold = 36 → ≤ 19 | 3 s | plate, ink×3 AA, transparent = 5 | yes | yes | yes |
-| **Shimmer** | Glyphs re-dither: 4 renders with `dither:"noise"`, `ditherStrength:0.5`, seeds `seed…seed+3`, switching every 3 frames (4 Hz) | 24 → 8 | 2 s | 5 | yes | yes | **no** (needs the source image; disabled, reason shown) |
+| **Develop** | Rows appear top → bottom: after frame `k` the first `min(rows, ⌈rows·(k+1)/18⌉)` rows are visible; then hold | 18 reveal + 18 hold = 36 → ≤ 19 | 3 s | 8 (shared mono palette) | yes | yes | yes |
+| **Shimmer** | Glyphs re-dither: 4 renders with `dither:"noise"`, `ditherStrength:0.5`, seeds `seed…seed+3`, switching every 3 frames (4 Hz) | 24 → 8 | 2 s | 8 | yes | yes | **no** (needs the source image; disabled, reason shown) |
 | **Scanline** | Art drawn dim; a 2-row band at full ink sweeps top → bottom (band top = `round(k·(rows+2)/36) − 2`) | 36 → 36 | 3 s | plate, ink×3, dim×3, transparent = 8 | yes | yes (dim = `fg` 45 % toward the cell background) | yes |
-| **Typewriter** | Cells appear in reading order, `⌈cells·(k+1)/24⌉` after frame `k`; a full-cell ink block sits on the write head; then hold 1 s | 24 write + 12 hold = 36 → 25 | 3 s | 5 (cursor = ink level 3) | yes | yes (cursor = `fg` of the head cell) | yes |
+| **Typewriter** | Cells appear in reading order, `⌈cells·(k+1)/24⌉` after frame `k`; a full-cell ink block sits on the write head; then hold 1 s | 24 write + 12 hold = 36 → 25 | 3 s | 8 (cursor = ink level 3) | yes | yes (cursor = `fg` of the head cell) | yes |
 | **Glow** | Every glyph's ink pulses dim → accent → dim: step `round((0.5 − 0.5·cos(2πk/24))·5)` of a 6-step ramp | 24 → 11 | 2 s | plate, 6 steps × 3 AA, transparent = 20 | yes | **no** (colour renders keep their own colours; disabled, reason shown) | yes |
 
 **Shimmer forces noise dither** for the GIF only, at strength 0.5 whatever the current dither is:
@@ -171,18 +171,17 @@ export function composeColour(job: ComposeJob, spec: FrameSpec, lut: ColourLut):
 export interface GifFrame { x: number; y: number; w: number; h: number; indices: Uint8Array;
   delayCs: number; transparent: number | null }
 export function lzw(indices: Uint8Array, minCode: number): Uint8Array;
-export function toDeltas(planes: readonly { plane: Uint8Array; delayCs: number }[],
-  size: { w: number; h: number }, transparent: number): GifFrame[];
-export function mergeHolds(planes: readonly Uint8Array[], delayCs: number):
-  { plane: Uint8Array; delayCs: number }[];
+export function deltaFrame(prev: Uint8Array, cur: Uint8Array, size: { w: number; h: number },
+  transparent: number, delayCs: number): GifFrame | null; // null = identical → extend the hold
+export function gifHeader(size, palette): Uint8Array; export function gifFrame(f, bits): Uint8Array;
 export function encodeGif(size: { w: number; h: number }, palette: readonly Rgb[],
   frames: readonly GifFrame[]): Uint8Array;
 ```
 
 `gif.worker.ts` receives one `GifJob` (`{ animation, grid, plan, palette | colour inputs, atlas
-masks, variants: CellBuffer[] }`, all `ArrayBuffer`s transferred), composes frame `k`, posts
-`{ type: "progress", done: k + 1, total }` after each composed frame, merges holds, builds deltas,
-encodes, and posts `{ type: "done", bytes }` (transferred). `gifClient.ts` `exportGif(job, { signal,
+masks, variants: CellBuffer[] }`, all `ArrayBuffer`s transferred), streams frame by frame (`run.ts`: compose `k` → `deltaFrame` vs the previous plane → identical extends
+the pending frame's delay, else the pending frame is encoded), posts `{ type: "progress", done: k + 1,
+total }` per frame, and posts `{ type: "done", blob }` (`image/gif`). `gifClient.ts` `exportGif(job, { signal,
 onProgress }): Promise<Blob>` owns one `new Worker(new URL("./gif.worker.ts", import.meta.url),
 { type: "module" })` per export and calls `terminate()` on abort, done or error.
 
@@ -251,7 +250,7 @@ pixel-level quantiser is needed; ≤ 255 distinct colours → exact palette, no 
 | Lighthouse | unchanged on `/` and `/convert` | `lighthouserc.json` |
 
 `planGif`: `k = min(scale, GIF_MAX_SIDE / (cols · cellW), GIF_MAX_SIDE / (rows · cellH))`,
-`cellW = max(2, round(metrics.cellW · k))`, `cellH = max(3, round(metrics.cellH · k))`,
+`cellW = max(2, floor(metrics.cellW · k))`, `cellH = max(3, floor(metrics.cellH · k))` (floor keeps both sides ≤ the cap),
 `fontPx = fontSize · k`. Integer cells (7.2 → 7 px at 12 px) keep every glyph on whole pixels; the
 ≤ 3 % aspect drift versus the PNG is accepted.
 
@@ -303,8 +302,8 @@ derives from `FORMATS`). `exportBody` stays as written ("an image" covers GIF).
 |---|---|---|
 | unit | `test/export/gif/animations.test.ts` | each `frame(grid, k)` is pure (same input → equal output, input untouched); Develop reveals row 0 first and every row by frame 17; Typewriter's cursor sits on the head cell and is gone in the hold; Scanline's band is exactly 2 ink rows, the rest dim; Shimmer cycles variants 0,1,2,3 every 3 frames; Glow's step is 0 at k=0 and 5 at k=12; `availability` disables Glow for colour and Shimmer without a source |
 | unit | `test/export/gif/plan.test.ts` | 1×/2× sizes are integer cells; a 2× plan above 1600 px falls back; both sides ≤ 1600 |
-| unit | `test/export/gif/palette.test.ts` | `inksFor` per plate/theme (transparent → theme plate); mono palette sizes 5/8/20 with the transparent slot last; `medianCut` returns ≤ max colours, exact when distinct ≤ max |
-| unit | `test/export/gif/encode.test.ts` | `encodeGif` output starts `GIF89a`, ends `0x3B`, has the NETSCAPE loop block and N image descriptors; a small hand-written GIF **decoder in the test** (LZW decode ~30 lines) reads every frame back and composes deltas to the original planes; `mergeHolds` sums delays; `toDeltas` crops to the changed box |
+| unit | `test/export/gif/palette.test.ts` | `inksFor` per plate/theme (transparent → theme plate); mono palette sizes 8 / 20 with the transparent slot last; `medianCut` returns ≤ max colours, exact when distinct ≤ max |
+| unit | `test/export/gif/encode.test.ts` | `encodeGif` output starts `GIF89a`, ends `0x3B`, has the NETSCAPE loop block and N image descriptors; a small hand-written GIF **decoder in the test** (LZW decode ~30 lines) reads every frame back and composes deltas to the original planes; `deltaFrame` crops to the changed box (null when identical); `runGifJob` merges holds (delays sum) |
 | unit | `test/export/gif/compose.test.ts` | mono composition writes plate/ink/dim/cursor indices at the right pixels from a 2-glyph atlas; colour composition maps `fg+bg` cells and `CELL_FLAG_TRANSPARENT` like `rasterizePng` |
 | component | `test/components/gifDialog.test.tsx` | 5 radios with names; Glow `aria-disabled` for a colour render, Shimmer for no source; arrows skip disabled; Export calls the client with the selected animation and scale; progress bar `aria-valuenow` follows `onProgress`; Cancel aborts the signal and re-enables the controls; unmount aborts |
 | component | `test/pages/home/copy.test.ts` (unchanged) | chips = copy labels + `FORMATS` incl. `.gif`; `Home.test.tsx` chip count 8 → 9 |
