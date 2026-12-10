@@ -1,8 +1,7 @@
 import { type JSX, type RefObject, useRef } from "react";
 import { Link } from "../../app/Link.tsx";
-import { useMediaQuery, WIDE_QUERY } from "../../app/useMediaQuery.ts";
+import { BrandMark } from "../../brand/BrandMark.tsx";
 import { buttonClass } from "../../components/ui/Button.tsx";
-import { Mascot } from "../../mascot/Mascot.tsx";
 import { strings } from "../../strings.ts";
 import { colsOf } from "./modes.ts";
 import { useHeroProgress } from "./useHeroProgress.ts";
@@ -18,30 +17,26 @@ export function HomeHero(props: {
 }): JSX.Element {
   const h = strings.home;
   const { src, aspect, hero } = props.renders;
-  const wide = useMediaQuery(WIDE_QUERY);
   const track = useRef<HTMLDivElement>(null);
   const art = useRef<HTMLDivElement>(null);
   useHeroProgress(track, art, props.reduced);
   return (
     <section aria-labelledby="home-h1" className="mx-auto max-w-[1200px] px-4 md:px-6">
-      <div className="flex items-end justify-start gap-10 pt-10 md:pt-12">
-        <div className="min-w-0">
-          <p className={eyebrowClass}>{h.eyebrow}</p>
-          <h1 id="home-h1" className="mt-3 text-h1 text-balance md:text-display">
-            {h.h1}
-          </h1>
-          <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{h.sub}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/convert" className={buttonClass("primary", "md")}>
-              {h.cta}
-            </Link>
-            <Link href="/text" className={buttonClass("secondary", "md")}>
-              {h.ctaBanner}
-            </Link>
-          </div>
+      <div className="pt-10 md:pt-12">
+        <BrandMark className="hero-mark" />
+        <p className={`mt-5 md:mt-6 ${eyebrowClass}`}>{h.eyebrow}</p>
+        <h1 id="home-h1" className="mt-3 text-h1 text-balance md:text-display">
+          {h.h1}
+        </h1>
+        <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{h.sub}</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/convert" className={buttonClass("primary", "md")}>
+            {h.cta}
+          </Link>
+          <Link href="/text" className={buttonClass("secondary", "md")}>
+            {h.ctaBanner}
+          </Link>
         </div>
-        {/* Mounted only at lg+: a CSS-hidden instance would still claim the one animation lock. */}
-        {wide ? <Mascot mood="idle" size={64} className="-mt-10 shrink-0 text-[3.5px]" /> : null}
       </div>
       <div ref={track} className="hero-track">
         <div className="hero-sticky">

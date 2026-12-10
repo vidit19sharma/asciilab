@@ -331,11 +331,99 @@ test("7 reduced motion: fully developed hero, static scrollable strip of five", 
   await expect.poll(() => strip(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 });
 
-test("8 Glyph sits in the hero at 1280 px and is not mounted at 390 px", async ({ page }) => {
-  const glyph = page.locator('section[aria-labelledby="home-h1"] pre[data-mascot]');
-  await page.setViewportSize({ width: 1280, height: 800 });
+const heroMark = (page: Page): Locator => page.locator(".hero-mark");
+
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+] as const) {
+  test(`8 at ${width} px the [a.] mark sits above the h1, ink on its left edge; no Glyph on /`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await gotoAndSettle(page, "/");
+    await expect(heroMark(page)).toHaveText("[a.]");
+    await expect(heroMark(page)).toBeVisible();
+    const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const mark = await heroMark(page).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      // The box starts one side bearing (0.1845em) left of the bracket's ink.
+      return {
+        inkLeft: r.left + 0.1845 * Number.parseFloat(getComputedStyle(el).fontSize),
+        bottom: r.bottom,
+      };
+    });
+    expect(mark.bottom).toBeLessThanOrEqual(h1?.y ?? 0);
+    expect(Math.abs(mark.inkLeft - (h1?.x ?? 0))).toBeLessThan(1);
+    await expect(page.locator('pre[data-size="64"]')).toHaveCount(0);
+    await expect(page.locator("pre[data-mascot]")).toHaveCount(0);
+  });
+}
+
+test("8b the hero ASCII is accent ink; the strip tiles stay text ink", async ({ page }) => {
   await gotoAndSettle(page, "/");
-  await expect(glyph).toHaveCount(1);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(glyph).toHaveCount(0);
+  await expect(heroPre(page)).not.toBeEmpty({ timeout: 10_000 });
+  await expect(strip(page).locator("li:not([data-dup]) pre")).toHaveCount(5, { timeout: 10_000 });
+  const colours = await page.evaluate(() => {
+    const probe = (token: string): string => {
+      const el = document.createElement("i");
+      el.style.color = `var(${token})`;
+      document.body.append(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    };
+    const colour = (sel: string): string => {
+      const el = document.querySelector(sel);
+      return el === null ? "" : getComputedStyle(el).color;
+    };
+    return {
+      hero: colour(".hero-art pre"),
+      tile: colour("[data-strip] li pre"),
+      accent: probe("--accent"),
+      text: probe("--text"),
+    };
+  });
+  expect(colours.hero).toBe(colours.accent);
+  expect(colours.tile).toBe(colours.text);
+});
+
+test("8c the mark types in once (done by 400 ms) and its dot blinks every 8 s", async ({
+  page,
+}) => {
+  await gotoAndSettle(page, "/");
+  const runs = await heroMark(page).evaluate((el) =>
+    [...el.children].map((span) =>
+      span.getAnimations().map((a) => {
+        const t = a.effect?.getComputedTiming();
+        return {
+          delay: Number(t?.delay),
+          duration: Number(t?.duration),
+          iterations: t?.iterations,
+        };
+      }),
+    ),
+  );
+  expect(runs).toHaveLength(4);
+  for (const glyph of runs) {
+    const once = glyph.filter((a) => a.iterations === 1);
+    expect(once).toHaveLength(1);
+    expect((once[0]?.delay ?? 0) + (once[0]?.duration ?? 0)).toBeLessThanOrEqual(400);
+  }
+  expect(runs[2]?.filter((a) => a.iterations === Number.POSITIVE_INFINITY)).toEqual([
+    { delay: 400, duration: 8000, iterations: Number.POSITIVE_INFINITY },
+  ]);
+});
+
+test("8d reduced motion: the mark is static and fully drawn from the first frame", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await gotoAndSettle(page, "/");
+  const glyphs = heroMark(page).locator("span");
+  await expect(glyphs).toHaveCount(4);
+  for (const glyph of await glyphs.all()) {
+    await expect(glyph).toHaveCSS("animation-name", "none");
+    await expect(glyph).toHaveCSS("opacity", "1");
+  }
 });

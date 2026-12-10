@@ -536,7 +536,59 @@ body {
     --p: 1;
   }
 }
+/* Hero brand mark (spec §14.3): types in once, then the dot blinks every 8 s like a resting
+   cursor (3 % of the cycle, not an oscillation). Opacity and transform only, no overshoot. */
+@keyframes mark-type {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+@keyframes mark-dot {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.6);
+  }
+}
+@keyframes mark-blink {
+  0%,
+  97%,
+  100% {
+    opacity: 1;
+  }
+  98%,
+  99% {
+    opacity: 0.35;
+  }
+}
 @layer components {
+  /* Brackets as tall as the h1 capitals (0.94em brackets vs Geist's 0.71em caps at 44/56 px). */
+  .hero-mark {
+    display: block;
+    width: fit-content;
+    font-size: 33px;
+  }
+  @media (width >= 48rem) {
+    .hero-mark {
+      font-size: 42px;
+    }
+  }
+  .hero-mark > span {
+    animation: mark-type 160ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+  }
+  .hero-mark > :nth-child(2) {
+    animation-delay: 120ms;
+  }
+  /* Scales about the dot's own centre: 0.0835em above the baseline, 77.6 % down its 1em box. */
+  .hero-mark > :nth-child(3) {
+    transform-origin: 50% 77.6%;
+    animation:
+      mark-dot 160ms cubic-bezier(0.2, 0.8, 0.2, 1) 180ms both,
+      mark-blink 8s ease-in-out 400ms infinite;
+  }
+  .hero-mark > :nth-child(4) {
+    animation-delay: 240ms;
+  }
   /* A size container, so the art box letterboxes any aspect inside it (D9). */
   .art-frame {
     container-type: size;
@@ -616,8 +668,15 @@ body {
   .hero-art[data-art] > img {
     clip-path: inset(0 0 0 calc(var(--p) * 100%));
   }
+  /* The home hero's ink is the accent (§14.4: 11.7:1 dark, 4.8:1 light); the strip keeps --text. */
   .hero-art > pre {
+    color: var(--accent);
     clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0);
+  }
+  @media (prefers-contrast: more) {
+    .hero-art > pre {
+      color: var(--text);
+    }
   }
 }
 /* Native scroll timeline: --p follows the track 1:1 (linear, no easing on a scrubbed value). */
@@ -634,8 +693,12 @@ body {
     }
   }
 }
-/* No track, no scrub: the ASCII cross-fades in over the image, fully developed (§5.5). */
+/* No track, no scrub: the ASCII cross-fades in over the image, fully developed (§5.5).
+   The brand mark is drawn whole from the first frame and never blinks (§14.3). */
 @media (prefers-reduced-motion: reduce) {
+  .hero-mark > span {
+    animation: none;
+  }
   .hero-track {
     height: auto;
   }

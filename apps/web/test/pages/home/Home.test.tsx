@@ -271,9 +271,9 @@ test("reduced motion: five tiles, no hidden copy, no Pause button, all renders s
   expect(renders).toBe(6);
 });
 
-test("wide screens get exactly one Glyph, 64 cols, in the hero", () => {
+test("wide screens: the hero carries the [a.] mark and no Glyph (spec §14.3)", () => {
   stubMedia({ wide: true, reduced: false });
   mount();
-  expect(host.querySelectorAll("pre[data-mascot]")).toHaveLength(1);
-  expect(q('section[aria-labelledby="home-h1"] pre[data-mascot]')?.dataset.size).toBe("64");
+  expect(host.querySelectorAll("pre[data-mascot]")).toHaveLength(0);
+  expect(q('section[aria-labelledby="home-h1"] .brand-mark')?.textContent).toBe("[a.]");
 });

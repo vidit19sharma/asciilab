@@ -47,6 +47,16 @@ test("after the render: a hidden <pre>, the clip marker and its grid width", () 
   expect(art()?.style.getPropertyValue("--ar")).toBe("0.75");
 });
 
+test("the [a.] mark leads the intro, before the eyebrow and the h1", () => {
+  mount(base);
+  const mark = host.querySelector(".brand-mark");
+  expect(mark?.classList.contains("hero-mark")).toBe(true);
+  expect(mark?.getAttribute("aria-hidden")).toBe("true");
+  expect(mark?.textContent).toBe("[a.]");
+  const intro = [...host.querySelectorAll(".brand-mark, p, h1")];
+  expect(intro.slice(0, 3).map((e) => e.tagName)).toEqual(["SPAN", "P", "H1"]);
+});
+
 test("both CTAs are links, the converter first", () => {
   mount(base);
   const hrefs = [...host.querySelectorAll("a")].map((a) => a.getAttribute("href"));
