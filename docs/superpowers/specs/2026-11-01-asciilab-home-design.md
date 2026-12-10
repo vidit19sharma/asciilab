@@ -464,15 +464,15 @@ The product owner picked logo direction 3 of the mockup gallery (`.omo/mock/logo
 - Live text wherever the app draws it (header, footer, home hero), never an SVG there: `<BrandMark>` (`src/brand/BrandMark.tsx`) renders `<span class="brand-mark" aria-hidden="true">` with four child `<span>`s in order; the dot span carries `text-accent`. It is decorative: the wordmark text or the page's h1 carries the name.
 - Each glyph is an inline-block (so it can animate). Spacing is optical and em-based, so it scales with the font size: the three ink gaps are equal at 0.125em, set as inline-end margins on the preceding glyph (`[` −0.066em, `a` −0.156em, `.` −0.217em; the monospace cells alone would leave 0.19 / 0.28 / 0.34em, which lets the `]` drift off). The left bracket's side bearing is cancelled (`margin-inline-start: −0.1845em`), so its ink sits on the text edge it aligns with. `letter-spacing: 0` (the header link's tracking must not leak in), ligatures off, `line-height: 1`, no wrapping.
 - Geometry (font units, 1000/em): bracket ink from −0.11em to 0.83em around the baseline (0.94em tall, centre 0.36em above the baseline), `a` x-height 0.55em, dot 0.187em square.
-- Minimum size: 24px wide (13px font size as live text, a 24px tile as an icon). Smaller than that, the `a` stops reading and the mark is drawn as `[.]` (the 16px favicon, §14.5).
+- Minimum size: 24px wide (12.5px font size as live text, a 24px tile as an icon). Smaller than that, the `a` stops reading and the mark is drawn as `[.]` (the 16px favicon, §14.5).
 
 ### 14.2 Lockup: header and footer
 
 - `[a.]` + `asciilab` (Geist 600, 17px, −0.02em). The wordmark's trailing green dot is removed everywhere (header and footer): the dot now lives inside the brackets, so the page never shows two dots or two wordmark forms. `strings.wordmarkDot` stays (append-only keys) but is unused.
-- Mark at 13px on the wordmark's baseline: its brackets are as tall as the wordmark's ascenders (12.2 vs 12.1px), which puts the bracket centre on the wordmark's x-height centre (measured in Chromium: 0.14px off, below a device pixel). The brackets descend 1.4px below the baseline, as brackets do in running text; no extra nudge.
-- Gap: 5px of margin after the mark's box, about 8px ink to ink once the `]` side bearing (2.4px) and the `a`'s (0.7px) are added: a little more than a word space, so it reads as a lockup, not as typed text.
+- Mark at 15px: its 1.9px stems match the 17px wordmark's weight (13px, the cap-height size of the mockup, read underweight next to it, worst in light). Dropped 0.057em from the shared baseline (`vertical-align`), its bracket centre sits on the wordmark's x-height centre (measured in Chromium: 0.02px off). The brackets then span 2.5px below the baseline to 0.5px under the ascender line, the band brackets occupy in running text.
+- Gap: 4px of margin after the mark's box, about 7.4px ink to ink once the `]` side bearing (2.8px) and the `a`'s (0.7px) are added: more than a word space, so it reads as a lockup, not as typed text.
 - Static: the header and footer marks never animate. The header link keeps `href="/"`, the 44px hit area and the press scale; its accessible name stays "asciilab" (the mark is `aria-hidden`).
-- Phones: below `md` (768px) the header privacy link is hidden (`hidden md:inline-flex`); the privacy link stays in the footer. That frees the 44px the mark needs at 390px with room to spare (measured in §14.7).
+- Phones: below `md` (768px) the header privacy link is hidden (`hidden md:inline-flex`); the privacy link stays in the footer. That frees the 44px the mark needs. Measured: at 390px the last control ends at 374 (the gutter) with 28px of slack in the row; 13px at 375; at 360 the row is 1.7px over its slack (inside the gutter, still on screen), where the shipped header was 18px over.
 
 ### 14.3 Home hero
 

@@ -10,14 +10,37 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-test("renders the wordmark and image workspace at /convert", () => {
+/** What assistive tech reads: the text outside `aria-hidden` subtrees. */
+function spokenText(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return copy.textContent ?? "";
+}
+
+test("renders the [a.] asciilab lockup and image workspace at /convert", () => {
   window.history.replaceState(null, "", "/convert");
   deps.fetch = () => new Promise(() => undefined);
   const container = document.createElement("div");
   const root = createRoot(container);
   act(() => root.render(<App />));
-  expect(container.querySelector("header a")?.textContent).toBe("asciilab.");
+  const home = container.querySelector("header a");
+  expect(home?.getAttribute("href")).toBe("/");
+  expect(home?.querySelector(".brand-mark")?.textContent).toBe("[a.]");
+  expect(spokenText(home as Element)).toBe("asciilab");
   expect(container.querySelector('[data-mount="image-workspace"]')).not.toBeNull();
+  act(() => root.unmount());
+});
+
+test("the header privacy dot is hidden below md (the footer keeps the link)", () => {
+  window.history.replaceState(null, "", "/convert");
+  deps.fetch = () => new Promise(() => undefined);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => root.render(<App />));
+  const privacy = container.querySelector<HTMLAnchorElement>('header a[href="/privacy"]');
+  expect(privacy?.classList.contains("hidden")).toBe(true);
+  expect(privacy?.classList.contains("md:inline-flex")).toBe(true);
+  expect(container.querySelector('footer a[href="/privacy"]')).not.toBeNull();
   act(() => root.unmount());
 });
 

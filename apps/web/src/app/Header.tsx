@@ -1,6 +1,7 @@
 import { GithubLogo, type Icon, Monitor, Moon, Question, Sun } from "@phosphor-icons/react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { type JSX, useRef } from "react";
+import { BrandLockup } from "../brand/BrandMark.tsx";
 import { ShortcutsDialog } from "../components/ShortcutsDialog.tsx";
 import { IconButton } from "../components/ui/Button.tsx";
 import { appStore, useAppStore } from "../state/store.ts";
@@ -29,12 +30,8 @@ export function Header(props: { route: Route }): JSX.Element {
   return (
     <header className="material-bar scroll-edge sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:gap-6 md:px-6">
-        <Link
-          href="/"
-          className={`inline-flex h-11 items-center text-[17px] font-semibold tracking-[-0.02em] text-text ${press}`}
-        >
-          {strings.wordmark}
-          <span className="text-accent">{strings.wordmarkDot}</span>
+        <Link href="/" className={`inline-flex h-11 items-center ${press}`}>
+          <BrandLockup />
         </Link>
         <Tabs.Root value={tab} activationMode="manual">
           <Tabs.List
@@ -60,9 +57,10 @@ export function Header(props: { route: Route }): JSX.Element {
           </Tabs.List>
         </Tabs.Root>
         <div className="ml-auto flex items-center gap-0">
+          {/* Phones: the mark needs this 44 px; privacy stays one tap away in the footer. */}
           <Link
             href="/privacy"
-            className={`group inline-flex h-11 min-w-11 items-center justify-center text-caption text-text-2 hover:text-text ${press}`}
+            className={`group hidden h-11 min-w-11 items-center justify-center text-caption text-text-2 hover:text-text md:inline-flex ${press}`}
           >
             <span className="inline-flex items-center gap-2 rounded-full md:h-8 md:border md:border-line md:bg-surface-2 md:px-3">
               <span

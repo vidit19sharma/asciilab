@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from "react";
+import { BrandLockup } from "../brand/BrandMark.tsx";
 import { GLYPH_MARK } from "../mascot/frames.ts";
 import { strings } from "../strings.ts";
 import { Link } from "./Link.tsx";
@@ -28,10 +29,9 @@ export function Footer(): JSX.Element {
         <div className="flex flex-col gap-2">
           <Link
             href="/"
-            className="self-start pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-[17px] font-semibold tracking-[-0.02em] text-text"
+            className="self-start pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
           >
-            {strings.wordmark}
-            <span className="text-accent">{strings.wordmarkDot}</span>
+            <BrandLockup />
           </Link>
           <p className="max-w-[40ch] text-text-2">{f.promise}</p>
           <pre aria-hidden="true" className="mascot-mark mt-4 text-[11px]">

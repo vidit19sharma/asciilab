@@ -24,6 +24,14 @@ afterEach(() => {
   host.remove();
 });
 
+test("the footer's home link is the [a.] asciilab lockup, no trailing dot", () => {
+  mount(<Footer />);
+  const home = host.querySelector('a[href="/"]');
+  const mark = home?.querySelector(".brand-mark");
+  expect(mark?.textContent).toBe("[a.]");
+  expect(home?.textContent).toBe("[a.]asciilab");
+});
+
 test("the footer signs off with the typographic mark", () => {
   mount(<Footer />);
   const mark = host.querySelector<HTMLPreElement>("pre.mascot-mark");

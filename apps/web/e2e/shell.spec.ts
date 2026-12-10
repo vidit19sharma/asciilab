@@ -15,13 +15,41 @@ test.afterEach(() => {
   expect(violations).toEqual([]);
 });
 
-test("header shows wordmark, tabs and privacy badge", async ({ page }) => {
+test("header shows the [a.] asciilab lockup, tabs and privacy badge", async ({ page }) => {
   await gotoAndSettle(page, "/convert");
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "asciilab" })).toBeVisible();
+  const home = header.getByRole("link", { name: "asciilab", exact: true });
+  await expect(home).toBeVisible();
+  await expect(home).toHaveAttribute("href", "/");
+  await expect(home.locator(".brand-mark")).toHaveText("[a.]");
+  await expect(home).toHaveText("[a.]asciilab");
   await expect(header.getByRole("tab", { name: "Image" })).toHaveAttribute("aria-selected", "true");
   await expect(header.getByRole("tab", { name: "Text" })).toBeVisible();
   await expect(header.getByText("Runs on your device. Nothing is uploaded.")).toBeVisible();
+});
+
+test("at 390 px the header fits with room to spare; the privacy dot returns at md", async ({
+  page,
+}) => {
+  const privacy = page.getByRole("banner").locator('a[href="/privacy"]');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoAndSettle(page, "/convert");
+  await expect(privacy).toBeHidden();
+  const fit = await page.locator("header").evaluate((header) => {
+    const row = header.firstElementChild as HTMLElement;
+    const tabs = row.querySelector('[role="tablist"]')?.getBoundingClientRect();
+    const trailing = row.lastElementChild?.getBoundingClientRect();
+    const controls = [...row.querySelectorAll("a, button")].filter((el) => el.checkVisibility());
+    return {
+      right: Math.max(...controls.map((el) => el.getBoundingClientRect().right)),
+      // ml-auto hides the slack: it is the trailing group's offset beyond the row's gap-3.
+      spare: (trailing?.left ?? 0) - (tabs?.right ?? 0) - 12,
+    };
+  });
+  expect(fit.right).toBeLessThanOrEqual(390 - 16); // inside the 16 px gutter
+  expect(fit.spare).toBeGreaterThanOrEqual(8);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(privacy).toBeVisible();
 });
 
 test("tabs control the existing #main region", async ({ page }) => {
