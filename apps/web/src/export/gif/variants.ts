@@ -30,10 +30,16 @@ export async function renderVariants(
     const out: CellBuffer[] = [];
     for (let i = 0; i < SHIMMER_SEEDS; i++) {
       signal?.throwIfAborted();
-      const cells = await client.render(i === 0 ? frame : null, {
-        ...shimmerOptions(options, i),
-        cols,
-      });
+      let cells: CellBuffer | null;
+      try {
+        cells = await client.render(i === 0 ? frame : null, {
+          ...shimmerOptions(options, i),
+          cols,
+        });
+      } catch (err) {
+        signal?.throwIfAborted(); // the abort's dispose killed this render: report the abort
+        throw err;
+      }
       signal?.throwIfAborted();
       if (cells === null) return null;
       out.push(cells);

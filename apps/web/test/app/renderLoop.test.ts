@@ -275,3 +275,30 @@ test("new live pixels keep the error of a failed source load", async () => {
     error: strings.errors.decode("b.png"),
   });
 });
+
+test("a failed load after a render error keeps its error through the next quiet render", async () => {
+  reply = () => Promise.reject(new WorkerCrashError("boom"));
+  notifyPixels();
+  await settle();
+  expect(appStore.getState().error).toBe(strings.errors.workerCrash);
+  deps.fromBlob = () => Promise.reject(new Error("decode"));
+  await loadBlob(new Blob(), "b.png");
+  reply = () => Promise.resolve(createCellBuffer(3, 2));
+  notifyPixels();
+  await settle();
+  expect(calls).toHaveLength(3);
+  expect(appStore.getState()).toMatchObject({
+    status: "error",
+    error: strings.errors.decode("b.png"),
+  });
+});
+
+test("a render error clears on the next quiet render", async () => {
+  reply = () => Promise.reject(new WorkerCrashError("boom"));
+  notifyPixels();
+  await settle();
+  reply = () => Promise.resolve(createCellBuffer(3, 2));
+  notifyPixels();
+  await settle();
+  expect(appStore.getState()).toMatchObject({ status: "idle", error: null });
+});

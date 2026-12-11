@@ -67,7 +67,8 @@ export function startRenderLoop(): () => void {
   // worker-queue wait. Changes during a render mark it dirty and run once it settles.
   let inFlight = false;
   let dirty = false;
-  /** The shown error came from this loop (not a source load), so a later render clears it. */
+  /** The shown error is this loop's own (set by its catch, untouched since), so a later
+   * render clears it. */
   let renderFailed = false;
 
   /** Aspect is size-invariant for a monospace font, so measure at a fixed reference size. */
@@ -125,8 +126,8 @@ export function startRenderLoop(): () => void {
       }
     } catch (err) {
       if (stale()) return;
-      renderFailed = true;
       appStore.getState().setRuntime({ status: "error", error: errorMessage(err) });
+      renderFailed = true; // after the write: the store listener drops it on any other write
     } finally {
       inFlight = false;
       if (dirty && live) {
@@ -155,7 +156,11 @@ export function startRenderLoop(): () => void {
   // Warm: spawn the worker now so its script downloads in parallel with the first decode.
   // Environments without workers (happy-dom) create the client on first render as before.
   if (typeof Worker === "function") getClient();
-  const unsubStore = appStore.subscribe(onChange);
+  const unsubStore = appStore.subscribe((s, prev) => {
+    // Someone else rewrote status/error (a load, clear, camera): the loop no longer owns it.
+    if (s.status !== prev.status || s.error !== prev.error) renderFailed = false;
+    onChange();
+  });
   const unsubFrame = subscribeFrame(onChange);
   onChange();
   return () => {
