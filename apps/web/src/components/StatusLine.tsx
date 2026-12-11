@@ -19,6 +19,7 @@ export function StatusLine(): JSX.Element {
   const notice = useAppStore(activeNotice);
   const error = useAppStore(activeError);
   const isImageTab = useAppStore((s) => s.tab === "image");
+  const live = useAppStore((s) => s.camera === "live");
   const parts: string[] = [];
   if (cells !== null) parts.push(strings.status.line(cells.cols, cells.rows, label, renderMs ?? 0));
   if (status === "loading") parts.push(strings.status.loading);
@@ -27,7 +28,7 @@ export function StatusLine(): JSX.Element {
   return (
     <div className="flex min-h-5 flex-col px-1">
       <div
-        aria-live="polite"
+        aria-live={live ? "off" : "polite"}
         title={notice === null ? readout : `${readout} · ${notice}`}
         className="flex flex-wrap items-center gap-x-3 gap-y-1 text-readout text-text-2"
         data-testid="status"

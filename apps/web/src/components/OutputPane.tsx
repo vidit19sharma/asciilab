@@ -88,6 +88,7 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
   const isBanner = variant === "banner";
   const cells = useAppStore(activeCells);
   const offerDemo = useAppStore((s) => s.tab === "image" && s.source === null);
+  const live = useAppStore((s) => s.camera === "live");
   const plainText = useAppStore((s) => s.plainText);
   const mode = useAppStore((s) => s.settings.options.mode);
   const background = useAppStore((s) => s.settings.options.background);
@@ -218,7 +219,11 @@ export function OutputPane(props: { variant?: OutputVariant }): JSX.Element {
           id="output"
           ref={outRef}
           role="img"
-          aria-label={strings.output.ariaLabel(cells?.cols ?? 0, cells?.rows ?? 0)}
+          aria-label={
+            live
+              ? strings.camera.preview
+              : strings.output.ariaLabel(cells?.cols ?? 0, cells?.rows ?? 0)
+          }
           data-mode={mode}
           hidden={plainText || empty}
           className={preClass}

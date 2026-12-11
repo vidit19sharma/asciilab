@@ -3,6 +3,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import { clear, loadBlob, loadDemo, loadUrl } from "../app/controller.ts";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
+import { CameraAnnouncer, CameraButton, CameraStrip, useStopCameraOnLeave } from "./CameraBar.tsx";
 import { Button, IconButton } from "./ui/Button.tsx";
 
 const TEXT_INPUTS = new Set(["text", "url", "search", "email", "password", "number"]);
@@ -84,6 +85,8 @@ export function SourcePanel(): JSX.Element {
   const inputRef = useRef<HTMLInputElement>(null);
   const [urlOpen, setUrlOpen] = useState(false);
   usePasteToLoad();
+  useStopCameraOnLeave();
+  const cameraOn = useAppStore((s) => s.camera === "requesting" || s.camera === "live");
   const pick = (): void => inputRef.current?.click();
   const downscaled = source !== null && source.width !== source.originalWidth;
   // Both states keep the same footprint (64px desktop row, two rows on phones) so the demo
@@ -119,7 +122,9 @@ export function SourcePanel(): JSX.Element {
           e.currentTarget.value = "";
         }}
       />
-      {source === null ? (
+      {cameraOn ? (
+        <CameraStrip />
+      ) : source === null ? (
         <>
           <span className="grid size-12 shrink-0 place-items-center rounded-10 bg-surface-2 text-text-2">
             <ImageSquare size={24} aria-hidden="true" />
@@ -131,6 +136,7 @@ export function SourcePanel(): JSX.Element {
               {strings.output.loadDemo}
             </Button>
             <Button onClick={pick}>{strings.source.choose}</Button>
+            <CameraButton />
             <IconButton
               label={strings.source.fromUrl}
               icon={<Link size={16} weight="bold" aria-hidden="true" />}
@@ -169,11 +175,13 @@ export function SourcePanel(): JSX.Element {
             <Button variant="ghost" onClick={clear}>
               {strings.source.clear}
             </Button>
+            <CameraButton />
             {urlToggle}
           </div>
         </>
       )}
       <span aria-hidden="true" className="hidden h-8 w-px bg-line 2xl:block" />
+      <CameraAnnouncer />
       <UrlForm open={urlOpen} />
     </section>
   );

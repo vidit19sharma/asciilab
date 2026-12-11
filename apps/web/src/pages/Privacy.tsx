@@ -12,6 +12,7 @@ export function Privacy(): JSX.Element {
       <h2 className="mt-12 text-h3">{s.sections.device}</h2>
       <p className="mt-3">{s.local}</p>
       <p className="mt-3">{s.nothing}</p>
+      <p className="mt-3">{strings.camera.privacy}</p>
       <h2 className="mt-10 text-h3">{s.sections.url}</h2>
       <p className="mt-3">{s.urlCaveat}</p>
       <h2 className="mt-10 text-h3">{s.sections.analytics}</h2>
