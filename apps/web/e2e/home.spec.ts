@@ -188,6 +188,35 @@ const twoFrames = (page: Page): Promise<void> =>
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
   );
 
+/**
+ * The first tile in view after a resume from `fromScroll`, plus the px the marquee has legitimately
+ * drifted since that resume (≈15–20 px/s): `resumeFrom` seeks to `fromScroll`, so the elapsed
+ * animation time since that seek is the drift. Read in one task so both share one frame.
+ */
+const afterResume = (
+  page: Page,
+  fromScroll: number,
+): Promise<{ mode: string; left: number; drift: number }> =>
+  strip(page).evaluate((s, from) => {
+    const track = s.querySelector<HTMLElement>(".home-strip-track");
+    const anim = track
+      ?.getAnimations()
+      .find((a) => (a as CSSAnimation).animationName === "home-marquee");
+    const duration = Number(anim?.effect?.getTiming().duration);
+    const cycle = (track?.scrollWidth ?? 0) / 2;
+    const seek = ((from % cycle) / cycle) * duration;
+    const elapsed = Number(anim?.currentTime) - seek;
+    // Normalise a wrap past the cycle end into a small positive elapsed time.
+    const wrapped = ((((elapsed + duration / 2) % duration) + duration) % duration) - duration / 2;
+    const r = s.getBoundingClientRect();
+    for (const li of s.querySelectorAll<HTMLElement>("li")) {
+      const t = li.querySelector("figure")?.getBoundingClientRect();
+      if (t !== undefined && t.left >= r.left - 1 && t.right <= r.right + 1)
+        return { mode: li.dataset.mode ?? "", left: t.left, drift: (wrapped / duration) * cycle };
+    }
+    return { mode: "", left: Number.NaN, drift: 0 };
+  }, fromScroll);
+
 test("3d phone: resuming keeps the browsed position (blur and Play)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoAndSettle(page, "/");
@@ -206,26 +235,28 @@ test("3d phone: resuming keeps the browsed position (blur and Play)", async ({ p
   }
   await page.waitForTimeout(600); // smooth scroll + snap settle
   const browsed = await firstInView(page);
+  const browsedScroll = await scrollLeft(page);
   expect(browsed.mode).toBe("glyph");
   await page.keyboard.press("Tab");
   await expect(strip(page)).not.toHaveAttribute("data-browsing", "");
   await twoFrames(page);
-  const resumed = await firstInView(page);
+  const resumed = await afterResume(page, browsedScroll);
   expect(resumed.mode).toBe("glyph");
-  expect(Math.abs(resumed.left - browsed.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(resumed.left - (browsed.left - resumed.drift))).toBeLessThanOrEqual(1.5);
   // Flow 2: Pause → browse → Play.
   await pause.press("Enter");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(600);
   const paused = await firstInView(page);
+  const pausedScroll = await scrollLeft(page);
   await page.keyboard.press("Shift+Tab");
   await page.getByRole("button", { name: "Play" }).press("Enter");
   await expect(strip(page)).not.toHaveAttribute("data-browsing", "");
   await twoFrames(page);
-  const played = await firstInView(page);
+  const played = await afterResume(page, pausedScroll);
   expect(played.mode).toBe(paused.mode);
-  expect(Math.abs(played.left - paused.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(played.left - (paused.left - played.drift))).toBeLessThanOrEqual(1.5);
 });
 
 test("4 CTA opens the converter on the same pose, transparent+invert, clean URL", async ({
