@@ -11,7 +11,16 @@ const config: PlaywrightTestConfig = defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: "http://127.0.0.1:4173", trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Camera e2e (spec 2026-11-02 §9): a synthetic moving test pattern, permission auto-granted.
+        launchOptions: {
+          args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+        },
+      },
+    },
     { name: "webkit", use: devices["Desktop Safari"] },
   ],
   webServer: {
