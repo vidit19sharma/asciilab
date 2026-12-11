@@ -3,7 +3,14 @@ import { type JSX, useEffect, useRef, useState } from "react";
 import { clear, loadBlob, loadDemo, loadUrl } from "../app/controller.ts";
 import { useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { CameraAnnouncer, CameraButton, CameraStrip, useStopCameraOnLeave } from "./CameraBar.tsx";
+import {
+  CameraAnnouncer,
+  CameraButton,
+  CameraStrip,
+  useCameraError,
+  useCameraFocus,
+  useStopCameraOnLeave,
+} from "./CameraBar.tsx";
 import { Button, IconButton } from "./ui/Button.tsx";
 
 const TEXT_INPUTS = new Set(["text", "url", "search", "email", "password", "number"]);
@@ -79,32 +86,47 @@ function UrlForm(props: { open: boolean }): JSX.Element {
 const strip =
   "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-14 border bg-surface p-2 transition-[border-color,background-color] duration-180 ease-out group-data-dragover/drop:border-accent group-data-dragover/drop:bg-accent-soft";
 
+const linkIcon = <Link size={16} weight="bold" aria-hidden="true" />;
+
+/** One line under the strip's title; replaces the size readout while it shows. */
+function ErrorCaption(props: { text: string }): JSX.Element {
+  return (
+    <p className="truncate text-caption text-danger" title={props.text}>
+      {props.text}
+    </p>
+  );
+}
+
 /** The source strip: what is loaded, how to replace it, and every way to load another image. */
 export function SourcePanel(): JSX.Element {
   const source = useAppStore((s) => s.source);
+  const sectionRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [urlOpen, setUrlOpen] = useState(false);
   usePasteToLoad();
   useStopCameraOnLeave();
+  useCameraFocus(sectionRef);
+  const cameraError = useCameraError();
   const cameraOn = useAppStore((s) => s.camera === "requesting" || s.camera === "live");
   const pick = (): void => inputRef.current?.click();
+  const toggleUrl = (): void => setUrlOpen(!urlOpen);
   const downscaled = source !== null && source.width !== source.originalWidth;
-  // Both states keep the same footprint (64px desktop row, two rows on phones) so the demo
-  // autoload does not shift the stage.
-  const urlToggle = (
-    <Button
-      variant="ghost"
+  // Every state keeps the same footprint (64px desktop row, two rows on phones) so the demo
+  // autoload and the camera do not shift the stage.
+  const urlIconButton = (className: string): JSX.Element => (
+    <IconButton
+      label={strings.source.fromUrl}
+      icon={linkIcon}
+      size="sm"
       aria-expanded={urlOpen}
-      onClick={() => setUrlOpen(!urlOpen)}
-      className="lg:hidden"
-    >
-      <Link size={16} weight="bold" aria-hidden="true" />
-      {strings.source.fromUrl}
-    </Button>
+      onClick={toggleUrl}
+      className={className}
+    />
   );
 
   return (
     <section
+      ref={sectionRef}
       aria-label={strings.source.heading}
       className={`${strip} ${source === null ? "border-dashed border-line-strong" : "border-line"}`}
     >
@@ -129,7 +151,12 @@ export function SourcePanel(): JSX.Element {
           <span className="grid size-12 shrink-0 place-items-center rounded-10 bg-surface-2 text-text-2">
             <ImageSquare size={24} aria-hidden="true" />
           </span>
-          <p className="min-w-0 flex-1 basis-40 text-label text-text">{strings.output.empty}</p>
+          <div className="flex min-w-0 flex-1 basis-40 flex-col">
+            <p className={`text-label text-text ${cameraError === null ? "" : "truncate"}`}>
+              {strings.output.empty}
+            </p>
+            {cameraError !== null && <ErrorCaption text={cameraError} />}
+          </div>
           {/* Keyed apart: reusing one node for both groups reports their swap as a layout shift. */}
           <div key="start" className="flex flex-wrap items-center gap-2">
             <Button variant="primary" onClick={() => void loadDemo()}>
@@ -137,14 +164,7 @@ export function SourcePanel(): JSX.Element {
             </Button>
             <Button onClick={pick}>{strings.source.choose}</Button>
             <CameraButton />
-            <IconButton
-              label={strings.source.fromUrl}
-              icon={<Link size={16} weight="bold" aria-hidden="true" />}
-              size="sm"
-              aria-expanded={urlOpen}
-              onClick={() => setUrlOpen(!urlOpen)}
-              className="lg:hidden"
-            />
+            {urlIconButton("lg:hidden")}
           </div>
         </>
       ) : (
@@ -164,19 +184,32 @@ export function SourcePanel(): JSX.Element {
             <p className="truncate text-label text-text" title={source.name}>
               {source.name}
             </p>
-            <p className="truncate text-readout text-text-2">
-              {strings.source.size(source.width, source.height)}
-              {downscaled &&
-                ` (${strings.source.original(source.originalWidth, source.originalHeight)})`}
-            </p>
+            {cameraError === null ? (
+              <p className="truncate text-readout text-text-2">
+                {strings.source.size(source.width, source.height)}
+                {downscaled &&
+                  ` (${strings.source.original(source.originalWidth, source.originalHeight)})`}
+              </p>
+            ) : (
+              <ErrorCaption text={cameraError} />
+            )}
           </div>
-          <div key="loaded" className="flex items-center gap-1">
+          <div key="loaded" className="flex flex-wrap items-center gap-1">
             <Button onClick={pick}>{strings.source.replace}</Button>
             <Button variant="ghost" onClick={clear}>
               {strings.source.clear}
             </Button>
             <CameraButton />
-            {urlToggle}
+            {urlIconButton("sm:hidden")}
+            <Button
+              variant="ghost"
+              aria-expanded={urlOpen}
+              onClick={toggleUrl}
+              className="max-sm:hidden lg:hidden"
+            >
+              {linkIcon}
+              {strings.source.fromUrl}
+            </Button>
           </div>
         </>
       )}

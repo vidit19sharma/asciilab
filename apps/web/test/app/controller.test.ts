@@ -392,3 +392,48 @@ test("stopCamera while permission is pending disposes the camera once it opens",
   await started;
   expect([cam.disposed, hasFrame(), appStore.getState().camera]).toEqual([1, false, "off"]);
 });
+
+test("stopCamera while permission is pending keeps the image already showing", async () => {
+  const img = fakeSource();
+  deps.fromBlob = () => Promise.resolve(img);
+  await loadBlob(new Blob(), "a.png");
+  const cam = fakeLive();
+  let open: (s: typeof cam) => void = () => undefined;
+  deps.openCamera = () => new Promise((resolve) => (open = resolve));
+  const started = startCamera();
+  stopCamera();
+  expect(appStore.getState()).toMatchObject({ camera: "off", status: "idle", source: img.info });
+  open(cam);
+  await started;
+  expect([cam.disposed, img.disposed, appStore.getState().camera]).toEqual([1, 0, "off"]);
+  expect(getFrame()).toBe(img.current());
+});
+
+test("a capture that fails to decode stops the frozen camera and keeps the error", async () => {
+  const cam = fakeLive();
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  deps.fromBlob = () => Promise.reject(new Error("decode"));
+  await capture();
+  expect([cam.disposed > 0, hasFrame()]).toEqual([true, false]);
+  expect(appStore.getState()).toMatchObject({
+    camera: "off",
+    status: "error",
+    error: strings.errors.decode(strings.camera.name),
+  });
+});
+
+test("a camera switch that fails to open stops the old camera and keeps the error", async () => {
+  const cam = fakeLive("a");
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  deps.openCamera = () =>
+    Promise.reject(new SourceError("camera-busy", strings.camera.errors.busy));
+  await switchCamera();
+  expect([cam.disposed > 0, hasFrame()]).toEqual([true, false]);
+  expect(appStore.getState()).toMatchObject({
+    camera: "off",
+    status: "error",
+    error: strings.camera.errors.busy,
+  });
+});

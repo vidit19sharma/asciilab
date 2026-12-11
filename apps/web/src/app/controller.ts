@@ -214,6 +214,7 @@ export async function capture(): Promise<void> {
   const blob = await cam.snapshot();
   const name = strings.camera.name;
   await load(() => deps.fromBlob(blob, name), name, "capture");
+  if (liveSource() === cam) stopAfterFailure(); // the snapshot froze it; the decode failed
 }
 
 export const resumeCamera = (): Promise<void> => startCamera(cameraDevice);
@@ -227,7 +228,9 @@ export async function switchCamera(): Promise<void> {
   cam.dispose();
   await startCamera(next);
   const now = liveSource();
-  if (now !== null) setMirror(now.facing !== "environment");
+  if (now === cam)
+    stopAfterFailure(); // the next camera failed to open
+  else if (now !== null) setMirror(now.facing !== "environment");
 }
 
 export function setMirror(on: boolean): void {
@@ -235,7 +238,19 @@ export function setMirror(on: boolean): void {
   liveSource()?.setMirror(on);
 }
 
-/** Leaving the converter (unmount, pagehide): a live or pending camera stops and the stage clears. */
+/** Stop, or leaving the converter (unmount, pagehide): a live camera stops and the stage clears;
+ * a pending one is cancelled (disposed when it opens) and the image already showing stays. */
 export function stopCamera(): void {
-  if (liveSource() !== null || appStore.getState().camera === "requesting") clear();
+  if (liveSource() !== null) clear();
+  else if (appStore.getState().camera === "requesting") {
+    loadToken++;
+    appStore.getState().setRuntime({ camera: "off", status: "idle" });
+  }
+}
+
+/** A frozen camera is left on stage: stop it, but keep the error that explains why. */
+function stopAfterFailure(): void {
+  const { error } = appStore.getState();
+  stopCamera();
+  appStore.getState().setRuntime({ status: "error", error });
 }

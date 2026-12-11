@@ -12,13 +12,15 @@ let ops: string[];
 let rafCb: ((t: number) => void) | null;
 let hidden: boolean;
 let asked: MediaStreamConstraints[];
-let track: { stopped: boolean; stop(): void; getSettings(): MediaTrackSettings };
+let track: { stops: number; stopped: boolean; stop(): void; getSettings(): MediaTrackSettings };
 let signals: number;
 
 function withStream(settings: MediaTrackSettings = { deviceId: "a", facingMode: "user" }): void {
   track = {
+    stops: 0,
     stopped: false,
     stop() {
+      this.stops++;
       this.stopped = true;
     },
     getSettings: () => settings,
@@ -154,7 +156,7 @@ test("dispose stops the tracks and the ticker, is idempotent, and keeps the last
   cam.dispose();
   cam.dispose();
   ops = [];
-  expect([track.stopped, rafCb, cam.current(), ops]).toEqual([true, null, last, []]);
+  expect([track.stops, rafCb, cam.current(), ops]).toEqual([1, null, last, []]);
 });
 
 test("snapshot stops ticking and resolves to the canvas PNG", async () => {

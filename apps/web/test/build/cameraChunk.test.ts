@@ -19,6 +19,13 @@ test("CameraSource is only ever imported dynamically (its own lazy chunk)", () =
   expect([offenders, dynamic]).toEqual([[], ["app/controller.ts"]]);
 });
 
+test("getUserMedia is named only by CameraSource and the support check", () => {
+  const naming = files.filter((f) =>
+    readFileSync(new URL(f, SRC), "utf8").includes("getUserMedia"),
+  );
+  expect(naming.sort()).toEqual(["components/CameraBar.tsx", "sources/CameraSource.ts"]);
+});
+
 const ASSETS = new URL("../../dist/assets/", import.meta.url);
 const built = existsSync(ASSETS) ? readdirSync(ASSETS) : [];
 

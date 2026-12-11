@@ -136,21 +136,54 @@ test("while permission is pending: the privacy caption, Stop only, and the annou
   expect(appStore.getState().camera).toBe("requesting");
   expect(host.textContent).toContain(strings.camera.requesting);
   expect([
-    button(strings.camera.capture)?.disabled,
-    button(strings.camera.mirror)?.disabled,
-  ]).toEqual([true, true]);
-  expect(button(strings.camera.stop)?.disabled).toBe(false);
+    button(strings.camera.capture)?.getAttribute("aria-disabled"),
+    button(strings.camera.mirror)?.getAttribute("aria-disabled"),
+    button(strings.camera.stop)?.hasAttribute("aria-disabled"),
+  ]).toEqual(["true", "true", false]);
   expect(announced()).toBe(strings.camera.announce.requesting);
 });
 
-test("a denied camera brings back Use camera next to the image it kept", async () => {
+test("a denied camera brings back Use camera next to the image it kept, and says why", async () => {
   await act(() => loadBlob(new Blob(), "cat.png"));
   deps.openCamera = () =>
     Promise.reject(new SourceError("camera-denied", strings.camera.errors.denied));
   await click(strings.camera.use);
   expect(appStore.getState()).toMatchObject({ camera: "off", error: strings.camera.errors.denied });
   expect([button(strings.camera.use), button(strings.source.replace)]).not.toContain(undefined);
+  expect(host.textContent).toContain(strings.camera.errors.denied);
   expect(announced()).toBe("");
+});
+
+test("Use camera hands focus to Capture, which ignores clicks until the camera is live", async () => {
+  deps.openCamera = () => new Promise(() => undefined);
+  button(strings.camera.use)?.focus();
+  await click(strings.camera.use);
+  expect(document.activeElement).toBe(button(strings.camera.capture));
+  await click(strings.camera.capture);
+  await click(strings.camera.mirror);
+  expect([appStore.getState().camera, appStore.getState().mirror]).toEqual(["requesting", true]);
+});
+
+test("Stop hands focus back to Use camera, but a fresh mount never takes it", async () => {
+  await click(strings.camera.use);
+  button(strings.camera.stop)?.focus();
+  await click(strings.camera.stop);
+  expect(document.activeElement).toBe(button(strings.camera.use));
+
+  await click(strings.camera.use);
+  act(() => root.unmount()); // leaving the converter stops the camera
+  mount();
+  expect(document.activeElement).toBe(document.body);
+});
+
+test("Stop while permission is pending keeps the image and refocuses Use camera", async () => {
+  await act(() => loadBlob(new Blob(), "cat.png"));
+  deps.openCamera = () => new Promise(() => undefined);
+  await click(strings.camera.use);
+  button(strings.camera.stop)?.focus();
+  await click(strings.camera.stop);
+  expect(appStore.getState()).toMatchObject({ camera: "off", source: { name: "cat.png" } });
+  expect(document.activeElement).toBe(button(strings.camera.use));
 });
 
 test("Capture hands focus to Resume camera only when it would otherwise be lost", async () => {

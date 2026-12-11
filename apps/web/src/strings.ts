@@ -342,5 +342,7 @@ console.log(toText(cells));`,
       missing: "No camera found. Connect one, or choose a file instead.",
       busy: "The camera is in use by another app or couldn't start. Close it and try again.",
     },
+    useShort: "Camera",
+    resumeShort: "Resume",
   },
 } as const;

@@ -1,5 +1,5 @@
 import { Aperture, Camera, CameraRotate, FlipHorizontal, Stop } from "@phosphor-icons/react";
-import { type JSX, useEffect, useRef } from "react";
+import { type JSX, type RefObject, useEffect, useRef } from "react";
 import {
   capture,
   resumeCamera,
@@ -8,7 +8,7 @@ import {
   stopCamera,
   switchCamera,
 } from "../app/controller.ts";
-import { useAppStore } from "../state/store.ts";
+import { type CameraPhase, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { Button } from "./ui/Button.tsx";
 
@@ -22,17 +22,43 @@ export function cameraSupported(): boolean {
 
 const ICON = { size: 16, weight: "bold", "aria-hidden": true } as const;
 
-/** Capture removed the focused bar: land keyboard focus here, unless focus is elsewhere already. */
-function ResumeButton(): JSX.Element {
-  const ref = useRef<HTMLButtonElement>(null);
+/** The button that takes keyboard focus when a phase change removes the focused one. */
+const FOCUS: Record<CameraPhase, string> = {
+  off: "use",
+  requesting: "capture",
+  live: "capture",
+  captured: "resume",
+};
+
+/** Focus follows the camera controls (Use camera → Capture → Resume camera, Stop → Use camera)
+ * only when it would otherwise fall to <body>: never on first render, never away from elsewhere. */
+export function useCameraFocus(scope: RefObject<HTMLElement | null>): void {
+  const phase = useAppStore((s) => s.camera);
+  const prev = useRef(phase);
   useEffect(() => {
-    if (document.activeElement === document.body) ref.current?.focus();
-  }, []);
+    if (prev.current === phase) return;
+    prev.current = phase;
+    if (document.activeElement !== document.body) return;
+    scope.current?.querySelector<HTMLElement>(`[data-camera-focus="${FOCUS[phase]}"]`)?.focus();
+  }, [phase, scope]);
+}
+
+const CAMERA_ERRORS: ReadonlySet<string> = new Set(Object.values(strings.camera.errors));
+
+/** The camera failed to start: the strip repeats why (the status line keeps the alert). */
+export function useCameraError(): string | null {
+  return useAppStore((s) =>
+    s.status === "error" && s.error !== null && CAMERA_ERRORS.has(s.error) ? s.error : null,
+  );
+}
+
+/** Short label below `sm` so the strip keeps one button row on phones; `aria-label` is the full one. */
+function Label(props: { short: string; full: string }): JSX.Element {
   return (
-    <Button ref={ref} onClick={() => void resumeCamera()}>
-      <Camera {...ICON} />
-      {strings.camera.resume}
-    </Button>
+    <>
+      <span className="sm:hidden">{props.short}</span>
+      <span className="hidden sm:inline">{props.full}</span>
+    </>
   );
 }
 
@@ -43,25 +69,42 @@ export function CameraButton(): JSX.Element | null {
   switch (phase) {
     case "off":
       return (
-        <Button onClick={() => void startCamera()}>
+        <Button
+          aria-label={strings.camera.use}
+          data-camera-focus={FOCUS.off}
+          onClick={() => void startCamera()}
+        >
           <Camera {...ICON} />
-          {strings.camera.use}
+          <Label short={strings.camera.useShort} full={strings.camera.use} />
         </Button>
       );
     case "captured":
-      return <ResumeButton />;
+      return (
+        <Button
+          aria-label={strings.camera.resume}
+          data-camera-focus={FOCUS.captured}
+          onClick={() => void resumeCamera()}
+        >
+          <Camera {...ICON} />
+          <Label short={strings.camera.resumeShort} full={strings.camera.resume} />
+        </Button>
+      );
     case "requesting":
     case "live":
       return null;
   }
 }
 
-/** The source strip while the camera is requesting or live. */
+/** The source strip while the camera is requesting or live. Capture, Mirror and Switch stay
+ * focusable while permission is pending (`aria-disabled`, clicks ignored) so focus can wait there. */
 export function CameraStrip(): JSX.Element {
   const source = useAppStore((s) => s.source);
   const live = useAppStore((s) => s.camera === "live");
   const mirror = useAppStore((s) => s.mirror);
   const many = useAppStore((s) => s.cameraCount > 1);
+  const whenLive = (act: () => void) => (): void => {
+    if (live) act();
+  };
   return (
     <>
       <span className="grid size-12 shrink-0 place-items-center rounded-10 bg-surface-2 text-text-2">
@@ -76,26 +119,37 @@ export function CameraStrip(): JSX.Element {
             {strings.source.size(source.width, source.height)}
           </p>
         ) : (
-          <p className="text-caption text-text-2">{strings.camera.requesting}</p>
+          <p className="truncate text-caption text-text-2" title={strings.camera.requesting}>
+            {strings.camera.requesting}
+          </p>
         )}
       </div>
       <div key="camera" className="flex flex-wrap items-center gap-1">
-        <Button variant="primary" disabled={!live} onClick={() => void capture()}>
+        <Button
+          variant="primary"
+          aria-disabled={!live}
+          data-camera-focus={FOCUS.live}
+          onClick={whenLive(() => void capture())}
+        >
           <Aperture {...ICON} />
           {strings.camera.capture}
         </Button>
         <Button
           variant="ghost"
           aria-pressed={mirror}
-          disabled={!live}
-          onClick={() => setMirror(!mirror)}
-          className="aria-pressed:bg-accent-soft aria-pressed:text-text"
+          aria-disabled={!live}
+          onClick={whenLive(() => setMirror(!mirror))}
+          className={live ? "aria-pressed:bg-accent-soft aria-pressed:text-text" : ""}
         >
           <FlipHorizontal {...ICON} />
           {strings.camera.mirror}
         </Button>
         {many && (
-          <Button variant="ghost" disabled={!live} onClick={() => void switchCamera()}>
+          <Button
+            variant="ghost"
+            aria-disabled={!live}
+            onClick={whenLive(() => void switchCamera())}
+          >
             <CameraRotate {...ICON} />
             {strings.camera.switch}
           </Button>
