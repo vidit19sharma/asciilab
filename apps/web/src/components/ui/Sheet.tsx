@@ -12,6 +12,8 @@ export interface SheetProps {
   actions?: ReactNode;
   /** Runs instead of Radix's focus restore when the sheet closes (call preventDefault to own it). */
   onCloseAutoFocus?: (event: Event) => void;
+  /** Runs when the sheet opens; vaul skips Radix's auto-focus, so focus stays put unless this moves it. */
+  onOpenAutoFocus?: (event: Event) => void;
   /** Snap heights (fractions of the viewport); `null` sizes the sheet to its content (≤ 92 dvh). */
   snapPoints?: number[] | null;
   children: ReactNode;
@@ -30,6 +32,7 @@ export function Sheet({
   title,
   actions,
   onCloseAutoFocus,
+  onOpenAutoFocus,
   snapPoints = SNAP_POINTS,
   children,
 }: SheetProps): JSX.Element {
@@ -41,6 +44,7 @@ export function Sheet({
         <Drawer.Content
           aria-describedby={undefined}
           {...(onCloseAutoFocus === undefined ? {} : { onCloseAutoFocus })}
+          {...(onOpenAutoFocus === undefined ? {} : { onOpenAutoFocus })}
           className={`sheet fixed inset-x-0 bottom-0 z-50 flex ${snapPoints === null ? "max-h-[92dvh]" : "h-[92dvh]"} flex-col material-sheet rounded-t-20 text-text shadow-popover outline-none`}
         >
           <Drawer.Handle className="sheet-handle mt-2" />

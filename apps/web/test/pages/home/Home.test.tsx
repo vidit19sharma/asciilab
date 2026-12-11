@@ -150,7 +150,7 @@ test("first render: picked pose, headings, CTA targets, ten tiles (five + hidden
       .map((a) => a.getAttribute("href"));
   expect(hrefs(h.cta)).toEqual(["/convert", "/convert"]);
   expect(hrefs(h.ctaBanner)).toEqual(["/text"]);
-  expect(host.querySelectorAll(`[aria-label="${h.exportFormatsLabel}"] li`)).toHaveLength(8);
+  expect(host.querySelectorAll(`[aria-label="${h.exportFormatsLabel}"] li`)).toHaveLength(9);
   expect(q("pre[data-mascot]")).toBeNull();
   expect(document.title).toBe(h.title);
 });

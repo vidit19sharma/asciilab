@@ -27,8 +27,8 @@ import {
 import { strings } from "../strings.ts";
 import { Button, type ButtonSize } from "./ui/Button.tsx";
 
-export type Format = "txt" | "ansi" | "html" | "svg" | "png";
-export const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png"];
+export type Format = "txt" | "ansi" | "html" | "svg" | "png" | "gif";
+export const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png", "gif"];
 const SCALES: readonly PngScale[] = [1, 2, 4];
 
 const itemClass =
@@ -37,6 +37,10 @@ const itemClass =
 /** Phones: the options live in a bottom sheet (vaul, loaded as its own chunk) instead of a popover. */
 const COMPACT_QUERY = "(max-width: 767px)";
 const Sheet = lazy(() => import("./ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
+/** `.gif` opens a chooser (its own chunk); hovering or focusing the row starts loading it. */
+const loadGifDialog = () => import("./GifDialog.tsx");
+const GifDialog = lazy(() => loadGifDialog().then((m) => ({ default: m.GifDialog })));
+const preloadGif = (): void => void loadGifDialog().catch(() => undefined);
 
 /** Where the menu opens: below and right-aligned in the bar, or above a bottom-docked trigger. */
 export type MenuPlacement = "below-end" | "above-start";
@@ -46,7 +50,7 @@ const PLACEMENT: Record<MenuPlacement, string> = {
 };
 
 async function download(
-  format: Format,
+  format: Exclude<Format, "gif">,
   png: { scale: PngScale; transparent: boolean },
 ): Promise<void> {
   const s = appStore.getState();
@@ -171,6 +175,8 @@ function MenuItems(props: {
           role="menuitem"
           tabIndex={tabIndex}
           className={`${itemClass} font-mono`}
+          onPointerEnter={f === "gif" ? preloadGif : undefined}
+          onFocus={f === "gif" ? preloadGif : undefined}
           onClick={() => props.onPick(f)}
         >
           .{f}
@@ -226,6 +232,8 @@ export function DownloadMenu(props: {
   const [mounted, setMounted] = useState(false);
   const [scale, setScale] = useState<PngScale>(1);
   const [transparent, setTransparent] = useState(false);
+  // null until first opened; then it stays mounted so closing can animate out.
+  const [gifOpen, setGifOpen] = useState<boolean | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -249,6 +257,10 @@ export function DownloadMenu(props: {
 
   function pick(format: Format): void {
     close();
+    if (format === "gif") {
+      setGifOpen(true);
+      return;
+    }
     download(format, { scale, transparent }).catch((err: unknown) => {
       if (import.meta.env.DEV) console.error(err);
     });
@@ -320,6 +332,16 @@ export function DownloadMenu(props: {
               <MenuItems state={state} tabbable onPick={pick} />
             </div>
           </Sheet>
+        </Suspense>
+      )}
+      {gifOpen !== null && (
+        <Suspense fallback={null}>
+          <GifDialog
+            open={gifOpen}
+            compact={compact}
+            onOpenChange={setGifOpen}
+            returnFocus={triggerRef}
+          />
         </Suspense>
       )}
     </div>
