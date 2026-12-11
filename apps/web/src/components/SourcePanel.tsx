@@ -11,7 +11,7 @@ import {
   useCameraFocus,
   useStopCameraOnLeave,
 } from "./CameraBar.tsx";
-import { Button, IconButton } from "./ui/Button.tsx";
+import { Button, IconButton, ResponsiveLabel } from "./ui/Button.tsx";
 
 const TEXT_INPUTS = new Set(["text", "url", "search", "email", "password", "number"]);
 
@@ -151,18 +151,29 @@ export function SourcePanel(): JSX.Element {
           <span className="grid size-12 shrink-0 place-items-center rounded-10 bg-surface-2 text-text-2">
             <ImageSquare size={24} aria-hidden="true" />
           </span>
-          <div className="flex min-w-0 flex-1 basis-40 flex-col">
-            <p className={`text-label text-text ${cameraError === null ? "" : "truncate"}`}>
+          <div className="flex min-w-0 flex-1 basis-32 flex-col">
+            <p
+              className={`text-label text-text ${cameraError === null ? "line-clamp-2" : "truncate"}`}
+            >
               {strings.output.empty}
             </p>
             {cameraError !== null && <ErrorCaption text={cameraError} />}
           </div>
           {/* Keyed apart: reusing one node for both groups reports their swap as a layout shift. */}
-          <div key="start" className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" onClick={() => void loadDemo()}>
-              {strings.output.loadDemo}
+          <div key="start" className="flex flex-wrap items-center gap-1">
+            <Button
+              variant="primary"
+              aria-label={strings.output.loadDemo}
+              onClick={() => void loadDemo()}
+            >
+              <ResponsiveLabel
+                short={strings.output.loadDemoShort}
+                full={strings.output.loadDemo}
+              />
             </Button>
-            <Button onClick={pick}>{strings.source.choose}</Button>
+            <Button aria-label={strings.source.choose} onClick={pick}>
+              <ResponsiveLabel short={strings.source.chooseShort} full={strings.source.choose} />
+            </Button>
             <CameraButton />
             {urlIconButton("lg:hidden")}
           </div>

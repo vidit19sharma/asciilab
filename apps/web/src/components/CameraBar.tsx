@@ -10,7 +10,7 @@ import {
 } from "../app/controller.ts";
 import { type CameraPhase, useAppStore } from "../state/store.ts";
 import { strings } from "../strings.ts";
-import { Button } from "./ui/Button.tsx";
+import { Button, iconOnlyBelowSm, ResponsiveLabel } from "./ui/Button.tsx";
 
 /** Absent on insecure (http:) origins and old browsers: the camera button is not rendered.
  * Lives here, not in controller.ts, so `getUserMedia` stays out of the entry chunk (D5). */
@@ -52,16 +52,6 @@ export function useCameraError(): string | null {
   );
 }
 
-/** Short label below `sm` so the strip keeps one button row on phones; `aria-label` is the full one. */
-function Label(props: { short: string; full: string }): JSX.Element {
-  return (
-    <>
-      <span className="sm:hidden">{props.short}</span>
-      <span className="hidden sm:inline">{props.full}</span>
-    </>
-  );
-}
-
 /** "Use camera" (off) or "Resume camera" (captured); nothing while a camera is on or unsupported. */
 export function CameraButton(): JSX.Element | null {
   const phase = useAppStore((s) => s.camera);
@@ -75,7 +65,7 @@ export function CameraButton(): JSX.Element | null {
           onClick={() => void startCamera()}
         >
           <Camera {...ICON} />
-          <Label short={strings.camera.useShort} full={strings.camera.use} />
+          <ResponsiveLabel short={strings.camera.useShort} full={strings.camera.use} />
         </Button>
       );
     case "captured":
@@ -86,7 +76,7 @@ export function CameraButton(): JSX.Element | null {
           onClick={() => void resumeCamera()}
         >
           <Camera {...ICON} />
-          <Label short={strings.camera.resumeShort} full={strings.camera.resume} />
+          <ResponsiveLabel short={strings.camera.resumeShort} full={strings.camera.resume} />
         </Button>
       );
     case "requesting":
@@ -136,27 +126,30 @@ export function CameraStrip(): JSX.Element {
         </Button>
         <Button
           variant="ghost"
+          aria-label={strings.camera.mirror}
           aria-pressed={mirror}
           aria-disabled={!live}
           onClick={whenLive(() => setMirror(!mirror))}
-          className={live ? "aria-pressed:bg-accent-soft aria-pressed:text-text" : ""}
+          className={`${iconOnlyBelowSm} ${live ? "aria-pressed:bg-accent-soft aria-pressed:text-text" : ""}`}
         >
           <FlipHorizontal {...ICON} />
-          {strings.camera.mirror}
+          <span className="max-sm:hidden">{strings.camera.mirror}</span>
         </Button>
         {many && (
           <Button
             variant="ghost"
+            aria-label={strings.camera.switch}
             aria-disabled={!live}
             onClick={whenLive(() => void switchCamera())}
+            className={iconOnlyBelowSm}
           >
             <CameraRotate {...ICON} />
-            {strings.camera.switch}
+            <span className="max-sm:hidden">{strings.camera.switch}</span>
           </Button>
         )}
-        <Button variant="ghost" onClick={stopCamera}>
+        <Button variant="ghost" aria-label={strings.camera.stop} onClick={stopCamera}>
           <Stop {...ICON} />
-          {strings.camera.stop}
+          <ResponsiveLabel short={strings.camera.stopShort} full={strings.camera.stop} />
         </Button>
       </div>
     </>

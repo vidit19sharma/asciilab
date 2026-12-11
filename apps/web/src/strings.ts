@@ -105,6 +105,7 @@ export const strings = {
     plainTextShort: "Plain text",
     empty: "Drop an image, paste, or load the demo",
     loadDemo: "Load demo image",
+    loadDemoShort: "Demo",
   },
   status: {
     line: (cols: number, rows: number, mode: string, ms: number): string =>
@@ -125,6 +126,7 @@ export const strings = {
     size: (w: number, h: number): string => `${w} × ${h}`,
     original: (w: number, h: number): string => `from ${w} × ${h}`,
     choose: "Choose file…",
+    chooseShort: "File…",
     fromUrl: "Load from URL…",
   },
   controls: {
@@ -344,5 +346,6 @@ console.log(toText(cells));`,
     },
     useShort: "Camera",
     resumeShort: "Resume",
+    stopShort: "Stop",
   },
 } as const;

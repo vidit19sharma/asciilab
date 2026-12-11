@@ -45,6 +45,19 @@ export function Button({
   return <button type={type} className={`${buttonClass(variant, size)} ${className}`} {...rest} />;
 }
 
+/** Short label below `sm`, full from `sm`; the button's `aria-label` must be the full one. */
+export function ResponsiveLabel(props: { short: string; full: string }): JSX.Element {
+  return (
+    <>
+      <span className="sm:hidden">{props.short}</span>
+      <span className="hidden sm:inline">{props.full}</span>
+    </>
+  );
+}
+
+/** Icon-only below `sm` (square, 44 px on touch): hide the label span with `max-sm:hidden`. */
+export const iconOnlyBelowSm = "max-sm:w-9 max-sm:px-0 max-sm:pointer-coarse:w-11";
+
 export interface IconButtonProps
   extends Omit<ComponentProps<"button">, "aria-label" | "title" | "children"> {
   /** Accessible name; also shown as the tooltip. */
