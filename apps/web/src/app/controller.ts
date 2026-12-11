@@ -211,10 +211,13 @@ export function startCamera(deviceId: string | null = null): Promise<void> {
 export async function capture(): Promise<void> {
   const cam = liveSource();
   if (cam === null) return;
-  const blob = await cam.snapshot();
   const name = strings.camera.name;
-  await load(() => deps.fromBlob(blob, name), name, "capture");
-  if (liveSource() === cam) stopAfterFailure(); // the snapshot froze it; the decode failed
+  // The snapshot runs under the load token: a Stop or a newer source wins over a late capture.
+  const loading = load(async () => deps.fromBlob(await cam.snapshot(), name), name, "capture");
+  const token = loadToken;
+  await loading;
+  // Still ours and still live: the snapshot or its decode failed on a frozen camera.
+  if (token === loadToken && liveSource() === cam) stopAfterFailure();
 }
 
 export const resumeCamera = (): Promise<void> => startCamera(cameraDevice);

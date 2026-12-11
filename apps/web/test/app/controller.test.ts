@@ -437,3 +437,39 @@ test("a camera switch that fails to open stops the old camera and keeps the erro
     error: strings.camera.errors.busy,
   });
 });
+
+test("stopping the camera during a slow snapshot drops the late capture", async () => {
+  let shoot: (b: Blob) => void = () => undefined;
+  const cam = Object.assign(fakeLive(), {
+    snapshot: () => new Promise<Blob>((resolve) => (shoot = resolve)),
+  });
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  const still = fakeSource({ name: strings.camera.name });
+  deps.fromBlob = () => Promise.resolve(still);
+  const captured = capture();
+  stopCamera();
+  shoot(new Blob(["png"]));
+  await captured;
+  expect([appStore.getState().camera, appStore.getState().source, cam.disposed]).toEqual([
+    "off",
+    null,
+    1,
+  ]);
+  expect(hasFrame()).toBe(false);
+});
+
+test("a rejected snapshot stops the camera and shows the error", async () => {
+  const cam = Object.assign(fakeLive(), {
+    snapshot: () => Promise.reject(new Error("snapshot")),
+  });
+  deps.openCamera = () => Promise.resolve(cam);
+  await startCamera();
+  await capture();
+  expect(cam.disposed).toBeGreaterThanOrEqual(1);
+  expect(appStore.getState()).toMatchObject({
+    camera: "off",
+    status: "error",
+    error: strings.errors.decode(strings.camera.name),
+  });
+});

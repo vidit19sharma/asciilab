@@ -263,3 +263,15 @@ test("a render of older pixels is kept and the newest pixels render next", async
   expect(calls).toHaveLength(3);
   expect(calls[2]?.frame).not.toBeNull();
 });
+
+test("new live pixels keep the error of a failed source load", async () => {
+  deps.fromBlob = () => Promise.reject(new Error("decode"));
+  await loadBlob(new Blob(), "b.png");
+  notifyPixels();
+  await settle();
+  expect(calls).toHaveLength(2);
+  expect(appStore.getState()).toMatchObject({
+    status: "error",
+    error: strings.errors.decode("b.png"),
+  });
+});

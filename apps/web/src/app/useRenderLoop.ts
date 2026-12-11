@@ -67,6 +67,8 @@ export function startRenderLoop(): () => void {
   // worker-queue wait. Changes during a render mark it dirty and run once it settles.
   let inFlight = false;
   let dirty = false;
+  /** The shown error came from this loop (not a source load), so a later render clears it. */
+  let renderFailed = false;
 
   /** Aspect is size-invariant for a monospace font, so measure at a fixed reference size. */
   const measure = (font: FontChoice): void => {
@@ -111,7 +113,10 @@ export function startRenderLoop(): () => void {
       if (cells === null || stale()) return; // superseded by a newer request
       const renderMs = Math.round(deps.now() - t0);
       const { setRuntime, setOptions } = appStore.getState();
-      setRuntime({ cells, renderMs, status: "idle", error: null });
+      // New pixels alone never clear a source-load error; a load, clear() or option change does.
+      if (quiet && !renderFailed) setRuntime({ cells, renderMs });
+      else setRuntime({ cells, renderMs, status: "idle", error: null });
+      renderFailed = false;
       const wf = options.workFactor;
       if (options.mode === "glyph" && renderMs > GLYPH_BUDGET_MS && wf > MIN_WORK_FACTOR) {
         const next = Math.round((wf / 2) * 100) / 100;
@@ -120,6 +125,7 @@ export function startRenderLoop(): () => void {
       }
     } catch (err) {
       if (stale()) return;
+      renderFailed = true;
       appStore.getState().setRuntime({ status: "error", error: errorMessage(err) });
     } finally {
       inFlight = false;
