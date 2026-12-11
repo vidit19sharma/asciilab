@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { openGif } from "./helpers.gif.ts";
 import { waitForRender } from "./helpers.render.ts";
 import { asPro, gotoAndSettle } from "./helpers.ts";
 
@@ -10,9 +11,24 @@ async function mountLanding(page: Page): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
+/** Axe mid-fade reads every dialog text as low contrast; let finite entry animations end first. */
+async function settleAnimations(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 async function audit(page: Page, label: string): Promise<void> {
-  // Thumbnails are aria-hidden decorative art (WCAG 1.4.3 incidental exception, D15).
-  const { violations } = await new AxeBuilder({ page }).exclude("[data-thumb]").analyze();
+  // Thumbnails and GIF tiles are aria-hidden decorative art (WCAG 1.4.3 incidental exception, D15).
+  const { violations } = await new AxeBuilder({ page })
+    .exclude("[data-thumb]")
+    .exclude("[data-preview]")
+    .analyze();
   const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   for (const v of violations.filter((x) => !blocking.includes(x))) {
     console.log(`[axe ${label}] ${v.impact ?? "?"} ${v.id}: ${v.help} (${v.nodes.length})`);
@@ -61,6 +77,26 @@ for (const theme of ["dark", "light"] as const) {
     test("/text has no serious or critical violations", async ({ page }) => {
       await gotoAndSettle(page, "/text");
       await audit(page, `${theme} /text`);
+    });
+
+    test("/convert with the GIF dialog open has no serious or critical violations", async ({
+      page,
+    }) => {
+      await gotoAndSettle(page, "/convert");
+      await waitForRender(page);
+      await openGif(page);
+      await settleAnimations(page);
+      await audit(page, `${theme} gif dialog`);
+    });
+
+    test("/text with the GIF dialog open has no serious or critical violations", async ({
+      page,
+    }) => {
+      await gotoAndSettle(page, "/text");
+      await waitForRender(page);
+      await openGif(page);
+      await settleAnimations(page);
+      await audit(page, `${theme} /text gif dialog`);
     });
 
     test("/privacy has no serious or critical violations", async ({ page }) => {

@@ -13,6 +13,7 @@ import {
 import { getFrame } from "../app/controller.ts";
 import { currentTheme } from "../app/theme.ts";
 import { ANIMATION_IDS, type AnimationId, availability } from "../export/gif/animations.ts";
+import { gifCopy } from "../export/gif/copy.ts";
 import { inksFor } from "../export/gif/palette.ts";
 import {
   activeCells,
@@ -21,7 +22,6 @@ import {
   effectiveOptions,
   useAppStore,
 } from "../state/store.ts";
-import { strings } from "../strings.ts";
 import { GifChooser } from "./GifChooser.tsx";
 import { GifStatus, gifDialogDeps, useGifExport } from "./GifExport.tsx";
 import { previewCells } from "./GifPreview.tsx";
@@ -110,17 +110,18 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
           preview={preview}
           variants={variants}
           inks={inksFor(background, currentTheme())}
+          colour={colour}
           running={open && !busy}
         />
         <div className="flex items-center justify-between gap-4">
           {/* The visible twin of the group's aria-label (`hideLabel`), kept out of the a11y tree. */}
           <span aria-hidden="true" className={labelClass}>
-            {strings.gif.size}
+            {gifCopy.size}
           </span>
           <div className="w-36 shrink-0">
             <Segmented
               hideLabel
-              label={strings.gif.size}
+              label={gifCopy.size}
               value={scale}
               options={SCALES}
               onChange={(v: Scale) => setScale(v)}
@@ -139,10 +140,10 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
               if (!gif.cancel()) setOpen(false);
             }}
           >
-            {strings.gif.cancel}
+            {gifCopy.cancel}
           </Button>
           <Button variant="primary" size={size} className={stretch} disabled={busy} onClick={start}>
-            {strings.gif.export}
+            {gifCopy.export}
           </Button>
         </div>
       </div>
@@ -164,7 +165,7 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
         <Sheet
           open={open}
           onOpenChange={setOpen}
-          title={strings.gif.title}
+          title={gifCopy.title}
           snapPoints={null}
           onOpenAutoFocus={focusSelection}
           onCloseAutoFocus={restoreFocus}
@@ -184,7 +185,7 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
           onCloseAutoFocus={restoreFocus}
           className="anim-pop fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(calc(100vw-2rem),28rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-20 border border-line bg-surface p-5 text-text shadow-popover"
         >
-          <Dialog.Title className="text-h3">{strings.gif.title}</Dialog.Title>
+          <Dialog.Title className="text-h3">{gifCopy.title}</Dialog.Title>
           {body}
         </Dialog.Content>
       </Dialog.Portal>

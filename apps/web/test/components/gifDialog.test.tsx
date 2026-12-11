@@ -4,9 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GifDialog, gifDialogDeps } from "../../src/components/GifDialog.tsx";
 import type { GifProgress } from "../../src/export/gif/client.ts";
+import { gifCopy } from "../../src/export/gif/copy.ts";
 import { inksFor } from "../../src/export/gif/palette.ts";
 import { appStore } from "../../src/state/store.ts";
-import { strings } from "../../src/strings.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -90,7 +90,7 @@ function mount(colorMode: "none" | "fg"): void {
 // Scoped to the chooser: the Size `Segmented` (1×/2×) also renders role="radio".
 const radios = (): HTMLElement[] => [
   ...(document
-    .querySelector(`[role='radiogroup'][aria-label='${strings.gif.animation}']`)
+    .querySelector(`[role='radiogroup'][aria-label='${gifCopy.animation}']`)
     ?.querySelectorAll<HTMLElement>("[role='radio']") ?? []),
 ];
 const byName = (name: string): HTMLElement | undefined =>
@@ -107,12 +107,12 @@ const describedBy = (el: HTMLElement | undefined): string | null | undefined =>
 
 test("five animations; Glow is unavailable for a colour render", () => {
   mount("fg");
-  const a = strings.gif.animations;
+  const a = gifCopy.animations;
   expect(radios().map((r) => r.querySelector("[data-name]")?.textContent)).toEqual(
     [a.develop, a.shimmer, a.scanline, a.typewriter, a.glow].map((x) => x.name),
   );
   expect(byName(a.glow.name)?.getAttribute("aria-disabled")).toBe("true");
-  expect(describedBy(byName(a.glow.name))).toBe(strings.gif.reasons.colour);
+  expect(describedBy(byName(a.glow.name))).toBe(gifCopy.reasons.colour);
   expect(byName(a.develop.name)?.getAttribute("aria-checked")).toBe("true");
   expect(document.activeElement).toBe(byName(a.develop.name)); // opening focuses the selection
 });
@@ -120,15 +120,15 @@ test("five animations; Glow is unavailable for a colour render", () => {
 test("without a source frame, Shimmer is unavailable and says why", () => {
   gifDialogDeps.hasSource = () => false;
   mount("none");
-  const shimmer = byName(strings.gif.animations.shimmer.name);
+  const shimmer = byName(gifCopy.animations.shimmer.name);
   expect(shimmer?.getAttribute("aria-disabled")).toBe("true");
-  expect(describedBy(shimmer)).toBe(strings.gif.reasons.source);
-  expect(byName(strings.gif.animations.glow.name)?.getAttribute("aria-disabled")).toBeNull();
+  expect(describedBy(shimmer)).toBe(gifCopy.reasons.source);
+  expect(byName(gifCopy.animations.glow.name)?.getAttribute("aria-disabled")).toBeNull();
 });
 
 test("arrow keys move the selection and skip unavailable options", () => {
   mount("fg");
-  const a = strings.gif.animations;
+  const a = gifCopy.animations;
   const typewriter = byName(a.typewriter.name);
   act(() => typewriter?.click());
   act(() =>
@@ -140,25 +140,25 @@ test("arrow keys move the selection and skip unavailable options", () => {
 
 test("export sends the choice, shows determinate progress, cancel aborts and re-enables", async () => {
   mount("none");
-  act(() => byName(strings.gif.animations.scanline.name)?.click());
-  await act(async () => button(strings.gif.export)?.click());
+  act(() => byName(gifCopy.animations.scanline.name)?.click());
+  await act(async () => button(gifCopy.export)?.click());
   expect(calls.map(({ animation, scale }) => ({ animation, scale }))).toEqual([
     { animation: "scanline", scale: 1 },
   ]);
   act(() => calls[0]?.progress({ done: 9, total: 36 }));
   expect(document.querySelector("[role='progressbar']")?.getAttribute("aria-valuenow")).toBe("25");
-  expect(button(strings.gif.export)?.disabled).toBe(true);
-  await act(async () => button(strings.gif.cancel)?.click());
+  expect(button(gifCopy.export)?.disabled).toBe(true);
+  await act(async () => button(gifCopy.cancel)?.click());
   expect(calls[0]?.signal.aborted).toBe(true);
   expect(document.querySelector("[role='progressbar']")).toBeNull();
-  expect(document.querySelector("[aria-live='polite']")?.textContent).toBe(strings.gif.cancelled);
-  expect(button(strings.gif.export)?.disabled).toBe(false);
+  expect(document.querySelector("[aria-live='polite']")?.textContent).toBe(gifCopy.cancelled);
+  expect(button(gifCopy.export)?.disabled).toBe(false);
   expect(openChanges).toEqual([]); // Cancel during an export stops it; the dialog stays
 });
 
 test("unmount mid-export aborts", async () => {
   mount("none");
-  await act(async () => button(strings.gif.export)?.click());
+  await act(async () => button(gifCopy.export)?.click());
   act(() => root.unmount());
   expect(calls[0]?.signal.aborted).toBe(true);
   root = createRoot(host);
@@ -166,7 +166,7 @@ test("unmount mid-export aborts", async () => {
 
 test("Escape mid-export aborts and closes", async () => {
   mount("none");
-  await act(async () => button(strings.gif.export)?.click());
+  await act(async () => button(gifCopy.export)?.click());
   act(() => {
     document.activeElement?.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
@@ -179,25 +179,25 @@ test("Escape mid-export aborts and closes", async () => {
 test("a finished GIF downloads as asciilab-<animation>.gif, flashes and closes", async () => {
   gifDialogDeps.exportGif = async () => new Blob([Uint8Array.of(0x47, 0x49, 0x46)]);
   mount("none");
-  act(() => byName(strings.gif.animations.typewriter.name)?.click());
-  await act(async () => button(strings.gif.export)?.click());
+  act(() => byName(gifCopy.animations.typewriter.name)?.click());
+  await act(async () => button(gifCopy.export)?.click());
   expect(downloads).toEqual(["asciilab-typewriter.gif"]);
-  expect(appStore.getState().flash).toBe(strings.gif.done);
+  expect(appStore.getState().flash).toBe(gifCopy.done);
   expect(openChanges).toEqual([false]);
 });
 
 test("a failed export says so and keeps the dialog open", async () => {
   gifDialogDeps.buildJob = () => null;
   mount("none");
-  await act(async () => button(strings.gif.export)?.click());
-  expect(document.querySelector("[aria-live='polite']")?.textContent).toBe(strings.gif.failed);
+  await act(async () => button(gifCopy.export)?.click());
+  expect(document.querySelector("[aria-live='polite']")?.textContent).toBe(gifCopy.failed);
   expect(openChanges).toEqual([]);
 });
 
 test("previews tick at 12 fps; reduced motion holds each one's middle frame", () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   mount("none");
-  const develop = strings.gif.animations.develop.name;
+  const develop = gifCopy.animations.develop.name;
   expect(preview(develop)).toHaveLength(1); // frame 0: the first of 8 rows
   act(() => {
     vi.advanceTimersByTime(17 * (1000 / 12) + 1);
@@ -213,11 +213,32 @@ test("previews tick at 12 fps; reduced motion holds each one's middle frame", ()
       removeEventListener: () => undefined,
     }) as unknown as MediaQueryList;
   mount("none");
-  const still = preview(strings.gif.animations.typewriter.name).join("\n");
+  const still = preview(gifCopy.animations.typewriter.name).join("\n");
   act(() => {
     vi.advanceTimersByTime(2000);
   });
-  expect(preview(strings.gif.animations.typewriter.name).join("\n")).toBe(still);
+  expect(preview(gifCopy.animations.typewriter.name).join("\n")).toBe(still);
   expect(still).toContain("█"); // the middle of Typewriter: write head mid-way
   expect(preview(develop)).toHaveLength(8);
+});
+
+test("colour render: preview glyphs take their cell fg, one span per colour run", () => {
+  const cells = createCellBuffer(30, 10);
+  cells.glyphs.fill(0x23);
+  for (let i = 0; i < 300; i++) cells.fg.set(i % 30 < 15 ? [200, 10, 10] : [10, 10, 200], i * 3);
+  appStore.getState().setRuntime({ cells });
+  mount("fg");
+  const tile = byName(gifCopy.animations.develop.name)?.querySelector("[data-preview]");
+  const inked = [...(tile?.querySelectorAll<HTMLElement>("[data-run]") ?? [])].map((s) =>
+    s.style.color.replaceAll(",", ""),
+  );
+  expect(inked).toContain("rgb(200 10 10)");
+  expect(inked).toContain("rgb(10 10 200)");
+  expect(inked.length).toBeLessThanOrEqual(2 * 8);
+});
+
+test("mono render: preview has no per-glyph colour runs", () => {
+  mount("none");
+  const tile = byName(gifCopy.animations.scanline.name)?.querySelector("[data-preview]");
+  expect(tile?.querySelectorAll("[data-run]")).toHaveLength(0);
 });

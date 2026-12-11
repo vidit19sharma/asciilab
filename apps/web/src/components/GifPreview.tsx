@@ -25,7 +25,7 @@ export function previewRows(
   variants: readonly CellBuffer[] | null,
   id: AnimationId,
   k: number,
-): { rows: PreviewRow[]; glow: number } {
+): { rows: PreviewRow[]; glow: number; src: CellBuffer } {
   const a = ANIMATIONS[id];
   const grid = a.variants > 1 ? (variants?.[0] ?? cells) : cells;
   const spec = a.frame(grid, k % a.frames);
@@ -45,10 +45,36 @@ export function previewRows(
     }
     rows.push({ text, dim: spec.tones[r * grid.cols] === TONE.dim });
   }
-  return { rows, glow: spec.glow };
+  return { rows, glow: spec.glow, src };
 }
 
 const rgb = (c: Rgb): string => `rgb(${c[0]} ${c[1]} ${c[2]})`;
+
+interface Run {
+  readonly text: string;
+  readonly color: string;
+}
+
+/** Row `r` of a colour preview as runs of one fg each (dim rows mixed toward the plate). */
+function colourRuns(row: PreviewRow, at: { src: CellBuffer; r: number; plate: Rgb }): Run[] {
+  const { src, r, plate } = at;
+  const runs: Run[] = [];
+  let text = "";
+  let color = "";
+  [...row.text].forEach((ch, c) => {
+    const i = (r * src.cols + c) * 3;
+    const fg: Rgb = [src.fg[i] ?? 0, src.fg[i + 1] ?? 0, src.fg[i + 2] ?? 0];
+    const next = ch === " " && color !== "" ? color : rgb(row.dim ? mix(plate, fg, DIM) : fg);
+    if (next !== color && text !== "") {
+      runs.push({ text, color });
+      text = "";
+    }
+    color = next;
+    text += ch;
+  });
+  if (text !== "") runs.push({ text, color });
+  return runs;
+}
 
 /** The GIF's own plate, ink and dim; Glow's ink is its ramp step, dim → accent. */
 function tileColours(
@@ -68,6 +94,8 @@ export function GifPreview(props: {
   id: AnimationId;
   tick: number;
   inks: Inks | null;
+  /** Colour render: each glyph shows its cell fg (spec §3.3). */
+  colour: boolean;
 }): JSX.Element {
   const { cells, inks } = props;
   const pv = cells === null ? null : previewRows(cells, props.variants, props.id, props.tick);
@@ -83,7 +111,14 @@ export function GifPreview(props: {
         {pv?.rows.map((r, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional and fixed per grid
           <span key={i} style={r.dim && c !== null ? { color: c.dim } : undefined}>
-            {r.text}
+            {props.colour && inks !== null
+              ? colourRuns(r, { src: pv.src, r: i, plate: inks.plate }).map((run, j) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional within a row
+                  <span key={j} data-run style={{ color: run.color }}>
+                    {run.text}
+                  </span>
+                ))
+              : r.text}
             {"\n"}
           </span>
         ))}

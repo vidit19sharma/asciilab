@@ -57,7 +57,32 @@ test("/text: Shimmer needs a photo", async ({ page }) => {
   await expect(dialog.getByText("Needs a photo")).toBeVisible();
 });
 
-test("Cancel during encoding stops the export", async ({ page }) => {
+test("Cancel during encoding terminates the GIF worker; the next export starts a new one", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const records: { url: string; terminated: boolean }[] = [];
+    Object.assign(window, { __workers: records });
+    const Native = window.Worker;
+    window.Worker = class extends Native {
+      constructor(url: string | URL, opts?: WorkerOptions) {
+        super(url, opts);
+        const rec = { url: String(url), terminated: false };
+        records.push(rec);
+        const stop = this.terminate.bind(this);
+        this.terminate = () => {
+          rec.terminated = true;
+          stop();
+        };
+      }
+    };
+  });
+  const gifWorkers = () =>
+    page.evaluate(() =>
+      (window as unknown as { __workers: { url: string; terminated: boolean }[] }).__workers.filter(
+        (w) => w.url.includes("gif.worker"),
+      ),
+    );
   await loadSample(page, "?a=0.5&c=200");
   let downloads = 0;
   page.on("download", () => {
@@ -66,11 +91,15 @@ test("Cancel during encoding stops the export", async ({ page }) => {
   const dialog = await openGif(page);
   await animationRadio(dialog, "Shimmer").click();
   await dialog.getByRole("radiogroup", { name: "Size" }).getByRole("radio", { name: "2×" }).click();
-  await dialog.getByRole("button", { name: "Export GIF" }).click();
+  const exportButton = dialog.getByRole("button", { name: "Export GIF" });
+  await exportButton.click();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog.getByText("Cancelled")).toBeVisible();
+  expect(await gifWorkers()).toEqual([expect.objectContaining({ terminated: true })]);
   await page.waitForTimeout(1500); // a finished encode would have downloaded by now
   expect(downloads).toBe(0);
+  await exportButton.click();
+  await expect.poll(async () => (await gifWorkers()).length).toBe(2);
 });
 
 test("Escape closes the dialog and returns focus to Download", async ({ page }) => {

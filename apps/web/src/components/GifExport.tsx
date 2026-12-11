@@ -4,10 +4,10 @@ import { getFrame, hasFrame } from "../app/controller.ts";
 import { downloadBlob } from "../export/download.ts";
 import type { AnimationId } from "../export/gif/animations.ts";
 import { exportGif } from "../export/gif/client.ts";
+import { gifCopy } from "../export/gif/copy.ts";
 import { buildGifJob, gifFileName } from "../export/gif/job.ts";
 import { renderVariants } from "../export/gif/variants.ts";
 import { appStore, effectiveOptions } from "../state/store.ts";
-import { strings } from "../strings.ts";
 
 /** Seams replaced in tests (happy-dom has no worker, canvas, engine or downloads). */
 export const gifDialogDeps: {
@@ -31,9 +31,9 @@ export type GifExportState =
 const IDLE: GifExportState = { kind: "idle" };
 const STATUS: Readonly<Record<GifExportState["kind"], string>> = {
   idle: "",
-  busy: strings.gif.making,
-  cancelled: strings.gif.cancelled,
-  failed: strings.gif.failed,
+  busy: gifCopy.making,
+  cancelled: gifCopy.cancelled,
+  failed: gifCopy.failed,
 };
 
 export interface GifExport {
@@ -83,7 +83,7 @@ export function useGifExport(): GifExport {
       ac.signal.throwIfAborted();
       gifDialogDeps.download(blob, gifFileName(choice.animation));
       const { celebrations, setRuntime } = appStore.getState();
-      setRuntime({ flash: strings.gif.done, celebrations: celebrations + 1 });
+      setRuntime({ flash: gifCopy.done, celebrations: celebrations + 1 });
       abortRef.current = null;
       setState(IDLE);
       return true;
@@ -130,7 +130,7 @@ export function GifStatus(props: { state: GifExportState }): JSX.Element {
         {state.kind === "busy" && (
           <div
             role="progressbar"
-            aria-label={strings.gif.progress}
+            aria-label={gifCopy.progress}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={state.pct}

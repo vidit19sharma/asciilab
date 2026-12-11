@@ -8,9 +8,9 @@ import {
   type AnimationId,
   type Availability,
 } from "../export/gif/animations.ts";
+import { gifCopy } from "../export/gif/copy.ts";
 import type { Inks } from "../export/gif/palette.ts";
 import { REDUCED_MOTION } from "../mascot/Mascot.tsx";
-import { strings } from "../strings.ts";
 import { GifPreview } from "./GifPreview.tsx";
 import { STEP } from "./ui/Segmented.tsx";
 
@@ -49,6 +49,8 @@ export interface GifChooserProps {
   variants: readonly CellBuffer[] | null;
   /** The export's plate, ink and accent, so each tile looks like its GIF. */
   inks: Inks;
+  /** Colour render: tiles draw each glyph in its cell fg. */
+  colour: boolean;
   running: boolean;
 }
 
@@ -75,13 +77,13 @@ export function GifChooser(props: GifChooserProps): JSX.Element {
   return (
     <div
       role="radiogroup"
-      aria-label={strings.gif.animation}
+      aria-label={gifCopy.animation}
       onKeyDown={onKeyDown}
       className="flex flex-col gap-1"
     >
       {ANIMATION_IDS.map((id) => {
         const av = props.availability(id);
-        const copy = strings.gif.animations[id];
+        const copy = gifCopy.animations[id];
         const checked = id === props.value;
         return (
           // biome-ignore lint/a11y/useSemanticElements: styled rows; roving focus + aria-checked give native radio semantics
@@ -109,6 +111,7 @@ export function GifChooser(props: GifChooserProps): JSX.Element {
               id={id}
               tick={reduced || !av.ok ? Math.floor(ANIMATIONS[id].frames / 2) : k}
               inks={av.ok ? props.inks : null}
+              colour={props.colour}
             />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span
@@ -122,7 +125,7 @@ export function GifChooser(props: GifChooserProps): JSX.Element {
                 id={`gif-desc-${id}`}
                 className={`text-caption ${av.ok ? "text-text-2" : "text-text-3"}`}
               >
-                {av.ok ? copy.body : strings.gif.reasons[av.reason]}
+                {av.ok ? copy.body : gifCopy.reasons[av.reason]}
               </span>
             </span>
             <Check
