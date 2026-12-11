@@ -15,6 +15,7 @@ import { currentTheme } from "../app/theme.ts";
 import { ANIMATION_IDS, type AnimationId, availability } from "../export/gif/animations.ts";
 import { gifCopy } from "../export/gif/copy.ts";
 import { inksFor } from "../export/gif/palette.ts";
+import { gifGridFits } from "../export/gif/plan.ts";
 import {
   activeCells,
   activeColorMode,
@@ -67,20 +68,21 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const preview = useMemo(() => (cells === null ? null : previewCells(cells)), [cells]);
   const previewCols = preview?.cols ?? 0;
+  const fits = cells === null || gifGridFits({ cols: cells.cols, rows: cells.rows });
 
   // Shimmer's tile needs real seed renders; the still shows until they land.
   useEffect(() => {
     const frame = getFrame();
     if (!open || !hasSource || frame === null || previewCols === 0) return;
-    let live = true;
+    const ac = new AbortController();
     gifDialogDeps
-      .renderVariants(frame, effectiveOptions(appStore.getState()), previewCols)
+      .renderVariants(frame, effectiveOptions(appStore.getState()), previewCols, ac.signal)
       .then((v) => {
-        if (live) setVariants(v);
+        if (!ac.signal.aborted) setVariants(v);
       })
       .catch(() => undefined); // preview only: the still stays
     return () => {
-      live = false;
+      ac.abort();
       setVariants(null);
     };
   }, [open, hasSource, previewCols]);
@@ -128,6 +130,7 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
             />
           </div>
         </div>
+        {!fits && <p className="m-0 text-caption text-text-2">{gifCopy.reasons.size}</p>}
       </div>
       <div className={`flex gap-3 ${compact ? "flex-col" : "items-center"}`}>
         <GifStatus state={gif.state} />
@@ -142,7 +145,13 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
           >
             {gifCopy.cancel}
           </Button>
-          <Button variant="primary" size={size} className={stretch} disabled={busy} onClick={start}>
+          <Button
+            variant="primary"
+            size={size}
+            className={stretch}
+            disabled={busy || !fits}
+            onClick={start}
+          >
             {gifCopy.export}
           </Button>
         </div>

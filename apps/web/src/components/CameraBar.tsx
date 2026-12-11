@@ -127,6 +127,7 @@ export function CameraStrip(): JSX.Element {
         <Button
           variant="ghost"
           aria-label={strings.camera.mirror}
+          title={strings.camera.mirror}
           aria-pressed={mirror}
           aria-disabled={!live}
           onClick={whenLive(() => setMirror(!mirror))}
@@ -139,6 +140,7 @@ export function CameraStrip(): JSX.Element {
           <Button
             variant="ghost"
             aria-label={strings.camera.switch}
+            title={strings.camera.switch}
             aria-disabled={!live}
             onClick={whenLive(() => void switchCamera())}
             className={iconOnlyBelowSm}

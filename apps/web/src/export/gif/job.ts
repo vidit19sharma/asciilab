@@ -22,7 +22,8 @@ export interface GifChoice {
 
 export const gifFileName = (id: AnimationId): string => `asciilab-${id}.gif`;
 
-/** Everything the worker needs, from the store's current result; null without cells or canvas. */
+/** Everything the worker needs, from the store's current result; null without cells or canvas,
+ * or when the grid is too large for a GIF. */
 export function buildGifJob(s: AppState, choice: GifChoice): GifJob | null {
   const cells = activeCells(s);
   const ctx = getMeasureCtx();
@@ -31,7 +32,9 @@ export function buildGifJob(s: AppState, choice: GifChoice): GifJob | null {
   const { fontSize } = s.settings;
   const m = measureCell(ctx, fontFamily, fontSize);
   const grid = { cols: cells.cols, rows: cells.rows };
-  const plan = planGif(grid, { cellW: m.w, cellH: m.h }, { fontSize, scale: choice.scale });
+  const planned = planGif(grid, { cellW: m.w, cellH: m.h }, { fontSize, scale: choice.scale });
+  if (!planned.ok) return null;
+  const { ok: _, ...plan } = planned;
   const variants =
     ANIMATIONS[choice.animation].variants > 1 && choice.variants !== null
       ? choice.variants

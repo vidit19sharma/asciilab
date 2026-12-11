@@ -14,25 +14,33 @@ export const variantDeps: { client(): RenderClient & { dispose(): void } } = {
   client: () => new EngineClient(),
 };
 
-/** The four seed renders at `cols`, one at a time; null if a render was superseded. */
+/** The four seed renders at `cols`, one at a time; null if a render was superseded.
+ * Aborting disposes the client at once (its in-flight render dies) and rejects with AbortError. */
 export async function renderVariants(
   frame: Frame,
   options: RenderOptions,
   cols: number,
+  signal?: AbortSignal,
 ): Promise<CellBuffer[] | null> {
+  signal?.throwIfAborted();
   const client = variantDeps.client();
+  const dispose = (): void => client.dispose();
+  signal?.addEventListener("abort", dispose, { once: true });
   try {
     const out: CellBuffer[] = [];
     for (let i = 0; i < SHIMMER_SEEDS; i++) {
+      signal?.throwIfAborted();
       const cells = await client.render(i === 0 ? frame : null, {
         ...shimmerOptions(options, i),
         cols,
       });
+      signal?.throwIfAborted();
       if (cells === null) return null;
       out.push(cells);
     }
     return out;
   } finally {
+    signal?.removeEventListener("abort", dispose);
     client.dispose();
   }
 }

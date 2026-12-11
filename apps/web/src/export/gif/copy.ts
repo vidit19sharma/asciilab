@@ -10,7 +10,11 @@ export const gifCopy = {
   cancelled: "Cancelled",
   failed: "Could not make the GIF",
   progress: "GIF progress",
-  reasons: { colour: "Only for single-colour art", source: "Needs a photo" },
+  reasons: {
+    colour: "Only for single-colour art",
+    source: "Needs a photo",
+    size: "Reduce columns to export this image",
+  },
   animations: {
     develop: { name: "Develop", body: "Rows appear from top to bottom" },
     shimmer: { name: "Shimmer", body: "Characters flicker like film grain" },

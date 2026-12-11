@@ -107,6 +107,11 @@ test("Switch camera shows with more than one camera; Mirror toggles off", async 
   fakeCamera(["a", "b"]);
   await click(strings.camera.use);
   expect(button(strings.camera.switch)).toBeDefined();
+  // Icon-only below sm: the full label shows as a tooltip.
+  expect([strings.camera.mirror, strings.camera.switch].map((n) => button(n)?.title)).toEqual([
+    strings.camera.mirror,
+    strings.camera.switch,
+  ]);
   await click(strings.camera.mirror);
   expect(appStore.getState().mirror).toBe(false);
   expect(button(strings.camera.mirror)?.getAttribute("aria-pressed")).toBe("false");

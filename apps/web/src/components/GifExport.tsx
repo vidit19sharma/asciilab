@@ -68,7 +68,7 @@ export function useGifExport(): GifExport {
       const opts = effectiveOptions(s);
       const seeds =
         choice.animation === "shimmer" && frame !== null
-          ? await gifDialogDeps.renderVariants(frame, opts, opts.cols)
+          ? await gifDialogDeps.renderVariants(frame, opts, opts.cols, ac.signal)
           : null;
       ac.signal.throwIfAborted();
       const job = gifDialogDeps.buildJob(s, { ...choice, variants: seeds });

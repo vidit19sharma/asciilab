@@ -2,6 +2,7 @@ import { createCellBuffer } from "@asciilab/engine";
 import { act, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as controller from "../../src/app/controller.ts";
 import { GifDialog, gifDialogDeps } from "../../src/components/GifDialog.tsx";
 import type { GifProgress } from "../../src/export/gif/client.ts";
 import { gifCopy } from "../../src/export/gif/copy.ts";
@@ -241,4 +242,37 @@ test("mono render: preview has no per-glyph colour runs", () => {
   mount("none");
   const tile = byName(gifCopy.animations.scanline.name)?.querySelector("[data-preview]");
   expect(tile?.querySelectorAll("[data-run]")).toHaveLength(0);
+});
+
+test("a grid too tall for the GIF cap disables Export and says why", () => {
+  appStore.getState().setRuntime({ cells: createCellBuffer(320, 640) });
+  mount("none");
+  expect(button(gifCopy.export)?.disabled).toBe(true);
+  expect(document.body.textContent).toContain(gifCopy.reasons.size);
+});
+
+test("Cancel during Shimmer preparation aborts it and builds no job", async () => {
+  const signals: (AbortSignal | undefined)[] = [];
+  gifDialogDeps.renderVariants = (_f, _o, _c, signal) => {
+    signals.push(signal);
+    return new Promise(() => undefined);
+  };
+  let built = 0;
+  const build = gifDialogDeps.buildJob;
+  gifDialogDeps.buildJob = (s, c) => {
+    built++;
+    return build(s, c);
+  };
+  vi.spyOn(controller, "getFrame").mockReturnValue({
+    width: 1,
+    height: 1,
+    data: new Uint8ClampedArray(4),
+  });
+  mount("none");
+  act(() => byName(gifCopy.animations.shimmer.name)?.click());
+  await act(async () => button(gifCopy.export)?.click());
+  await act(async () => button(gifCopy.cancel)?.click());
+  expect(signals.at(-1)?.aborted).toBe(true);
+  expect(document.querySelector("[aria-live='polite']")?.textContent).toBe(gifCopy.cancelled);
+  expect(built).toBe(0);
 });
