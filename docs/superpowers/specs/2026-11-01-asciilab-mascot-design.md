@@ -95,7 +95,7 @@ build time. Seeds are fixed, so output is deterministic.
 | `idle` | default, 404 | Breathe: 3 noise seeds cycle at 5 fps. Blink every 4 s: eyes fill for 150 ms, then the whole body dims for one frame (cursor-blink). |
 | `waiting` | empty stage, `/text` placeholder | Breathe + eyes glance toward the drop zone / text area every 6 s (eye holes shift 4 px in the bitmap; 2 px was invisible at 40 cols). |
 | `working` | render in flight | `ditherStrength` 0.7 → 1.0, seeds cycle at 10 fps (body "boils"). Returns to base when the frame lands. |
-| `done` | export / copy succeeded | One frame at `gamma: 1.6` (body flashes to dense glyphs), eyes become `^ ^` squints (6 px stroke so the cut reads at the 3.5 px hero), held 400 ms, then back to `idle`. |
+| `done` | export / copy succeeded | One frame at `gamma: 1.6` (body flashes to dense glyphs), eyes become `^ ^` squints (6 px stroke so the cut reads at small sizes), held 400 ms, then back to `idle`. |
 | `error` | render / load failed | `contrast` drops, bitmap squashed 10 % vertically (deflates), flat-line eyes. Persists until dismissed. |
 | `sleeping` | 404 after 10 s idle; `/text` with nothing typed for 30 s | `gamma: 0.6` (dim), eyes closed, two `z` glyphs drift up-right one row per second. |
 
