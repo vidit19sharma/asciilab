@@ -64,7 +64,7 @@ Hand-set, 5 lines, reproduced verbatim:
 
 ## 3. Forms and scale rules
 
-> Glyph is the mascot; the brand mark is `[a.]` (home spec §14). Glyph no longer appears in the home hero, the converter hero (`/convert`, home spec §14.8), the favicon/app icons or the OG image; every other placement in §5 stands.
+> Glyph is the mascot; the brand mark is `[a.]` (home spec §14). Glyph no longer appears in the home hero, the converter hero (`/convert`, home spec §14.8), the footer (the `[a.] asciilab` lockup signs off alone), the favicon/app icons or the OG image; every other placement in §5 stands.
 
 One ghost, three forms.
 
@@ -73,8 +73,7 @@ One ghost, three forms.
    - Loading skeleton: 40 cols.
    - 404: 48 cols.
    - Below 40 cols is forbidden (below ~32 it turns to mush; 40 is the hard floor).
-2. **Typographic form (small text mark).** §2.4. CLI `--help` banner, README header, footer
-   sign-off.
+2. **Typographic form (small text mark).** §2.4. CLI `--help` banner, README header.
 3. **Source form (icon).** The bitmap itself, rasterized.
    - Favicon / app icons 16–512 px: crisp silhouette + glow + eyes.
    - OG image: 48-col render in amber on dark + wordmark.
@@ -134,7 +133,6 @@ Exhaustive. Anything not listed here does not get Glyph.
 | 404 | rendered | 48 | `idle` → `sleeping` |
 | CLI `--help` banner | typographic | — | — |
 | README header | typographic | — | — |
-| Footer sign-off | typographic | — | — |
 | Favicon, app icons | source | 16–512 px | — |
 | OG image | source + 48-col render | 1200×630 | — |
 

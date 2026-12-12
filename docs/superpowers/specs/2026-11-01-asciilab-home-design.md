@@ -500,7 +500,7 @@ The product owner picked logo direction 3 of the mockup gallery (`.omo/mock/logo
 
 ### 14.6 What Glyph still does
 
-Glyph is the mascot; `[a.]` is the brand mark. Glyph keeps the converter empty stage, the `/text` placeholder, the loading skeleton, the error stage, 404, the footer's typographic sign-off, the CLI `--help` banner and the README. It leaves the home hero, the `/convert` header hero (§14.8), the favicon and app icons, and the OG image.
+Glyph is the mascot; `[a.]` is the brand mark. Glyph keeps the converter empty stage, the `/text` placeholder, the loading skeleton, the error stage, 404, the CLI `--help` banner and the README. It leaves the home hero, the `/convert` header hero (§14.8), the footer (its typographic sign-off went: the lockup signs off alone), the favicon and app icons, and the OG image.
 
 ### 14.7 Tests
 

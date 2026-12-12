@@ -28,6 +28,16 @@ test("header shows the [a.] asciilab lockup, tabs and privacy badge", async ({ p
   await expect(header.getByText("Runs on your device. Nothing is uploaded.")).toBeVisible();
 });
 
+test("footer signs off with the [a.] asciilab lockup alone, no Glyph mark", async ({ page }) => {
+  await gotoAndSettle(page, "/convert");
+  const footer = page.getByRole("contentinfo");
+  const home = footer.getByRole("link", { name: "asciilab", exact: true });
+  await expect(home).toBeVisible();
+  await expect(home).toHaveText("[a.]asciilab");
+  await expect(footer.locator(".brand-mark")).toHaveCount(1);
+  await expect(footer.locator("pre")).toHaveCount(0);
+});
+
 test("at 390 px the header fits with room to spare; the privacy dot returns at md", async ({
   page,
 }) => {

@@ -467,28 +467,22 @@ body {
 
 /* Layered so Tailwind utilities (mt-4, a className margin) beat the base `margin: 0`. */
 @layer components {
-  /* Glyph (src/mascot): engine-rendered frames and the hand-set mark. Accent green on dark, ink on light. */
-  .mascot,
-  .mascot-mark {
+  /* Glyph (src/mascot): engine-rendered frames. Accent green on dark, ink on light. */
+  .mascot {
     margin: 0;
     font-family: var(--font-mono);
     font-variant-ligatures: none; /* JetBrains Mono would merge == and ++ */
     letter-spacing: 0;
+    line-height: 1.15;
     white-space: pre;
     color: var(--accent);
     user-select: none;
   }
-  .mascot {
-    line-height: 1.15;
-  }
-  .mascot-mark {
-    line-height: 1;
-  }
-  :root[data-theme="light"] :is(.mascot, .mascot-mark) {
+  :root[data-theme="light"] .mascot {
     color: var(--text);
   }
   @media (prefers-contrast: more) {
-    :is(.mascot, .mascot-mark) {
+    .mascot {
       color: var(--text);
     }
   }

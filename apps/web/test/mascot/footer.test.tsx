@@ -32,9 +32,9 @@ test("the footer's home link is the [a.] asciilab lockup, no trailing dot", () =
   expect(home?.textContent).toBe("[a.]asciilab");
 });
 
-test("the footer signs off with the typographic mark", () => {
+test("the footer signs off with the lockup alone: no Glyph mark", () => {
   mount(<Footer />);
-  const mark = host.querySelector<HTMLPreElement>("pre.mascot-mark");
-  expect(mark?.getAttribute("aria-hidden")).toBe("true");
-  expect(mark?.textContent).toBe(GLYPH_MARK);
+  expect(host.querySelector("pre")).toBeNull();
+  expect(host.textContent).not.toContain(GLYPH_MARK);
+  expect(host.querySelectorAll(".brand-mark")).toHaveLength(1);
 });
