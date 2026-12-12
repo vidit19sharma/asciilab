@@ -108,31 +108,13 @@ test("404: 48-col idle, sleeping after 10 s", () => {
 const hero = (): HTMLPreElement | null =>
   host.querySelector<HTMLPreElement>('pre[data-mascot][data-size="64"]');
 
-test("converter hero carries the 64-col idle mascot on wide screens", () => {
-  stubWide(true);
+test("the converter hero carries the [a.] mark, not Glyph, at every width", () => {
   window.history.replaceState(null, "", "/convert");
   deps.fetch = () => new Promise(() => undefined);
-  mount(<App />);
-  expect(hero()?.dataset.mascot).toBe("idle");
-});
-
-test("converter hero is not mounted below lg, so it never takes the animation lock", () => {
-  stubWide(false);
-  window.history.replaceState(null, "", "/convert");
-  deps.fetch = () => new Promise(() => undefined);
-  mount(<App />);
-  expect(hero()).toBeNull();
-});
-
-test("the desktop hero plays done after a copy success, then returns to idle", () => {
-  vi.useFakeTimers();
-  stubWide(true);
-  window.history.replaceState(null, "", "/convert");
-  deps.fetch = () => new Promise(() => undefined);
-  mount(<App />);
-  expect(hero()?.dataset.mascot).toBe("idle");
-  runtime({ celebrations: appStore.getState().celebrations + 1 });
-  expect(hero()?.dataset.mascot).toBe("done");
-  act(() => vi.advanceTimersByTime(900));
-  expect(hero()?.dataset.mascot).toBe("idle");
+  for (const wide of [true, false]) {
+    stubWide(wide);
+    mount(<App />);
+    expect(hero()).toBeNull();
+    expect(host.querySelector("main .hero-mark")).not.toBeNull();
+  }
 });

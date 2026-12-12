@@ -7,7 +7,7 @@ import { expect, test } from "vitest";
 import { buildFrames, GLYPH_MARK as SCRIPT_MARK } from "../../scripts/gen-mascot.ts";
 import { FRAMES, GLYPH_MARK, type MascotSize } from "../../src/mascot/frames.ts";
 
-const SIZES: readonly MascotSize[] = [40, 48, 64];
+const SIZES: readonly MascotSize[] = [40, 48];
 const ALLOWED = new Set(`${RAMPS.standard} z\n`);
 
 // Regenerates every frame through the engine; exceeds the 5 s default under full-suite load.
@@ -18,9 +18,9 @@ test("the committed frames equal a fresh generation", { timeout: 20_000 }, () =>
 
 test("only the §5 placements are generated", () => {
   const moods = (s: MascotSize): string[] => Object.keys(FRAMES[s]).sort();
+  expect(Object.keys(FRAMES)).toEqual(["40", "48"]);
   expect(moods(40)).toEqual(["done", "error", "idle", "sleeping", "waiting", "working"]);
   expect(moods(48)).toEqual(["idle", "sleeping"]);
-  expect(moods(64)).toEqual(["done", "idle"]);
 });
 
 test("every frame is a cols-wide grid of standard-ramp glyphs with a fixed row count", () => {

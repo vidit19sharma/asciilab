@@ -12,7 +12,7 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Inspector beside the stage, and the hero Glyph, from here up. */
+/** Inspector beside the stage from here up. */
 export const WIDE_QUERY = "(min-width: 1024px)";
 
 /** Phones: overlays are bottom sheets instead of anchored popovers and centred dialogs. */

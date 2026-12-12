@@ -31,6 +31,26 @@ test("renders the [a.] asciilab lockup and image workspace at /convert", () => {
   act(() => root.unmount());
 });
 
+test("/convert leads its h1 with the static [a.] mark; /text keeps a plain h1", () => {
+  deps.fetch = () => new Promise(() => undefined);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  window.history.replaceState(null, "", "/convert");
+  act(() => root.render(<App />));
+  const mark = container.querySelector("main .hero-mark");
+  expect(mark?.textContent).toBe("[a.]");
+  expect(mark?.hasAttribute("data-animated")).toBe(false);
+  expect(mark?.nextElementSibling).toBe(container.querySelector("main h1"));
+  act(() => root.unmount());
+
+  window.history.replaceState(null, "", "/text");
+  const text = createRoot(container);
+  act(() => text.render(<App />));
+  expect(container.querySelector("main h1")).not.toBeNull();
+  expect(container.querySelector("main .hero-mark")).toBeNull();
+  act(() => text.unmount());
+});
+
 test("the header privacy dot is hidden below md (the footer keeps the link)", () => {
   window.history.replaceState(null, "", "/convert");
   deps.fetch = () => new Promise(() => undefined);

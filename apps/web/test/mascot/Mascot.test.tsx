@@ -129,8 +129,8 @@ test("pauses when the tab is hidden and resumes when visible again", () => {
 });
 
 test("a mood missing at a size falls back to that size's idle", () => {
-  mount(<Mascot mood="error" size={64} />);
-  expect(pre().textContent).toBe(FRAMES[64].idle!.frames[0]);
+  mount(<Mascot mood="error" size={48} />);
+  expect(pre().textContent).toBe(FRAMES[48].idle!.frames[0]);
 });
 
 test("pauses off-screen via IntersectionObserver and disconnects on unmount", () => {

@@ -23,7 +23,7 @@ export function HomeHero(props: {
   return (
     <section aria-labelledby="home-h1" className="mx-auto max-w-[1200px] px-4 md:px-6">
       <div className="pt-10 md:pt-12">
-        <BrandMark className="hero-mark" />
+        <BrandMark className="hero-mark" animated />
         <p className={`mt-4 md:mt-6 ${eyebrowClass}`}>{h.eyebrow}</p>
         <h1 id="home-h1" className="mt-3 text-h1 text-balance md:text-display">
           {h.h1}

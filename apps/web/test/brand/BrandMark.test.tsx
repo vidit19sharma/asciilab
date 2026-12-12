@@ -40,3 +40,10 @@ test("a placement adds its own class beside brand-mark", () => {
   act(() => root.render(<BrandMark className="hero-mark" />));
   expect(host.firstElementChild?.className).toBe("brand-mark hero-mark");
 });
+
+test("the mark is static unless its placement opts in to the type-in", () => {
+  act(() => root.render(<BrandMark className="hero-mark" />));
+  expect(host.firstElementChild?.hasAttribute("data-animated")).toBe(false);
+  act(() => root.render(<BrandMark className="hero-mark" animated />));
+  expect(host.firstElementChild?.getAttribute("data-animated")).toBe("");
+});

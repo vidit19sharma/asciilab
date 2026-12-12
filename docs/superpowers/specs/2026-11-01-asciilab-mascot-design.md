@@ -64,12 +64,11 @@ Hand-set, 5 lines, reproduced verbatim:
 
 ## 3. Forms and scale rules
 
-> Glyph is the mascot; the brand mark is `[a.]` (home spec §14). Glyph no longer appears in the home hero, the favicon/app icons or the OG image; every other placement in §5 stands.
+> Glyph is the mascot; the brand mark is `[a.]` (home spec §14). Glyph no longer appears in the home hero, the converter hero (`/convert`, home spec §14.8), the favicon/app icons or the OG image; every other placement in §5 stands.
 
 One ghost, three forms.
 
 1. **Rendered form (character).** Engine render of the bitmap. Only at ≥ 40 columns.
-   - Home hero: 64 cols.
    - Converter empty stage and `/text` placeholder: 40 cols.
    - Loading skeleton: 40 cols.
    - 404: 48 cols.
@@ -84,7 +83,7 @@ Narrative: the icon is the source, the character is the render.
 
 No 2-row micro text mark.
 
-Generated sizes are therefore exactly `40`, `48`, `64`. The spec's "40–48" range for the empty
+Generated sizes are therefore exactly `40` and `48` (the 64-col hero set left with the hero). The spec's "40–48" range for the empty
 stage and `/text` placeholder resolves to 40.
 
 ## 4. Moods
@@ -94,7 +93,7 @@ build time. Seeds are fixed, so output is deterministic.
 
 | Mood | Trigger | Motion |
 |---|---|---|
-| `idle` | default, home hero, 404 | Breathe: 3 noise seeds cycle at 5 fps. Blink every 4 s: eyes fill for 150 ms, then the whole body dims for one frame (cursor-blink). |
+| `idle` | default, 404 | Breathe: 3 noise seeds cycle at 5 fps. Blink every 4 s: eyes fill for 150 ms, then the whole body dims for one frame (cursor-blink). |
 | `waiting` | empty stage, `/text` placeholder | Breathe + eyes glance toward the drop zone / text area every 6 s (eye holes shift 4 px in the bitmap; 2 px was invisible at 40 cols). |
 | `working` | render in flight | `ditherStrength` 0.7 → 1.0, seeds cycle at 10 fps (body "boils"). Returns to base when the frame lands. |
 | `done` | export / copy succeeded | One frame at `gamma: 1.6` (body flashes to dense glyphs), eyes become `^ ^` squints (6 px stroke so the cut reads at the 3.5 px hero), held 400 ms, then back to `idle`. |
@@ -117,7 +116,7 @@ Rules:
 
 - `prefers-reduced-motion: reduce` → one static `idle` frame (index 0) everywhere. No
   exceptions, including `working` and `done`.
-- The hero pauses off-screen (IntersectionObserver) and in background tabs
+- An animating Glyph pauses off-screen (IntersectionObserver) and in background tabs
   (`visibilitychange`).
 - One animated instance at a time. If two would mount, the later one shows a static frame.
 
@@ -127,11 +126,10 @@ Exhaustive. Anything not listed here does not get Glyph.
 
 | Placement | Form | Size | Mood |
 |---|---|---|---|
-| Home hero, beside the demo image | rendered | 64 | `idle` |
 | Converter empty stage | rendered | 40 | `waiting` |
 | `/text` placeholder | rendered | 40 | `waiting` → `sleeping` |
 | Loading skeleton | rendered | 40 | `working` |
-| Export / copy success → the hero plays `done` (≥ 1024 px; no surface below) | rendered | 64 | `done` |
+| Export / copy success while the stage ghost shows (in practice: the `/text` placeholder with an empty banner); otherwise reserved | rendered | 40 | `done` |
 | Render / load failure (when the stage has no art; with art present the existing status line reports the error) | rendered | 40 | `error` |
 | 404 | rendered | 48 | `idle` → `sleeping` |
 | CLI `--help` banner | typographic | — | — |
@@ -182,7 +180,7 @@ The bitmap generator lives inside `gen-mascot.ts`; it is not a separate module.
 
 ```ts
 export type Mood = "idle" | "waiting" | "working" | "done" | "error" | "sleeping";
-export type MascotSize = 40 | 48 | 64;
+export type MascotSize = 40 | 48;
 
 export interface MoodFrames {
   cols: number;
@@ -193,8 +191,8 @@ export interface MoodFrames {
 export const FRAMES: Record<MascotSize, Partial<Record<Mood, MoodFrames>>>;
 ```
 
-Only the pairs §5 uses are generated, to stay inside the §9 budget: size 64 carries `idle` and `done` (the hero plays `done`);
-size 48 carries `idle` and `sleeping`; size 40 carries all six. If a mood is missing at a size,
+Only the pairs §5 uses are generated, to stay inside the §9 budget: size 48 carries `idle` and
+`sleeping`; size 40 carries all six. If a mood is missing at a size,
 the component falls back to `idle` at that size.
 
 ### 7.3 Component
@@ -246,7 +244,8 @@ snapshot (§8). CI does not regenerate.
   `pnpm -C apps/web test -u` (forwards `-u` to `vitest run`).
 - **Component:** mood mapping in `useMascotMood`; reduced motion renders `idle` frame 0 and
   never advances.
-- **E2E:** hero mascot visible; static under emulated reduced motion; axe clean.
+- **E2E:** stage and 404 Glyph visible; static under emulated reduced motion; axe clean; no Glyph in
+  either hero.
 - **CLI smoke:** `asciilab --help` output contains `GLYPH_BANNER`.
 
 ## 9. Performance and accessibility budgets

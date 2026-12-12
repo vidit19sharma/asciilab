@@ -86,6 +86,7 @@ Frequent actions never animate (option changes re-render instantly, keyboard sho
 - Spacing is part of the mark: equal 0.125em ink gaps, left bearing cancelled so the bracket ink sits on the text edge, `letter-spacing: 0`, `line-height: 1`, no wrap. Never re-track, stretch or re-space it.
 - Lockup `[a.] asciilab` (`BrandLockup`): mark 15px (stems as heavy as the Geist 600 17px wordmark's), dropped 0.057em so the bracket centre sits on the wordmark's x-height centre, 4px after the mark. No trailing dot on the wordmark, ever. Header and footer; the link's accessible name is "asciilab".
 - Home hero: the mark alone above the eyebrow, brackets as tall as the h1 capitals (42px from `md` beside the 56px h1, 24px below beside the 32px h1). It types in once (400ms) and its dot blinks every 8s; static under reduced motion. The only place the mark moves.
+- Converter hero (`/convert`): the same mark, size and spacing above the display h1, static (no type-in, no blink); it replaces Glyph there (home spec §14.8).
 - Do: dot always `--accent`; brackets and `a` always `--text` (both themes, every contrast setting); minimum size 24px wide (12.5px live text, 24px icon tile); below that draw `[.]` (the 16px favicon).
 - Don't: recolour the brackets or the `a`, put the mark on an accent fill, outline it, set it in another font or weight, add a second dot, or use Glyph where the brand mark belongs (Glyph is the mascot, not the logo).
 

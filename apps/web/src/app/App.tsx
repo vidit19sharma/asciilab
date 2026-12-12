@@ -8,8 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { BrandMark } from "../brand/BrandMark.tsx";
 import { Mascot } from "../mascot/Mascot.tsx";
-import { useMascotMood } from "../mascot/useMascotMood.ts";
 import { About } from "../pages/About.tsx";
 import { NotFound } from "../pages/NotFound.tsx";
 import { Privacy } from "../pages/Privacy.tsx";
@@ -21,7 +21,6 @@ import { Footer } from "./Footer.tsx";
 import { Header } from "./Header.tsx";
 import { usePageMeta } from "./pageMeta.ts";
 import { matchRoute, type Route, useRoute } from "./router.ts";
-import { useMediaQuery, WIDE_QUERY } from "./useMediaQuery.ts";
 
 // The FIGlet fonts are the bulk of the bundle; keep them off the `/` critical path.
 const loadText = () =>
@@ -179,36 +178,22 @@ function Workspace(props: {
   title: string;
   h1: string;
   lede: string;
+  /** The display-size h1, led by the static `[a.]` hero mark (home spec §14.8). */
   display?: boolean;
-  aside?: ReactNode;
   children?: ReactNode;
 }): JSX.Element {
   usePageMeta(props.title);
+  const display = props.display === true;
   return (
     <>
-      <div className="mx-auto flex max-w-[1440px] items-end justify-start gap-10 px-4 pt-10 md:px-6 pb-8 md:pt-12">
-        <div className="min-w-0">
-          <h1 className={`text-h1 text-balance ${props.display === true ? "md:text-display" : ""}`}>
-            {props.h1}
-          </h1>
-          <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{props.lede}</p>
-        </div>
-        {props.aside}
+      <div className="mx-auto max-w-[1440px] px-4 pt-10 pb-8 md:px-6 md:pt-12">
+        {display && <BrandMark className="hero-mark mb-4 md:mb-6" />}
+        <h1 className={`text-h1 text-balance ${display ? "md:text-display" : ""}`}>{props.h1}</h1>
+        <p className="mt-4 max-w-[52ch] text-body-lg text-pretty text-text-2">{props.lede}</p>
       </div>
       <div data-mount={props.mount}>{props.children}</div>
     </>
   );
-}
-
-/**
- * Mounted only at lg+: a CSS-hidden instance would still claim the one animation lock.
- * 3.5 px glyphs (~169 px) and a 40 px lift keep the header row as tall as h1 + lede alone.
- */
-function HeroMascot(): JSX.Element | null {
-  const wide = useMediaQuery(WIDE_QUERY);
-  // The stage ghost already reports working/error; the hero only rests or celebrates.
-  const mood = useMascotMood() === "done" ? "done" : "idle";
-  return wide ? <Mascot mood={mood} size={64} className="-mt-10 shrink-0 text-[3.5px]" /> : null;
 }
 
 function Page(props: { route: Route }): JSX.Element {
@@ -231,7 +216,6 @@ function Page(props: { route: Route }): JSX.Element {
             h1={strings.image.h1}
             lede={strings.image.valueProp}
             display
-            aside={<HeroMascot />}
           >
             <ErrorBoundary onRetry={reload}>
               <Suspense fallback={<RouteFallback />}>

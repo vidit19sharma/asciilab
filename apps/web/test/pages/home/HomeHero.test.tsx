@@ -51,6 +51,7 @@ test("the [a.] mark leads the intro, before the eyebrow and the h1", () => {
   mount(base);
   const mark = host.querySelector(".brand-mark");
   expect(mark?.classList.contains("hero-mark")).toBe(true);
+  expect(mark?.hasAttribute("data-animated")).toBe(true);
   expect(mark?.getAttribute("aria-hidden")).toBe("true");
   expect(mark?.textContent).toBe("[a.]");
   const intro = [...host.querySelectorAll(".brand-mark, p, h1")];

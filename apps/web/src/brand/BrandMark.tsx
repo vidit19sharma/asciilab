@@ -3,13 +3,14 @@ import { strings } from "../strings.ts";
 
 /**
  * The brand mark `[a.]` as live JetBrains Mono text (home spec §14): one span per glyph so the
- * home hero can type it in; spacing and size live in `.brand-mark` (index.css). Decorative: the
- * wordmark beside it or the page's h1 carries the name.
+ * home hero can type it in (`animated`; every other placement is static); spacing and size live
+ * in `.brand-mark` (index.css). Decorative: the wordmark beside it or the page's h1 carries the name.
  */
-export function BrandMark(props: { className?: string }): JSX.Element {
+export function BrandMark(props: { className?: string; animated?: boolean }): JSX.Element {
   return (
     <span
       aria-hidden="true"
+      data-animated={props.animated === true ? "" : undefined}
       className={props.className === undefined ? "brand-mark" : `brand-mark ${props.className}`}
     >
       <span>[</span>
