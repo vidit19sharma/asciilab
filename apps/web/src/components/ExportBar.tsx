@@ -1,5 +1,5 @@
 import { toAnsi, toHtml, toText } from "@asciilab/engine";
-import { Check, Copy, Link } from "@phosphor-icons/react";
+import { Check, Copy, FilmStrip, Link } from "@phosphor-icons/react";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
 import { currentTheme } from "../app/theme.ts";
 import { copyHtml, copyText } from "../export/clipboard.ts";
@@ -15,13 +15,17 @@ import {
 import { strings } from "../strings.ts";
 import { CopyFallbackDialog } from "./CopyFallbackDialog.tsx";
 import { DownloadMenu } from "./DownloadMenu.tsx";
-import { Button } from "./ui/Button.tsx";
+import { Button, ResponsiveLabel } from "./ui/Button.tsx";
+import { preloadGif, useGifDialog } from "./useGifDialog.tsx";
 
 const FLASH_MS = 1500;
+/* The dock's file actions (GIF, Download) go square below `sm`: four labels do not fit 360 px. */
+const DOCK_SQUARE = "max-sm:w-11 max-sm:flex-none max-sm:px-0!";
 
 /**
  * Copy, download and link to the current art. `docked` (phones) moves the primary actions —
- * Copy text, Download and the `dock` slot — into a translucent bar fixed to the bottom edge.
+ * Copy text, Download, Animated GIF and the `dock` slot — into a translucent bar fixed to the
+ * bottom edge.
  */
 export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.Element {
   const docked = props.docked === true;
@@ -30,6 +34,7 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
   const shareable = useAppStore((s) => s.tab === "image");
   const flash = useAppStore((s) => s.flash);
   const [fallback, setFallback] = useState<string | null>(null);
+  const gif = useGifDialog();
 
   useEffect(() => {
     if (flash === null) return;
@@ -93,10 +98,31 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
       {strings.export.copyText}
     </Button>
   );
+  const gifButton = (
+    <Button
+      disabled={!ready}
+      aria-label={strings.export.gif}
+      size={docked ? "md" : "sm"}
+      className={docked ? `flex-1 px-3! ${DOCK_SQUARE}` : ""}
+      onPointerEnter={preloadGif}
+      onFocus={preloadGif}
+      onClick={(e) => gif.open(e.currentTarget)}
+    >
+      <FilmStrip size={16} weight="bold" aria-hidden="true" className="max-sm:hidden" />
+      <ResponsiveLabel short={strings.export.gifShort} full={strings.export.gif} />
+    </Button>
+  );
   const download = docked ? (
-    <DownloadMenu disabled={!ready} placement="above-start" size="md" className="flex-1" />
+    <DownloadMenu
+      disabled={!ready}
+      onGif={gif.open}
+      placement="above-start"
+      size="md"
+      iconOnlyBelowSm
+      className={`flex-1 ${DOCK_SQUARE}`}
+    />
   ) : (
-    <DownloadMenu disabled={!ready} />
+    <DownloadMenu disabled={!ready} onGif={gif.open} />
   );
 
   return (
@@ -118,23 +144,29 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
           {strings.export.shareLink}
         </Button>
       )}
+      {!docked && gifButton}
       {!docked && download}
-      <span
-        aria-live="polite"
-        className="inline-flex min-w-0 flex-1 items-center gap-1.5 px-1 text-caption text-success"
-      >
-        {flash !== null && <Check size={16} weight="bold" aria-hidden="true" />}
-        {flash}
-      </span>
-      {!docked && copyTextButton}
+      {/* The status and the primary wrap as one unit, so a wrapped row keeps Copy text right. */}
+      <div className="flex flex-1 items-center gap-2">
+        <span
+          aria-live="polite"
+          className="inline-flex min-w-0 flex-1 items-center gap-1.5 px-1 text-caption text-success"
+        >
+          {flash !== null && <Check size={16} weight="bold" aria-hidden="true" />}
+          {flash}
+        </span>
+        {!docked && copyTextButton}
+      </div>
       {docked && (
         <div className="export-dock material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {props.dock}
+          {gifButton}
           {download}
           {copyTextButton}
         </div>
       )}
       <CopyFallbackDialog text={fallback} onClose={() => setFallback(null)} />
+      {gif.element}
     </div>
   );
 }

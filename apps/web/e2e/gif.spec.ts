@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { animationRadio, gifDownload, loadSample, openGif } from "./helpers.gif.ts";
+import {
+  animationRadio,
+  gifButton,
+  gifDownload,
+  loadSample,
+  openGif,
+  openGifViaButton,
+} from "./helpers.gif.ts";
 import { waitForRender } from "./helpers.render.ts";
 import { gotoAndSettle } from "./helpers.ts";
 
@@ -108,4 +115,48 @@ test("Escape closes the dialog and returns focus to Download", async ({ page }) 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Download" })).toBeFocused();
+});
+
+test("the Animated GIF button opens the chooser and exports", async ({ page }) => {
+  await loadSample(page, "?a=0.5&c=48");
+  const dialog = await openGifViaButton(page);
+  await animationRadio(dialog, "Scanline").click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 30_000 }),
+    dialog.getByRole("button", { name: "Export GIF" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("asciilab-scanline.gif");
+  await expect(dialog).toBeHidden();
+  await expect(gifButton(page)).toBeFocused();
+});
+
+test("Escape returns focus to the Animated GIF button", async ({ page }) => {
+  await gotoAndSettle(page, "/text");
+  await waitForRender(page);
+  const dialog = await openGifViaButton(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(gifButton(page)).toBeFocused();
+});
+
+test.describe("phone dock", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("GIF sits beside Download in the dock, fits 360 px, and opens the chooser", async ({
+    page,
+  }) => {
+    await gotoAndSettle(page, "/convert");
+    await waitForRender(page);
+    const dock = page.locator(".export-dock");
+    await expect(dock.getByRole("button", { name: "Animated GIF" })).toHaveText("GIF", {
+      useInnerText: true,
+    });
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await dock.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    const dialog = await openGifViaButton(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
 });

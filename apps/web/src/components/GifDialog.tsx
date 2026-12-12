@@ -44,8 +44,8 @@ export interface GifDialogProps {
   /** Phones: the bottom sheet instead of the centred dialog. */
   compact: boolean;
   onOpenChange(open: boolean): void;
-  /** The Download trigger, which gets focus back on close. */
-  returnFocus: RefObject<HTMLButtonElement | null>;
+  /** The control that opened the dialog, which gets focus back on close. */
+  returnFocus: RefObject<HTMLElement | null>;
 }
 
 /** The GIF chooser: animation, size and Export GIF; Cancel, Escape or unmount stop an export. */
@@ -158,7 +158,7 @@ export function GifDialog(props: GifDialogProps): JSX.Element {
       </div>
     </div>
   );
-  // Opening focuses the selected animation; closing returns to the Download trigger.
+  // Opening focuses the selected animation; closing returns to the control that opened it.
   const focusSelection = (e: Event): void => {
     e.preventDefault();
     bodyRef.current?.querySelector<HTMLElement>("[role='radio'][aria-checked='true']")?.focus();

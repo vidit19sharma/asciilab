@@ -1,5 +1,5 @@
 import { toAnsi, toHtml, toSvg, toText } from "@asciilab/engine";
-import { CaretDown, Check } from "@phosphor-icons/react";
+import { CaretDown, Check, DownloadSimple } from "@phosphor-icons/react";
 import {
   type JSX,
   type KeyboardEvent,
@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { currentTheme } from "../app/theme.ts";
-import { useMediaQuery } from "../app/useMediaQuery.ts";
+import { COMPACT_QUERY, useMediaQuery } from "../app/useMediaQuery.ts";
 import { downloadBlob, downloadText } from "../export/download.ts";
 import { exportBaseName, exportFileName } from "../export/filename.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
@@ -26,6 +26,7 @@ import {
 } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { Button, type ButtonSize } from "./ui/Button.tsx";
+import { preloadGif } from "./useGifDialog.tsx";
 
 export type Format = "txt" | "ansi" | "html" | "svg" | "png" | "gif";
 export const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png", "gif"];
@@ -35,12 +36,7 @@ const itemClass =
   "flex min-h-11 items-center gap-2 rounded-10 px-2.5 text-left text-label whitespace-nowrap text-text outline-none transition-[background-color,scale] duration-120 ease-out hover:bg-line-strong focus-visible:bg-line-strong active:scale-[.97] aria-checked:bg-accent-soft";
 
 /** Phones: the options live in a bottom sheet (vaul, loaded as its own chunk) instead of a popover. */
-const COMPACT_QUERY = "(max-width: 767px)";
 const Sheet = lazy(() => import("./ui/Sheet.tsx").then((m) => ({ default: m.Sheet })));
-/** `.gif` opens a chooser (its own chunk); hovering or focusing the row starts loading it. */
-const loadGifDialog = () => import("./GifDialog.tsx");
-const GifDialog = lazy(() => loadGifDialog().then((m) => ({ default: m.GifDialog })));
-const preloadGif = (): void => void loadGifDialog().catch(() => undefined);
 
 /** Where the menu opens: below and right-aligned in the bar, or above a bottom-docked trigger. */
 export type MenuPlacement = "below-end" | "above-start";
@@ -222,8 +218,12 @@ function MenuItems(props: {
 
 export function DownloadMenu(props: {
   disabled: boolean;
+  /** `.gif` hands off to the shared GIF dialog, which returns focus to `trigger`. */
+  onGif(trigger: HTMLElement | null): void;
   placement?: MenuPlacement;
   size?: ButtonSize;
+  /** Below `sm` the trigger is a download glyph; "Download" stays its name and tooltip. */
+  iconOnlyBelowSm?: boolean;
   className?: string;
 }): JSX.Element {
   const compact = useMediaQuery(COMPACT_QUERY);
@@ -232,8 +232,7 @@ export function DownloadMenu(props: {
   const [mounted, setMounted] = useState(false);
   const [scale, setScale] = useState<PngScale>(1);
   const [transparent, setTransparent] = useState(false);
-  // null until first opened; then it stays mounted so closing can animate out.
-  const [gifOpen, setGifOpen] = useState<boolean | null>(null);
+  const iconOnly = props.iconOnlyBelowSm === true;
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -258,7 +257,7 @@ export function DownloadMenu(props: {
   function pick(format: Format): void {
     close();
     if (format === "gif") {
-      setGifOpen(true);
+      props.onGif(triggerRef.current);
       return;
     }
     download(format, { scale, transparent }).catch((err: unknown) => {
@@ -285,10 +284,13 @@ export function DownloadMenu(props: {
         aria-expanded={open}
         aria-controls={open ? "download-menu" : undefined}
         size={props.size ?? "sm"}
-        className={`w-full ${compact ? "px-3!" : ""}`}
+        aria-label={iconOnly ? strings.export.download : undefined}
+        title={iconOnly ? strings.export.download : undefined}
+        className={`w-full ${compact ? "px-3!" : ""} ${iconOnly ? "max-sm:px-0!" : ""}`}
         onClick={() => setOpen(!open)}
       >
-        {strings.export.download}
+        {iconOnly && <DownloadSimple size={20} aria-hidden="true" className="sm:hidden" />}
+        <span className={iconOnly ? "max-sm:hidden" : undefined}>{strings.export.download}</span>
         {/* A sheet is not a dropdown: the disclosure caret belongs to the anchored popover only. */}
         {!compact && <CaretDown size={16} weight="bold" aria-hidden="true" />}
       </Button>
@@ -332,16 +334,6 @@ export function DownloadMenu(props: {
               <MenuItems state={state} tabbable onPick={pick} />
             </div>
           </Sheet>
-        </Suspense>
-      )}
-      {gifOpen !== null && (
-        <Suspense fallback={null}>
-          <GifDialog
-            open={gifOpen}
-            compact={compact}
-            onOpenChange={setGifOpen}
-            returnFocus={triggerRef}
-          />
         </Suspense>
       )}
     </div>

@@ -118,7 +118,14 @@ test("export buttons are disabled with no image", async ({ page }) => {
   await gotoAndSettle(page, "/convert");
   await waitForRender(page);
   await page.getByRole("button", { name: "Clear" }).click();
-  for (const name of ["Copy text", "Copy ANSI", "Copy HTML", "Download", "Copy link"]) {
+  for (const name of [
+    "Copy text",
+    "Copy ANSI",
+    "Copy HTML",
+    "Animated GIF",
+    "Download",
+    "Copy link",
+  ]) {
     await expect(bar(page).getByRole("button", { name })).toBeDisabled();
   }
 });

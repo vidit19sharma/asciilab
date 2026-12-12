@@ -21,6 +21,17 @@ export async function openGif(page: Page): Promise<Locator> {
   return dialog;
 }
 
+export const gifButton = (page: Page): Locator =>
+  page.getByRole("toolbar", { name: "Export" }).getByRole("button", { name: "Animated GIF" });
+
+/** Animated GIF button → the same dialog. */
+export async function openGifViaButton(page: Page): Promise<Locator> {
+  await gifButton(page).click();
+  const dialog = page.getByRole("dialog", { name: "Animated GIF" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 export const animationRadio = (dialog: Locator, name: string): Locator =>
   dialog.getByRole("radiogroup", { name: "Animation" }).getByRole("radio", { name, exact: true });
 

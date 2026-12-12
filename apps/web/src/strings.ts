@@ -207,6 +207,8 @@ export const strings = {
     fallbackTitle: "Copy manually",
     fallbackBody: "Copying was blocked. Select the text below and press Ctrl/Cmd+C.",
     fallbackClose: "Close",
+    gif: "Animated GIF",
+    gifShort: "GIF",
   },
   banner: {
     heading: "Banner",
