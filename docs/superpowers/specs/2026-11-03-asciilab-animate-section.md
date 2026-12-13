@@ -167,10 +167,17 @@ frames`, driven by `requestAnimationFrame`. A slow frame skips ahead, never slow
 ≈ 1 ms, palette → RGBA + `putImageData` ≈ 1 ms); ≤ 8 ms at 2×. Held by: (1) holds are free — if
 `FrameSpec` (tones, variant, glow) equals the previous one, nothing is composed; (2) only the
 changed box is converted and put (`deltaFrame`'s rectangle, `putImageData(…, dirty)`), so
-Develop / Typewriter / Scanline touch a few rows; (3) Shimmer's 4 and Glow's 6 distinct images
-are composed once into `ImageBitmap`s when they fit 16 MB, else recomposed on change (4–6 Hz).
+Develop / Typewriter / Scanline touch a few rows; (3) every distinct converted frame is cached
+as `ImageData` (keyed by its `FrameSpec`) while the cache stays ≤ 16 MB, so a replayed frame is
+one `putImageData`. Measured (69 × 34, steady state, p95): 1× all animations ≤ 3.5 ms — met. At
+2× a frame is 3.8 MB, so the cap holds 4 frames: Shimmer and Develop stay ≤ 4 ms, Scanline /
+Typewriter / Glow reach 10–16 ms at p95 on uncached frames (0 long tasks, cadence unaffected at
+12.5 fps). Accepted for v1; the lever if it matters is caching index planes (1 B/px) instead of
+RGBA, which would hold Glow entirely and half of Scanline.
 Display: the canvas has the GIF's pixel size and is CSS-fitted (`contain`) into the well, at
-most 2×; nearest-neighbour when enlarging (`image-rendering: pixelated`), smooth when shrinking.
+most 2×. An enlargement snaps down to a whole number of device pixels per GIF pixel (uneven
+nearest-neighbour duplication showed as jagged glyphs) and uses `image-rendering: pixelated`
+only at a whole factor ≥ 2; a downscale keeps its exact fit and is drawn smoothly.
 Shimmer's seeds come from `renderVariants(frame, opts, opts.cols)` once per art change and are
 handed to Export, so Export no longer re-renders them.
 
