@@ -960,7 +960,7 @@ body {
      sticky action row without its bottom inset, two 1rem gaps) + that inset. */
   .animate-slot {
     --animate-well: min(calc(100vw - 2rem), 60svh);
-    --animate-fixed: 390.3px;
+    --animate-fixed: 352.3px;
     min-height: calc(
       var(--animate-well) +
       0.5rem +
@@ -994,12 +994,23 @@ body {
   .animate-actions > :first-child {
     flex-basis: 100%;
   }
+  /* Idle, the status line has nothing to say: visually gone (still a live region), so the row is
+     the dock's height. The stuck row keeps its sheet radius at the section end too (no cheap
+     stuck signal for the container itself). */
+  .animate-actions > [data-idle] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 @media (width >= 48rem) and (width < 64rem) {
   /* md type: a one-line lede and 13 px card captions. */
   .animate-slot {
     --animate-well: min(calc(100vw - 3rem), 60svh);
-    --animate-fixed: 365.7px;
+    --animate-fixed: 327.7px;
   }
   .animate-actions {
     margin-inline: -24px;

@@ -20,11 +20,12 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 class FakeIO {
   static all: FakeIO[] = [];
   readonly cb: (es: { isIntersecting: boolean; intersectionRatio: number }[]) => void;
+  readonly els: Element[] = [];
   constructor(cb: FakeIO["cb"]) {
     this.cb = cb;
     FakeIO.all.push(this);
   }
-  observe = (): void => undefined;
+  observe = (el: Element): void => void this.els.push(el);
   disconnect = (): void => undefined;
 }
 
@@ -262,15 +263,44 @@ test("revealAnimate() scrolls the title and focuses the chosen animation", () =>
   expect(document.activeElement).toBe(byName(a.scanline.name));
 });
 
-test("on screen the section raises the dock flag; unmount lowers it", () => {
+test("the dock flag rises as soon as the viewer/panel grid (the action row's block) shows", () => {
   mount();
+  const grid = host.querySelector("section > .grid");
   act(() => {
-    for (const io of FakeIO.all) io.cb([{ isIntersecting: true, intersectionRatio: 1 }]);
+    for (const io of FakeIO.all)
+      if (io.els.includes(grid as Element))
+        io.cb([{ isIntersecting: true, intersectionRatio: 0.01 }]);
   });
   expect(appStore.getState().animateInView).toBe(true);
   act(() => root.unmount());
   root = createRoot(host);
   expect(appStore.getState().animateInView).toBe(false);
+});
+
+test("the idle status row says so (the phone row collapses it); a busy one does not", async () => {
+  mount();
+  expect(host.querySelector(".animate-actions > [data-idle]")).not.toBeNull();
+  await act(async () => button(gifCopy.export)?.click());
+  expect(host.querySelector(".animate-actions > [data-idle]")).toBeNull();
+});
+
+test("re-choosing Shimmer for the same art keeps its seeds: one render", async () => {
+  let renders = 0;
+  animateDeps.renderVariants = async () => {
+    renders++;
+    return [0, 1, 2, 3].map(() => createCellBuffer(30, 10));
+  };
+  vi.spyOn(controller, "getFrame").mockReturnValue({
+    width: 1,
+    height: 1,
+    data: new Uint8ClampedArray(4),
+  });
+  mount();
+  await act(async () => byName(a.shimmer.name)?.click());
+  await act(async () => byName(a.develop.name)?.click());
+  await act(async () => byName(a.shimmer.name)?.click());
+  expect(renders).toBe(1);
+  expect(host.textContent).not.toContain(gifCopy.preparing);
 });
 
 test("Shimmer's seeds render once and go to Export with the choice", async () => {

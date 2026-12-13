@@ -23,28 +23,33 @@ import { AnimateViewer } from "./AnimateViewer.tsx";
 import { takeReveal } from "./reveal.ts";
 import { useOnScreen } from "./useOnScreen.ts";
 
-/** Shimmer's four seed renders of the current art while `wanted`; null until they land. */
+/**
+ * Shimmer's four seed renders of `cells`, fetched the first time they are `wanted`; null until they
+ * land. They stay with their art, so leaving Shimmer and coming back renders nothing again.
+ */
 function useSeeds(wanted: boolean, cells: CellBuffer | null): CellBuffer[] | null {
-  const [seeds, setSeeds] = useState<CellBuffer[] | null>(null);
+  const [got, setGot] = useState<{ cells: CellBuffer; seeds: CellBuffer[] } | null>(null);
+  const seedsFor = useRef<CellBuffer | null>(null);
+  seedsFor.current = got?.cells ?? null;
   useEffect(() => {
-    setSeeds(null);
     const frame = getFrame();
-    if (!wanted || frame === null || cells === null) return;
+    if (!wanted || frame === null || cells === null || seedsFor.current === cells) return;
     const ac = new AbortController();
     animateDeps
       .renderVariants(frame, effectiveOptions(appStore.getState()), cells.cols, ac.signal)
-      .then((v) => {
-        if (!ac.signal.aborted) setSeeds(v);
+      .then((seeds) => {
+        if (!ac.signal.aborted && seeds !== null) setGot({ cells, seeds });
       })
       .catch(() => undefined); // preview only: the still stays
     return () => ac.abort();
   }, [wanted, cells]);
-  return seeds;
+  return wanted && got !== null && got.cells === cells ? got.seeds : null;
 }
 
 /**
  * "Animated GIF": the preview of the chosen animation on the current art, pixel for pixel the GIF,
- * beside the chooser, Size and Export. Answers `revealAnimate()`; raises the dock flag on screen.
+ * beside the chooser, Size and Export. Answers `revealAnimate()`; raises the dock flag while its
+ * viewer/panel grid is on screen.
  */
 export function AnimateSection(): JSX.Element {
   // An empty /text input still renders one blank cell (renderBanner): no art to animate.
@@ -75,7 +80,9 @@ export function AnimateSection(): JSX.Element {
   const gif = useGifExport();
   const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const inView = useOnScreen(sectionRef, 0.3);
+  // The action row sticks within the viewer/panel grid: the dock leaves as soon as it can stick.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const inView = useOnScreen(gridRef, 0);
   const fits = cells === null || gifGridFits({ cols: cells.cols, rows: cells.rows });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: buildGifJob reads the look from the store snapshot; these are its rebuild triggers
@@ -118,7 +125,10 @@ export function AnimateSection(): JSX.Element {
         {gifCopy.title}
       </h2>
       <p className="mt-2 max-w-[52ch] text-body-lg text-pretty text-text-2">{gifCopy.lede}</p>
-      <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+      <div
+        ref={gridRef}
+        className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6"
+      >
         <AnimateViewer
           job={job}
           playing={playing}

@@ -116,11 +116,18 @@ export function useGifExport(): GifExport {
   };
 }
 
-/** Polite status (it changes on start, done, cancel and failure only) over a reserved progress row. */
+/**
+ * Polite status (it changes on start, done, cancel and failure only) over a reserved progress row.
+ * `data-idle` while there is nothing to say: the phone action row hides it visually (the live
+ * region stays in the tree so the first announcement is heard).
+ */
 export function GifStatus(props: { state: GifExportState }): JSX.Element {
   const { state } = props;
   return (
-    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+    <div
+      data-idle={state.kind === "idle" ? "" : undefined}
+      className="flex min-w-0 flex-1 flex-col justify-center gap-1.5"
+    >
       <p
         aria-live="polite"
         className={`m-0 flex min-h-5 items-center gap-1.5 text-caption ${state.kind === "failed" ? "text-danger" : state.kind === "done" ? "text-success" : "text-text-2"}`}
