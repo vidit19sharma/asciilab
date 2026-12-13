@@ -226,6 +226,22 @@ test("no art: the well says what to do, every option and Export are disabled", (
   expect(host.textContent).toContain(gifCopy.empty.text);
 });
 
+test("/text with an empty input (one blank cell, renderBanner's stand-in) is no art either", () => {
+  const blank = createCellBuffer(1, 1);
+  blank.glyphs.fill(0x20);
+  appStore.getState().setRuntime({ tab: "text", bannerCells: blank });
+  mount();
+  expect(host.textContent).toContain(gifCopy.empty.text);
+  expect(host.querySelector("canvas")).toBeNull();
+  expect(radios().every((r) => r.getAttribute("aria-disabled") === "true")).toBe(true);
+  expect(button(gifCopy.export)?.disabled).toBe(true);
+  const ink = createCellBuffer(2, 1);
+  ink.glyphs.fill(0x5f);
+  act(() => appStore.getState().setRuntime({ bannerCells: ink }));
+  expect(host.querySelector("canvas")).not.toBeNull();
+  expect(button(gifCopy.export)?.disabled).toBe(false);
+});
+
 test("a grid too large for a GIF disables Export and says why", () => {
   appStore.getState().setRuntime({ cells: createCellBuffer(320, 640) });
   mount();

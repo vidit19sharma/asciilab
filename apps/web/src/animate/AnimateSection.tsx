@@ -47,7 +47,11 @@ function useSeeds(wanted: boolean, cells: CellBuffer | null): CellBuffer[] | nul
  * beside the chooser, Size and Export. Answers `revealAnimate()`; raises the dock flag on screen.
  */
 export function AnimateSection(): JSX.Element {
-  const cells = useAppStore(activeCells);
+  // An empty /text input still renders one blank cell (renderBanner): no art to animate.
+  const cells = useAppStore((s) => {
+    const c = activeCells(s);
+    return s.tab === "text" && c?.glyphs.every((g) => g === 0x20) ? null : c;
+  });
   const colorMode = useAppStore(activeColorMode);
   const background = useAppStore((s) => effectiveOptions(s).background);
   const font = useAppStore((s) => s.settings.font);
