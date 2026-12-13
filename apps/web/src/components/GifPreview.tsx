@@ -4,8 +4,8 @@ import { ANIMATIONS, type AnimationId, GLOW_STEPS, TONE } from "../export/gif/an
 import { sampleCells } from "../export/gif/job.ts";
 import { DIM, type Inks, mix, type Rgb } from "../export/gif/palette.ts";
 
-/** The preview window: 24 × 8 cells of 6 px mono at line-height 1 (86 × 48 px) in a 96 × 56 tile. */
-const PREVIEW_COLS = 24;
+/** The preview window: ≤ 15 × 8 cells of 6 px mono at line-height 1 (≤ 54 × 48 px). */
+const PREVIEW_COLS = 15;
 const PREVIEW_ROWS = 8;
 
 /** The current cells, nearest-sampled to fit the preview window with their aspect kept. */
@@ -96,6 +96,8 @@ export function GifPreview(props: {
   inks: Inks | null;
   /** Colour render: each glyph shows its cell fg (spec §3.3). */
   colour: boolean;
+  /** Tile box (size) classes, e.g. "h-12 w-16". */
+  className: string;
 }): JSX.Element {
   const { cells, inks } = props;
   const pv = cells === null ? null : previewRows(cells, props.variants, props.id, props.tick);
@@ -105,7 +107,7 @@ export function GifPreview(props: {
       aria-hidden="true"
       data-preview
       style={c === null ? undefined : { backgroundColor: c.plate, color: c.ink }}
-      className={`grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-10 ring-1 ring-line ring-inset select-none ${c === null ? "bg-surface-2 text-text-3" : ""}`}
+      className={`grid ${props.className} shrink-0 place-items-center overflow-hidden rounded-10 ring-1 ring-line ring-inset select-none ${c === null ? "bg-surface-2 text-text-3" : ""}`}
     >
       <span className="font-mono text-[6px] leading-none tracking-normal whitespace-pre [font-variant-ligatures:none]">
         {pv?.rows.map((r, i) => (

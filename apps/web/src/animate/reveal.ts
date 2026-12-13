@@ -1,5 +1,12 @@
 import { appStore } from "../state/store.ts";
 
+/** The Animate section's chunk: DeferredAnimate's `lazy()` and the prefetches share it. */
+export const loadAnimate = (): Promise<typeof import("./AnimateSection.tsx")> =>
+  import("./AnimateSection.tsx");
+
+/** Hover / focus on an entry point starts the download. */
+export const preloadAnimate = (): void => void loadAnimate().catch(() => undefined);
+
 let pending = false;
 
 /**
@@ -8,6 +15,7 @@ let pending = false;
  * reveals again.
  */
 export function revealAnimate(): void {
+  preloadAnimate();
   pending = true;
   const { animateRequest, setRuntime } = appStore.getState();
   setRuntime({ animateRequest: animateRequest + 1 });

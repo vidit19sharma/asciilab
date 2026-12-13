@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { preloadAnimate } from "../animate/reveal.ts";
 import { currentTheme } from "../app/theme.ts";
 import { COMPACT_QUERY, useMediaQuery } from "../app/useMediaQuery.ts";
 import { downloadBlob, downloadText } from "../export/download.ts";
@@ -26,7 +27,6 @@ import {
 } from "../state/store.ts";
 import { strings } from "../strings.ts";
 import { Button, type ButtonSize } from "./ui/Button.tsx";
-import { preloadGif } from "./useGifDialog.tsx";
 
 export type Format = "txt" | "ansi" | "html" | "svg" | "png" | "gif";
 export const FORMATS: readonly Format[] = ["txt", "ansi", "html", "svg", "png", "gif"];
@@ -171,8 +171,8 @@ function MenuItems(props: {
           role="menuitem"
           tabIndex={tabIndex}
           className={`${itemClass} font-mono`}
-          onPointerEnter={f === "gif" ? preloadGif : undefined}
-          onFocus={f === "gif" ? preloadGif : undefined}
+          onPointerEnter={f === "gif" ? preloadAnimate : undefined}
+          onFocus={f === "gif" ? preloadAnimate : undefined}
           onClick={() => props.onPick(f)}
         >
           .{f}
@@ -218,8 +218,8 @@ function MenuItems(props: {
 
 export function DownloadMenu(props: {
   disabled: boolean;
-  /** `.gif` hands off to the shared GIF dialog, which returns focus to `trigger`. */
-  onGif(trigger: HTMLElement | null): void;
+  /** `.gif` reveals the Animated GIF section (the menu closes first). */
+  onGif(): void;
   placement?: MenuPlacement;
   size?: ButtonSize;
   /** Below `sm` the trigger is a download glyph; "Download" stays its name and tooltip. */
@@ -257,7 +257,7 @@ export function DownloadMenu(props: {
   function pick(format: Format): void {
     close();
     if (format === "gif") {
-      props.onGif(triggerRef.current);
+      props.onGif();
       return;
     }
     download(format, { scale, transparent }).catch((err: unknown) => {

@@ -1,4 +1,5 @@
-import { WarningCircle } from "@phosphor-icons/react";
+import type { CellBuffer } from "@asciilab/engine";
+import { Check, WarningCircle } from "@phosphor-icons/react";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { getFrame, hasFrame } from "../app/controller.ts";
 import { downloadBlob } from "../export/download.ts";
@@ -10,7 +11,7 @@ import { renderVariants } from "../export/gif/variants.ts";
 import { appStore, effectiveOptions } from "../state/store.ts";
 
 /** Seams replaced in tests (happy-dom has no worker, canvas, engine or downloads). */
-export const gifDialogDeps: {
+export const animateDeps: {
   hasSource(): boolean;
   renderVariants: typeof renderVariants;
   buildJob: typeof buildGifJob;
@@ -25,25 +26,31 @@ export const gifDialogDeps: {
 };
 
 export type GifExportState =
-  | { readonly kind: "idle" | "cancelled" | "failed" }
+  | { readonly kind: "idle" | "done" | "cancelled" | "failed" }
   | { readonly kind: "busy"; readonly pct: number };
 
 const IDLE: GifExportState = { kind: "idle" };
 const STATUS: Readonly<Record<GifExportState["kind"], string>> = {
   idle: "",
   busy: gifCopy.making,
+  done: gifCopy.done,
   cancelled: gifCopy.cancelled,
   failed: gifCopy.failed,
 };
 
+export interface GifStart {
+  readonly animation: AnimationId;
+  readonly scale: 1 | 2;
+  /** Shimmer's seeds when the caller already has them (the section's preview); rendered if not. */
+  readonly variants?: readonly CellBuffer[] | null;
+}
+
 export interface GifExport {
   readonly state: GifExportState;
   /** Makes and downloads the GIF; true once it downloaded, false if cancelled or failed. */
-  start(choice: { readonly animation: AnimationId; readonly scale: 1 | 2 }): Promise<boolean>;
+  start(choice: GifStart): Promise<boolean>;
   /** Stops a running export (its worker is terminated); false when none was running. */
   cancel(): boolean;
-  /** Stops any export and clears the outcome, for a closed dialog. */
-  reset(): void;
 }
 
 /** One export at a time, from the current result; unmounting aborts it. */
@@ -57,7 +64,7 @@ export function useGifExport(): GifExport {
     abortRef.current = null;
   }
 
-  async function start(choice: Parameters<GifExport["start"]>[0]): Promise<boolean> {
+  async function start(choice: GifStart): Promise<boolean> {
     stop();
     const ac = new AbortController();
     abortRef.current = ac;
@@ -67,13 +74,14 @@ export function useGifExport(): GifExport {
       const frame = getFrame();
       const opts = effectiveOptions(s);
       const seeds =
-        choice.animation === "shimmer" && frame !== null
-          ? await gifDialogDeps.renderVariants(frame, opts, opts.cols, ac.signal)
-          : null;
+        choice.variants ??
+        (choice.animation === "shimmer" && frame !== null
+          ? await animateDeps.renderVariants(frame, opts, opts.cols, ac.signal)
+          : null);
       ac.signal.throwIfAborted();
-      const job = gifDialogDeps.buildJob(s, { ...choice, variants: seeds });
+      const job = animateDeps.buildJob(s, { ...choice, variants: seeds });
       if (job === null) throw new Error("nothing to export");
-      const blob = await gifDialogDeps.exportGif(job, {
+      const blob = await animateDeps.exportGif(job, {
         signal: ac.signal,
         onProgress: (p) => {
           if (abortRef.current === ac)
@@ -81,14 +89,14 @@ export function useGifExport(): GifExport {
         },
       });
       ac.signal.throwIfAborted();
-      gifDialogDeps.download(blob, gifFileName(choice.animation));
+      animateDeps.download(blob, gifFileName(choice.animation));
       const { celebrations, setRuntime } = appStore.getState();
       setRuntime({ flash: gifCopy.done, celebrations: celebrations + 1 });
       abortRef.current = null;
-      setState(IDLE);
+      setState({ kind: "done" });
       return true;
     } catch (err) {
-      if (ac.signal.aborted) return false; // cancel() or reset() already set the state
+      if (ac.signal.aborted) return false; // cancel() already set the state; unmount needs none
       if (import.meta.env.DEV) console.error(err);
       abortRef.current = null;
       setState({ kind: "failed" });
@@ -105,24 +113,23 @@ export function useGifExport(): GifExport {
       setState({ kind: "cancelled" });
       return true;
     },
-    reset() {
-      stop();
-      setState(IDLE);
-    },
   };
 }
 
-/** Polite status (it changes on start, cancel and failure only) over a reserved progress row. */
+/** Polite status (it changes on start, done, cancel and failure only) over a reserved progress row. */
 export function GifStatus(props: { state: GifExportState }): JSX.Element {
   const { state } = props;
   return (
     <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
       <p
         aria-live="polite"
-        className={`m-0 flex min-h-5 items-center gap-1.5 text-caption ${state.kind === "failed" ? "text-danger" : "text-text-2"}`}
+        className={`m-0 flex min-h-5 items-center gap-1.5 text-caption ${state.kind === "failed" ? "text-danger" : state.kind === "done" ? "text-success" : "text-text-2"}`}
       >
         {state.kind === "failed" && (
           <WarningCircle size={16} weight="bold" aria-hidden="true" className="shrink-0" />
+        )}
+        {state.kind === "done" && (
+          <Check size={16} weight="bold" aria-hidden="true" className="shrink-0" />
         )}
         {STATUS[state.kind]}
       </p>

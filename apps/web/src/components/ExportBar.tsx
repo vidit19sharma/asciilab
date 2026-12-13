@@ -1,6 +1,7 @@
 import { toAnsi, toHtml, toText } from "@asciilab/engine";
 import { Check, Copy, FilmStrip, Link } from "@phosphor-icons/react";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
+import { preloadAnimate, revealAnimate } from "../animate/reveal.ts";
 import { currentTheme } from "../app/theme.ts";
 import { copyHtml, copyText } from "../export/clipboard.ts";
 import { documentStyle, wrapHtmlDocument } from "../export/html.ts";
@@ -16,7 +17,6 @@ import { strings } from "../strings.ts";
 import { CopyFallbackDialog } from "./CopyFallbackDialog.tsx";
 import { DownloadMenu } from "./DownloadMenu.tsx";
 import { Button, ResponsiveLabel } from "./ui/Button.tsx";
-import { preloadGif, useGifDialog } from "./useGifDialog.tsx";
 
 const FLASH_MS = 1500;
 /* The dock's file actions (GIF, Download) go square below `sm`: four labels do not fit 360 px. */
@@ -34,7 +34,6 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
   const shareable = useAppStore((s) => s.tab === "image");
   const flash = useAppStore((s) => s.flash);
   const [fallback, setFallback] = useState<string | null>(null);
-  const gif = useGifDialog();
 
   useEffect(() => {
     if (flash === null) return;
@@ -104,9 +103,9 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
       aria-label={strings.export.gif}
       size={docked ? "md" : "sm"}
       className={docked ? `flex-1 px-3! ${DOCK_SQUARE}` : ""}
-      onPointerEnter={preloadGif}
-      onFocus={preloadGif}
-      onClick={(e) => gif.open(e.currentTarget)}
+      onPointerEnter={preloadAnimate}
+      onFocus={preloadAnimate}
+      onClick={revealAnimate}
     >
       <FilmStrip size={16} weight="bold" aria-hidden="true" className="max-sm:hidden" />
       <ResponsiveLabel short={strings.export.gifShort} full={strings.export.gif} />
@@ -115,14 +114,14 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
   const download = docked ? (
     <DownloadMenu
       disabled={!ready}
-      onGif={gif.open}
+      onGif={revealAnimate}
       placement="above-start"
       size="md"
       iconOnlyBelowSm
       className={`flex-1 ${DOCK_SQUARE}`}
     />
   ) : (
-    <DownloadMenu disabled={!ready} onGif={gif.open} />
+    <DownloadMenu disabled={!ready} onGif={revealAnimate} />
   );
 
   return (
@@ -166,7 +165,6 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
         </div>
       )}
       <CopyFallbackDialog text={fallback} onClose={() => setFallback(null)} />
-      {gif.element}
     </div>
   );
 }
