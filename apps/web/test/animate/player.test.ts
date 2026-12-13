@@ -1,8 +1,35 @@
 import { createCellBuffer } from "@asciilab/engine";
-import { expect, test } from "vitest";
-import { fitScale, frameAt, type PlayerTarget, PreviewPlayer } from "../../src/animate/player.ts";
+import { beforeEach, expect, test, vi } from "vitest";
+import {
+  crisp,
+  fitScale,
+  frameAt,
+  type PlayerTarget,
+  PreviewPlayer,
+} from "../../src/animate/player.ts";
 import { inksFor, monoPalette } from "../../src/export/gif/palette.ts";
 import type { GifJob } from "../../src/export/gif/run.ts";
+
+const composes = vi.hoisted(() => ({ n: 0 }));
+vi.mock("../../src/export/gif/run.ts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../src/export/gif/run.ts")>();
+  return {
+    ...real,
+    composer: (j: GifJob) => {
+      const c = real.composer(j);
+      return {
+        palette: c.palette,
+        compose: (spec: Parameters<typeof c.compose>[0]) => {
+          composes.n++;
+          return c.compose(spec);
+        },
+      };
+    },
+  };
+});
+beforeEach(() => {
+  composes.n = 0;
+});
 
 interface Put {
   readonly x: number;
@@ -84,4 +111,59 @@ test("start draws `from`; tick follows elapsed time and skips repeats", () => {
 test("fitScale contains the art and stops enlarging at 2×", () => {
   expect(fitScale({ w: 400, h: 400 }, { w: 100, h: 50 })).toBe(2);
   expect(fitScale({ w: 400, h: 400 }, { w: 800, h: 200 })).toBe(0.5);
+  expect(fitScale({ w: 4000, h: 4000 }, { w: 100, h: 50 }, 2, 3)).toBe(2);
+});
+
+test("fitScale snaps an enlargement to whole device pixels; a downscale stays smooth", () => {
+  expect(fitScale({ w: 980, h: 492 }, { w: 483, h: 476 }, 2, 1)).toBe(1); // was 1.034
+  const s = fitScale({ w: 400, h: 1000 }, { w: 280, h: 100 }, 2, 3); // 1.43 → 4 device px
+  expect(s * 3).toBeCloseTo(4, 9);
+  expect(fitScale({ w: 334, h: 1000 }, { w: 280, h: 100 }, 2, 3) * 3).toBeCloseTo(3, 9);
+  expect(fitScale({ w: 400, h: 400 }, { w: 1000, h: 100 }, 2, 1)).toBe(0.4);
+});
+
+test("crisp: nearest-neighbour only at a whole device-pixel factor of 2 or more", () => {
+  expect([crisp(2, 1), crisp(1, 1), crisp(4 / 3, 3), crisp(1.034, 1), crisp(1, 2)]).toEqual([
+    true,
+    false,
+    true,
+    false,
+    true,
+  ]);
+});
+
+/** Plays frames `from`..`to` (inclusive) on `p`. */
+const play = (p: PreviewPlayer, from: number, to: number): void => {
+  for (let k = from; k <= to; k++) p.draw(k);
+};
+
+test("a second loop converts nothing: every distinct frame comes whole from the cache", () => {
+  const { target, puts } = fake();
+  const p = new PreviewPlayer(target, job());
+  play(p, 0, p.frames - 1);
+  const first = composes.n;
+  const before = puts.length;
+  play(p, 0, p.frames - 1);
+  expect(composes.n).toBe(first);
+  expect(puts.length - before).toBeLessThanOrEqual(first);
+  expect(puts.at(-1)).toEqual({ x: 0, y: 0, w: 8, h: 9 });
+});
+
+test("the cache stops filling at its byte cap and falls back to dirty-box conversion", () => {
+  const { target } = fake();
+  const p = new PreviewPlayer(target, job(), { cacheBytes: 8 * 9 * 4 }); // one frame
+  play(p, 0, p.frames - 1);
+  const first = composes.n;
+  play(p, 0, p.frames - 1);
+  expect(composes.n - first).toBe(first - 1);
+});
+
+test("dispose drops the cache", () => {
+  const { target } = fake();
+  const p = new PreviewPlayer(target, job());
+  play(p, 0, p.frames - 1);
+  const first = composes.n;
+  p.dispose();
+  play(p, 0, p.frames - 1);
+  expect(composes.n).toBe(2 * first);
 });

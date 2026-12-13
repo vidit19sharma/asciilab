@@ -5,12 +5,14 @@ import { ANIMATIONS } from "../export/gif/animations.ts";
 import { gifCopy, gifReadout } from "../export/gif/copy.ts";
 import { GIF_DELAY_CS } from "../export/gif/plan.ts";
 import type { GifJob } from "../export/gif/run.ts";
-import { fitScale, type PlayerTarget, PreviewPlayer } from "./player.ts";
+import { crisp, fitScale, type PlayerTarget, PreviewPlayer } from "./player.ts";
 import { useOnScreen, useTabVisible } from "./useOnScreen.ts";
+
+const dpr = (): number => window.devicePixelRatio ?? 1;
 
 /** Seam replaced in tests: happy-dom has no 2D canvas. */
 export const viewerDeps: { target(canvas: HTMLCanvasElement): PlayerTarget | null } = {
-  target: (canvas) => canvas.getContext("2d"),
+  target: (canvas) => canvas.getContext("2d", { alpha: false }),
 };
 
 export interface AnimateViewerProps {
@@ -25,7 +27,8 @@ export interface AnimateViewerProps {
 }
 
 /**
- * The preview well: `job` composed onto a canvas at the GIF's pixel size, contain-fitted (≤ 2×).
+ * The preview well: `job` composed onto a canvas at the GIF's pixel size, contain-fitted (≤ 2×,
+ * enlargements snapped to whole device pixels).
  * Plays while ≥ 25 % of the well is on screen and the tab is visible; Pause / Play always shown.
  */
 export function AnimateViewer(props: AnimateViewerProps): JSX.Element {
@@ -57,6 +60,7 @@ export function AnimateViewer(props: AnimateViewerProps): JSX.Element {
     p.draw(from);
     resume.current = from;
     setPlayer(p);
+    return () => p.dispose();
   }, [job]);
 
   useEffect(() => {
@@ -80,7 +84,7 @@ export function AnimateViewer(props: AnimateViewerProps): JSX.Element {
     const ro = new ResizeObserver(() => {
       const pad = 2 * Number.parseFloat(getComputedStyle(well).paddingLeft);
       const box = { w: well.clientWidth - pad, h: well.clientHeight - pad };
-      setScale(fitScale(box, { w: job.plan.width, h: job.plan.height }));
+      setScale(fitScale(box, { w: job.plan.width, h: job.plan.height }, 2, dpr()));
     });
     ro.observe(well);
     return () => ro.disconnect();
@@ -102,7 +106,7 @@ export function AnimateViewer(props: AnimateViewerProps): JSX.Element {
             style={{
               width: job.plan.width * scale,
               height: job.plan.height * scale,
-              imageRendering: scale > 1 ? "pixelated" : "auto",
+              imageRendering: crisp(scale, dpr()) ? "pixelated" : "auto",
             }}
           />
         )}
