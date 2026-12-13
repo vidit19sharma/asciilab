@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { openGif } from "./helpers.gif.ts";
+import { revealSection } from "./helpers.gif.ts";
 import { waitForRender } from "./helpers.render.ts";
 import { asPro, gotoAndSettle } from "./helpers.ts";
 
@@ -79,24 +79,25 @@ for (const theme of ["dark", "light"] as const) {
       await audit(page, `${theme} /text`);
     });
 
-    test("/convert with the GIF dialog open has no serious or critical violations", async ({
+    test("/convert with the Animated GIF section mounted has no serious or critical violations", async ({
       page,
     }) => {
       await gotoAndSettle(page, "/convert");
       await waitForRender(page);
-      await openGif(page);
+      await revealSection(page);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await settleAnimations(page);
-      await audit(page, `${theme} gif dialog`);
+      await audit(page, `${theme} animate section`);
     });
 
-    test("/text with the GIF dialog open has no serious or critical violations", async ({
+    test("/text with the Animated GIF section mounted has no serious or critical violations", async ({
       page,
     }) => {
       await gotoAndSettle(page, "/text");
       await waitForRender(page);
-      await openGif(page);
+      await revealSection(page);
       await settleAnimations(page);
-      await audit(page, `${theme} /text gif dialog`);
+      await audit(page, `${theme} /text animate section`);
     });
 
     test("/privacy has no serious or critical violations", async ({ page }) => {

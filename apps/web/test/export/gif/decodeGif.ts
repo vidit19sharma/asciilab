@@ -11,6 +11,8 @@ export interface DecodedGif {
   width: number;
   height: number;
   paletteSize: number;
+  /** Global colour table, flat r,g,b. */
+  palette: number[];
   loops: boolean;
   frames: DecodedFrame[];
   /** Full-canvas index planes after composing each frame (only when `pixels` is requested). */
@@ -58,7 +60,15 @@ export function decodeGif(bytes: Uint8Array, pixels = false): DecodedGif {
   const flags = bytes[10] ?? 0;
   const paletteSize = flags & 0x80 ? 2 << (flags & 7) : 0;
   let i = 13 + paletteSize * 3;
-  const gif: DecodedGif = { width, height, paletteSize, loops: false, frames: [], planes: [] };
+  const gif: DecodedGif = {
+    width,
+    height,
+    paletteSize,
+    palette: [...bytes.subarray(13, 13 + paletteSize * 3)],
+    loops: false,
+    frames: [],
+    planes: [],
+  };
   const canvas = new Uint8Array(width * height);
   let delayCs = 0;
   let transparent: number | null = null;
