@@ -13,12 +13,13 @@ export function frameAt(elapsedMs: number, frames: number): number {
 }
 
 /**
- * Contain-fit scale of `art` in `box`, capped at `max`. An enlargement (in device pixels) snaps
- * down to a whole number of device pixels per GIF pixel, so every pixel is duplicated evenly.
+ * Contain-fit scale of `art` in `box`, capped at `max`. An enlargement snaps down to a whole
+ * number of device pixels per GIF pixel, so every pixel is duplicated evenly; a downscale is
+ * drawn smoothly, so it keeps its exact fit.
  */
 export function fitScale(box: Size, art: Size, max: number = 2, dpr: number = 1): number {
   const s = Math.max(0, Math.min(box.w / art.w, box.h / art.h, max));
-  return s * dpr >= 1 ? Math.floor(s * dpr + 1e-9) / dpr : s;
+  return s >= 1 ? Math.floor(s * dpr + 1e-9) / dpr : s;
 }
 
 /** Nearest-neighbour scaling is even only at a whole device-pixel factor ≥ 2. */

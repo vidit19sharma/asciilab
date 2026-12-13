@@ -120,6 +120,8 @@ test("fitScale snaps an enlargement to whole device pixels; a downscale stays sm
   expect(s * 3).toBeCloseTo(4, 9);
   expect(fitScale({ w: 334, h: 1000 }, { w: 280, h: 100 }, 2, 3) * 3).toBeCloseTo(3, 9);
   expect(fitScale({ w: 400, h: 400 }, { w: 1000, h: 100 }, 2, 1)).toBe(0.4);
+  // A downscale on a dense screen keeps its fit (0.5, not 1/3): it is drawn smoothly anyway.
+  expect(fitScale({ w: 500, h: 500 }, { w: 1000, h: 1000 }, 2, 3)).toBe(0.5);
 });
 
 test("crisp: nearest-neighbour only at a whole device-pixel factor of 2 or more", () => {
