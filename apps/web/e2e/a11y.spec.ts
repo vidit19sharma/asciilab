@@ -140,6 +140,7 @@ test.describe("phone layout", () => {
     await waitForRender(page);
     await page.getByRole("button", { name: "Adjust" }).click();
     await expect(page.getByRole("dialog", { name: "Controls" })).toBeVisible();
+    await settleAnimations(page); // the dock's 220 ms fade-out (export-dock transition)
     await audit(page, "controls sheet");
   });
 
@@ -149,6 +150,7 @@ test.describe("phone layout", () => {
     await page.locator("#download-trigger").click();
     await expect(page.getByRole("dialog", { name: "Download" })).toBeVisible();
     await expect(page.getByRole("menu")).toBeVisible();
+    await settleAnimations(page);
     await audit(page, "download sheet");
   });
 });
