@@ -73,8 +73,12 @@ export function ImageWorkspace(): JSX.Element {
         <ExportBar docked={!wide} dock={adjust} />
       </div>
       {wide ? (
-        <div className="sticky top-[80px] max-h-[calc(100dvh-96px)] self-start overflow-y-auto overscroll-contain rounded-14 border border-line bg-surface">
-          <Controls />
+        // A row-tall column bounds the sticky inspector: it stops at the end of the workspace row
+        // instead of riding over the Animated GIF section in the next one.
+        <div className="min-w-0">
+          <div className="sticky top-[80px] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain rounded-14 border border-line bg-surface">
+            <Controls />
+          </div>
         </div>
       ) : (
         <Suspense fallback={null}>
