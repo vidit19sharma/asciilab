@@ -53,25 +53,8 @@ interface Cached {
   readonly image: Pixels;
 }
 
-/** A frame's identity: variant, glow and the run-length tones (reveals are a few runs). */
-function specKey(spec: FrameSpec): string {
-  let key = `${spec.variant}:${spec.glow}`;
-  let run = 0;
-  for (let i = 0; i < spec.tones.length; i++) {
-    run++;
-    if (spec.tones[i] !== spec.tones[i + 1]) {
-      key += `,${spec.tones[i]}x${run}`;
-      run = 0;
-    }
-  }
-  return key;
-}
-
-const sameSpec = (a: FrameSpec | null, b: FrameSpec): boolean =>
-  a !== null &&
-  a.variant === b.variant &&
-  a.glow === b.glow &&
-  a.tones.every((t, i) => t === b.tones[i]);
+/** A frame's identity (variant 0–3, glow 0–5, tones 0–3: one digit each). */
+const specKey = (spec: FrameSpec): string => `${spec.variant}${spec.glow}${spec.tones.join("")}`;
 
 /** Palette index → RGBA as one little-endian word (every browser we ship to is little-endian). */
 const words = (palette: readonly Rgb[]): Uint32Array =>
@@ -94,9 +77,7 @@ export class PreviewPlayer {
   readonly #view: Uint32Array;
   /** The index plane on the target. */
   #plane: Uint8Array | null = null;
-  /** `#image` holds all of `#plane` (false after a cached frame was drawn instead). */
-  #whole = false;
-  #spec: FrameSpec | null = null;
+  #key = "";
   #origin = 0;
   readonly #cache = new Map<string, Cached>();
   readonly #cacheBytes: number;
@@ -123,40 +104,34 @@ export class PreviewPlayer {
   draw(k: number): void {
     this.frame = k;
     const spec = ANIMATIONS[this.#job.animation].frame(this.#job.grid, k);
-    if (sameSpec(this.#spec, spec)) return;
-    this.#spec = spec;
-    const { width: w, height: h } = this.#job.plan;
     const key = specKey(spec);
+    if (key === this.#key) return;
+    this.#key = key;
+    const { width: w, height: h } = this.#job.plan;
     const hit = this.#cache.get(key);
     if (hit !== undefined) {
       this.#plane = hit.plane;
-      this.#whole = false;
       this.#target.putImageData(hit.image, 0, 0, 0, 0, w, h);
       return;
     }
     const plane = this.#compose(spec);
+    const full = { x: 0, y: 0, w, h };
     const room = this.#bytes + w * h * 4 <= this.#cacheBytes;
     // ponytail: deltaFrame also copies the box's indices; inline a box scan if a miss passes 4 ms.
-    const box =
-      this.#plane === null ? { x: 0, y: 0, w, h } : deltaFrame(this.#plane, plane, { w, h }, 0, 0);
+    const box = this.#plane === null ? full : deltaFrame(this.#plane, plane, { w, h }, 0, 0);
     this.#plane = plane;
-    // Caching needs the whole frame in `#image`; otherwise only the changed box is converted.
-    const conv = room && !this.#whole ? { x: 0, y: 0, w, h } : box;
+    // A frame to keep is converted whole; past the cap only the changed box is.
+    const conv = room ? full : box;
     if (conv !== null)
       for (let y = conv.y; y < conv.y + conv.h; y++)
         for (let x = conv.x; x < conv.x + conv.w; x++)
           this.#view[y * w + x] = this.#words[plane[y * w + x] ?? 0] ?? 0;
     if (box !== null) this.#target.putImageData(this.#image, 0, 0, box.x, box.y, box.w, box.h);
-    this.#whole = this.#whole || conv?.w === w;
-    if (room) this.#remember(key, plane, w * h * 4);
-  }
-
-  #remember(key: string, plane: Uint8Array, bytes: number): void {
-    const { width: w, height: h } = this.#job.plan;
+    if (!room) return;
     const copy = this.#target.createImageData(w, h);
     copy.data.set(this.#image.data);
     this.#cache.set(key, { plane, image: copy });
-    this.#bytes += bytes;
+    this.#bytes += w * h * 4;
   }
 
   /** Starts the clock at `now` showing frame `from`. */

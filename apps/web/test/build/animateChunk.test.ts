@@ -46,12 +46,12 @@ const built = existsSync(ASSETS) ? readdirSync(ASSETS) : [];
 const SECTION_COPY = [gifCopy.lede, gifCopy.empty.image, gifCopy.animations.develop.body];
 
 test.skipIf(built.length === 0)(
-  "built AnimateSection chunk is ≤ 9 kB gz; no dialog chunk; the eager chunks carry no section copy (needs `pnpm build`)",
+  "built AnimateSection chunk is ≤ 9.5 kB gz; no dialog chunk; the eager chunks carry no section copy (needs `pnpm build`)",
   () => {
     const chunk = built.filter((f) => /^AnimateSection-.*\.js$/.test(f));
     expect(chunk).toHaveLength(1);
     const gz = gzipSync(readFileSync(new URL(chunk[0] ?? "", ASSETS))).length;
-    expect(gz).toBeLessThanOrEqual(9 * 1024);
+    expect(gz).toBeLessThanOrEqual(9.5 * 1024); // spec §7: 9 kB + the §6(3) frame cache
     expect(built.filter((f) => /^GifDialog-/.test(f))).toEqual([]);
     // The entry, both workspaces and their shared chunk (named after StatusLine).
     const eager = built.filter((f) =>
