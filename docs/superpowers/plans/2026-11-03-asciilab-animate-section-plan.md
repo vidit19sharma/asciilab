@@ -92,8 +92,8 @@ Zustand 5, Tailwind v4, Vitest + happy-dom, Playwright (chromium + webkit), Biom
 - **Phone action row:** the status row stays reserved (min 20 px + 4 px bar) even when idle, so the
   sticky row never changes height when an export starts. It uses the existing `.material-bar`
   class (inherits the reduced-transparency/contrast fallbacks).
-- **Spacing:** the slot is the workspace grid's last child (`col-span-full`) with
-  `mt-12 lg:mt-[72px]`: 96 px at `lg` on both routes (gap 24 + 72), 64 px on phone `/convert`
+- **Spacing:** the slot is the workspace grid's last child (`col-span-full`); `.animate-slot` sets
+  `margin-top` 3rem / 72 px at `lg` (one class, shared with `TextWorkspaceSkeleton`'s reservation): 96 px at `lg` on both routes (gap 24 + 72), 64 px on phone `/convert`
   (gap 16 + 48), 72 px on phone `/text` (its grid gap is 24) — accepted, no workspace gap edits.
 - **Box reservation:** `.animate-slot` has a `min-height` formula from the well height; the e2e
   "slot reserves the section's box" holds the chunk request and compares slot heights before/after
@@ -1672,6 +1672,7 @@ git commit -m "feat(web): Animated GIF section replaces the GIF dialog"
 
 **Files:** Create `apps/web/src/animate/DeferredAnimate.tsx`, `apps/web/test/build/animateChunk.test.ts`.
 Modify `apps/web/src/workspaces/ImageWorkspace.tsx`, `apps/web/src/workspaces/TextWorkspace.tsx`,
+`apps/web/src/app/App.tsx` (`TextWorkspaceSkeleton` reservation),
 `apps/web/src/components/ExportBar.tsx`, `apps/web/test/components/exportBar.test.tsx`,
 `apps/web/src/index.css` (append).
 
@@ -1774,7 +1775,7 @@ export function DeferredAnimate(): JSX.Element {
     return () => io.disconnect();
   }, [near]);
   return (
-    <div ref={ref} id="animate" className="animate-slot col-span-full mt-12 lg:mt-[72px]">
+    <div ref={ref} id="animate" className="animate-slot col-span-full">
       {(near || requested) && (
         <ErrorBoundary onRetry={reload}>
           <Suspense fallback={null}>
@@ -1792,15 +1793,36 @@ export function DeferredAnimate(): JSX.Element {
   as the `Dropzone`'s last child, after the `{wide ? (…) : (…)}` inspector expression.
   `TextWorkspace.tsx`: same import, `<DeferredAnimate />` after `<BannerControls />`.
 
+  `App.tsx` `TextWorkspaceSkeleton()` ("Same grid and stage height as TextWorkspace") gets the
+  matching row, or the new tall grid row moves the footer when the workspace chunk swaps in
+  (`e2e/text.spec.ts` "the /text skeleton holds the footer in place"). After the inspector stand-in
+  (`<div aria-hidden="true" className="h-[786px] self-start lg:h-[778px] …" />`), add as the
+  skeleton grid's last child:
+
+```tsx
+      {/* The Animated GIF slot's reserved box (index.css `.animate-slot`, shared with DeferredAnimate). */}
+      <div aria-hidden="true" className="animate-slot col-span-full" />
+```
+  Same class, same grid (`gap-6`, `col-span-full`) as the real slot, so the heights match by
+  construction; `.animate-slot` lives in the global `index.css`, which the entry already ships.
+
 - [ ] **Step 6: Styles** — append to `apps/web/src/index.css` (after `/* ── /home strip ── */`):
 
 ```css
 /* ── animate ── */
 /* Animated GIF section (spec 2026-11-03). The slot reserves the mounted section's height, so the
    lazy chunk never shifts the page; the rem constants are tuned by the e2e "slot reserves". */
+/* The one source of the slot's box: DeferredAnimate's slot and TextWorkspaceSkeleton's reservation
+   both use this class, so the /text skeleton → workspace swap moves nothing. */
 .animate-slot {
   --animate-well: clamp(22rem, 60svh, 36rem);
+  margin-top: 3rem;
   min-height: calc(max(var(--animate-well) + 2.75rem, 30rem) + 8.5rem);
+}
+@media (width >= 64rem) {
+  .animate-slot {
+    margin-top: 72px;
+  }
 }
 .animate-well {
   display: grid;
@@ -1916,7 +1938,7 @@ ls apps/web/dist/assets | grep -E '^(AnimateSection|GifDialog|gif\.worker)-.*\.j
 
 ```bash
 pnpm biome check --write apps/web/src/animate/DeferredAnimate.tsx apps/web/src/workspaces apps/web/src/components/ExportBar.tsx apps/web/src/index.css apps/web/test/build/animateChunk.test.ts apps/web/test/components/exportBar.test.tsx
-git add apps/web/src/animate/DeferredAnimate.tsx apps/web/src/workspaces/ImageWorkspace.tsx apps/web/src/workspaces/TextWorkspace.tsx apps/web/src/components/ExportBar.tsx apps/web/src/index.css apps/web/test/build/animateChunk.test.ts apps/web/test/components/exportBar.test.tsx
+git add apps/web/src/animate/DeferredAnimate.tsx apps/web/src/workspaces/ImageWorkspace.tsx apps/web/src/workspaces/TextWorkspace.tsx apps/web/src/app/App.tsx apps/web/src/components/ExportBar.tsx apps/web/src/index.css apps/web/test/build/animateChunk.test.ts apps/web/test/components/exportBar.test.tsx
 git commit -m "feat(web): mount the Animate section lazily under both workspaces"
 ```
 
@@ -1924,7 +1946,9 @@ git commit -m "feat(web): mount the Animate section lazily under both workspaces
 
 **Files:** Modify `apps/web/test/export/gif/decodeGif.ts`; rewrite `apps/web/e2e/helpers.gif.ts`,
 `apps/web/e2e/gif.spec.ts`; modify `apps/web/e2e/a11y.spec.ts`. (`export.spec.ts`'s "Animated GIF"
-disabled-without-image case and `text.spec.ts`/`render.spec.ts` need no change: none open the dialog.)
+disabled-without-image case and `render.spec.ts` need no change: neither opens the dialog.
+`text.spec.ts` is not edited, but its footer-stability checks — "the /text skeleton holds the footer
+in place at 1440/390px" — stay and must pass: they guard Task 5 Step 5's skeleton reservation.)
 
 - [ ] **Step 1: Decoder exposes the palette** — `apps/web/test/export/gif/decodeGif.ts`: add
   `/** Global colour table, flat r,g,b. */ palette: number[];` to `DecodedGif`, and in `decodeGif`
@@ -2183,20 +2207,27 @@ test("Cancel during encoding terminates the GIF worker; the next export starts a
   await expect.poll(async () => (await gifWorkers()).length).toBe(2);
 });
 
-/** Slot height while the chunk request is held (placeholder) vs once the section is mounted. */
+/**
+ * Slot height while the chunk request is held (placeholder) vs once the section is mounted.
+ * No `gotoAndSettle`: the 800 px preload fires during the initial load, so the held request would
+ * keep `networkidle` from ever arriving and `release()` would never run (the gated-navigation
+ * pattern of text.spec's skeleton test). Wait for the slot itself instead.
+ */
 async function slotHeights(page: Page): Promise<[number, number]> {
   let release = (): void => undefined;
   const gate = new Promise<void>((r) => {
     release = r;
   });
-  await page.route(/AnimateSection-.*\.js$/, async (route) => {
+  await page.route("**/assets/AnimateSection-*.js", async (route) => {
     await gate;
     await route.continue();
   });
-  await gotoAndSettle(page, "/convert");
-  await waitForRender(page);
+  await page.goto("/convert", { waitUntil: "commit" });
   const slot = page.locator("#animate");
+  await expect(slot).toBeAttached(); // the workspace chunk is in; the section chunk is held
+  await waitForRender(page);
   await slot.scrollIntoViewIfNeeded();
+  await expect(section(page)).toHaveCount(0); // still the placeholder
   const before = await slot.evaluate((el) => el.getBoundingClientRect().height);
   release();
   await expect(section(page)).toBeVisible();
@@ -2359,6 +2390,7 @@ timeout 900 pnpm -C apps/web exec lhci autorun --collect.url=http://127.0.0.1:41
 | 3 #5, 7 | Plays only on screen (≥ 25 %) + tab visible; Pause/Play always; reduced motion paused on middle frame; selecting restarts at 0 | 3 (viewer + tests), 4 (`playing` init), 6 (Pause/Play, reduced-motion e2e) |
 | 3 #6, 4.2 | Phones: square well ≤ 60svh, strip 148 px, sticky action row with dock material, dock hides at ≥ 30 % | 4 (`AnimatePanel`), 5 (CSS, `data-away`), 6 (phones e2e) |
 | 3 #7 | Lazy chunk at 800 px / on reveal; reserved box (CLS 0); ≤ 9 kB gz; ≤ 4/8 ms per frame | 5 (`DeferredAnimate`, chunk test), 6 (slot e2e), 7 (Lighthouse, perf spot check) |
+| 3 #7 | `/text` skeleton → workspace swap stays shift-free with the new slot row (`TextWorkspaceSkeleton` reserves `.animate-slot`); `text.spec` footer checks stay green | 5 Step 5, 6 (text.spec run), 7 |
 | 7 | States: empty (image/text), playing, paused, preparing, exporting (inert + Cancel slot), done, cancelled/failed, too large, fallback | 3, 4 (`GifExport` `done`, panel, section tests) |
 | 8 | Region + h2, radiogroup semantics, aria-hidden canvas/tiles, Pause/Play label, focus order, polite status, progressbar | 3, 4, 6 (a11y spec) |
 | 9 | Copy | 3 Step 1 |
