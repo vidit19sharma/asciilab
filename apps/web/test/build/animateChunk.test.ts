@@ -10,12 +10,34 @@ const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter((f)
 );
 const read = (f: string): string => readFileSync(new URL(f, SRC), "utf8");
 
+/** A static import or re-export of the section (either one pulls it into the eager graph). */
+const STATIC = /^(?:import|export)\s+(?!type\s)[^;]*from\s+"[^"]*AnimateSection(\.tsx)?";/m;
+
+test("the static-import scan also catches a re-export, but not a type-only import", () => {
+  expect(
+    [
+      'export { AnimateSection } from "./AnimateSection.tsx";',
+      'import { AnimateSection } from "../animate/AnimateSection";',
+      'import type { X } from "./AnimateSection.tsx";',
+    ].map((src) => STATIC.test(src)),
+  ).toEqual([true, true, false]);
+});
+
 test("AnimateSection is only ever imported dynamically, by reveal.ts", () => {
-  const offenders = files.filter((f) =>
-    /^import\s+(?!type\s)[^;]*from\s+"[^"]*AnimateSection(\.tsx)?";/m.test(read(f)),
-  );
+  const offenders = files.filter((f) => STATIC.test(read(f)));
   const dynamic = files.filter((f) => /import\(\s*"[^"]*AnimateSection\.tsx"\s*\)/.test(read(f)));
   expect([offenders, dynamic]).toEqual([[], ["animate/reveal.ts"]]);
+});
+
+test("the slot reserves a min-height and both reservations use it (no layout shift on mount)", () => {
+  const css = readFileSync(new URL("index.css", SRC), "utf8");
+  const slot = css.match(/^\.animate-slot \{[^}]*\}/m)?.[0] ?? "";
+  expect(slot).toMatch(/\bmin-height:\s*calc\(/);
+  expect(
+    ["animate/DeferredAnimate.tsx", "app/App.tsx"].filter((f) =>
+      /className="animate-slot\b/.test(read(f)),
+    ),
+  ).toHaveLength(2);
 });
 
 const ASSETS = new URL("../../dist/assets/", import.meta.url);
