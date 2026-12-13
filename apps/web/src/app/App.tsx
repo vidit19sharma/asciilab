@@ -107,6 +107,8 @@ export function TextWorkspaceSkeleton(): JSX.Element {
         aria-hidden="true"
         className="h-[786px] self-start lg:h-[778px] rounded-14 border border-line bg-surface shadow-hairline"
       />
+      {/* The Animated GIF slot's reserved box (index.css `.animate-slot`, shared with DeferredAnimate). */}
+      <div aria-hidden="true" className="animate-slot col-span-full" />
     </div>
   );
 }

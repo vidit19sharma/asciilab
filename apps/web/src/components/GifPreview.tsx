@@ -107,9 +107,9 @@ export function GifPreview(props: {
       aria-hidden="true"
       data-preview
       style={c === null ? undefined : { backgroundColor: c.plate, color: c.ink }}
-      className={`grid ${props.className} shrink-0 place-items-center overflow-hidden rounded-10 ring-1 ring-line ring-inset select-none ${c === null ? "bg-surface-2 text-text-3" : ""}`}
+      className={`animate-tile ${props.className} ${c === null ? "bg-surface-2 text-text-3" : ""}`}
     >
-      <span className="font-mono text-[6px] leading-none tracking-normal whitespace-pre [font-variant-ligatures:none]">
+      <span>
         {pv?.rows.map((r, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional and fixed per grid
           <span key={i} style={r.dim && c !== null ? { color: c.dim } : undefined}>

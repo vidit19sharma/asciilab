@@ -15,19 +15,8 @@ const STILL: Readonly<Record<AnimationId, number>> = {
   typewriter: 12,
   glow: 12,
 };
-const GROUP = {
-  list: "flex flex-col gap-1",
-  strip:
-    "-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:-mx-6 md:scroll-px-6 md:px-6",
-} as const;
-const ROW = {
-  list: "flex w-full min-w-0 items-center gap-3 p-1 pr-3",
-  strip: "flex w-[148px] flex-none snap-start flex-col items-stretch gap-2 p-1.5 pb-2.5",
-} as const;
+// List/strip, row/card and hover/checked/disabled styles live in index.css (`.animate-option`).
 const TILE = { list: "h-12 w-16", strip: "h-14 w-full" } as const;
-const ROW_BASE = "rounded-14 text-left transition-[background-color,scale] duration-120 ease-out";
-const ROW_ON =
-  "hover:bg-surface-2/60 active:scale-[.97] aria-checked:bg-surface-2 aria-checked:ring-1 aria-checked:ring-line-strong aria-checked:ring-inset aria-checked:hover:bg-surface-2";
 
 /** Where `key` moves from `at` among `n` usable options (wrapping); null for keys we ignore. */
 function target(key: string, at: number, n: number): number | null {
@@ -89,7 +78,7 @@ export function GifChooser(props: GifChooserProps): JSX.Element {
       role="radiogroup"
       aria-label={gifCopy.animation}
       onKeyDown={onKeyDown}
-      className={GROUP[props.layout]}
+      className={`animate-${props.layout}`}
     >
       {ANIMATION_IDS.map((id) => {
         const av = avail(id);
@@ -112,7 +101,7 @@ export function GifChooser(props: GifChooserProps): JSX.Element {
             aria-labelledby={`gif-name-${id}`}
             aria-describedby={`gif-desc-${id}`}
             tabIndex={checked ? 0 : -1}
-            className={`${ROW[props.layout]} ${ROW_BASE} ${av.ok ? ROW_ON : "cursor-not-allowed"}`}
+            className="animate-option"
             onClick={() => {
               if (av.ok) props.onChange(id);
             }}

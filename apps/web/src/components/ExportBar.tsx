@@ -33,6 +33,9 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
   // A /text banner lives only in this tab's state, so a link to it would not reproduce it.
   const shareable = useAppStore((s) => s.tab === "image");
   const flash = useAppStore((s) => s.flash);
+  // While the Animate section is on screen its sticky action row owns the bottom edge: the dock
+  // slides away (index.css `.export-dock[data-away]`) and leaves the tab order.
+  const away = useAppStore((s) => s.animateInView);
   const [fallback, setFallback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -157,7 +160,11 @@ export function ExportBar(props: { docked?: boolean; dock?: ReactNode }): JSX.El
         {!docked && copyTextButton}
       </div>
       {docked && (
-        <div className="export-dock material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div
+          data-away={away ? "" : undefined}
+          inert={away}
+          className="export-dock material-bar fixed inset-x-0 bottom-0 z-30 flex gap-2 rounded-t-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        >
           {props.dock}
           {gifButton}
           {download}

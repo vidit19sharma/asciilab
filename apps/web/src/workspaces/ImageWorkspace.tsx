@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { type JSX, lazy, Suspense, useEffect, useState } from "react";
+import { DeferredAnimate } from "../animate/DeferredAnimate.tsx";
 import { hasFrame, loadBlob, loadDemo } from "../app/controller.ts";
 import { useMediaQuery, WIDE_QUERY } from "../app/useMediaQuery.ts";
 import { useRenderLoop } from "../app/useRenderLoop.ts";
@@ -87,6 +88,7 @@ export function ImageWorkspace(): JSX.Element {
           </Sheet>
         </Suspense>
       )}
+      <DeferredAnimate />
     </Dropzone>
   );
 }

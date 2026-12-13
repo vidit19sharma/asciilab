@@ -72,3 +72,20 @@ test("the button and Download → .gif reveal the Animate section; no dialog", (
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(gifButton()?.hasAttribute("aria-haspopup")).toBe(false);
 });
+
+test("docked: the dock steps aside (data-away + inert) while the Animate section is on screen", () => {
+  art();
+  act(() => root.render(<ExportBar docked dock={<button type="button">Adjust</button>} />));
+  const dock = (): Element | null => host.querySelector(".export-dock");
+  expect([dock()?.hasAttribute("data-away"), dock()?.hasAttribute("inert")]).toEqual([
+    false,
+    false,
+  ]);
+  act(() => appStore.getState().setRuntime({ animateInView: true }));
+  expect([dock()?.hasAttribute("data-away"), dock()?.hasAttribute("inert")]).toEqual([true, true]);
+  act(() => appStore.getState().setRuntime({ animateInView: false }));
+  expect([dock()?.hasAttribute("data-away"), dock()?.hasAttribute("inert")]).toEqual([
+    false,
+    false,
+  ]);
+});

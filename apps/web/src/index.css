@@ -850,3 +850,152 @@ body {
   }
 }
 /* ── /home strip ── */
+
+/* ── animate ── */
+/* Animated GIF section (spec 2026-11-03). The slot reserves the mounted section's height, so the
+   lazy chunk never shifts the page; the rem constants are tuned by the e2e "slot reserves". */
+/* The one source of the slot's box: DeferredAnimate's slot and TextWorkspaceSkeleton's reservation
+   both use this class, so the /text skeleton → workspace swap moves nothing. */
+.animate-slot {
+  --animate-well: clamp(22rem, 60svh, 36rem);
+  margin-top: 3rem;
+  min-height: calc(max(var(--animate-well) + 2.75rem, 30rem) + 8.5rem);
+  /* `/convert#animate` lands the title under the header, like the reveal (`scroll-mt-20`). */
+  scroll-margin-top: 5rem;
+}
+@media (width >= 64rem) {
+  .animate-slot {
+    margin-top: 72px;
+  }
+}
+.animate-well {
+  display: grid;
+  place-items: center;
+  height: var(--animate-well);
+  padding: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-20);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* A white plate on the white surface vanished in the mock: light wells use the page tone. */
+:root[data-theme="light"] .animate-well {
+  background: var(--bg);
+}
+.animate-frame {
+  display: block;
+  border-radius: var(--radius-6);
+  box-shadow: 0 0 0 1px var(--line);
+}
+:root[data-theme="light"] .animate-frame {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px rgb(21 21 24 / 0.06);
+}
+.animate-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-14);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm-v);
+}
+.animate-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+/* The chooser (GifChooser): a list in the panel ≥ lg, a full-bleed snap strip of cards below.
+   Layered, so the tile's size and disabled utilities still apply on top. */
+@layer components {
+  .animate-list {
+    @apply flex flex-col gap-1;
+  }
+  .animate-strip {
+    @apply -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:-mx-6 md:scroll-px-6 md:px-6;
+  }
+  .animate-option {
+    @apply rounded-14 text-left transition-[background-color,scale] duration-120 ease-out;
+  }
+  .animate-list > .animate-option {
+    @apply flex w-full min-w-0 items-center gap-3 p-1 pr-3;
+  }
+  .animate-strip > .animate-option {
+    @apply flex w-[148px] flex-none snap-start flex-col items-stretch gap-2 p-1.5 pb-2.5;
+  }
+  .animate-option:not([aria-disabled]) {
+    @apply hover:bg-surface-2/60 active:scale-[.97] aria-checked:bg-surface-2 aria-checked:ring-1 aria-checked:ring-line-strong aria-checked:ring-inset aria-checked:hover:bg-surface-2;
+  }
+  .animate-option[aria-disabled] {
+    @apply cursor-not-allowed;
+  }
+  .animate-tile {
+    @apply grid shrink-0 place-items-center overflow-hidden rounded-10 ring-1 ring-line ring-inset select-none;
+  }
+  .animate-tile > span {
+    @apply font-mono text-[6px] leading-none tracking-normal whitespace-pre [font-variant-ligatures:none];
+  }
+}
+@media (width < 64rem) {
+  .animate-slot {
+    --animate-well: min(calc(100vw - 2rem), 60svh);
+    min-height: calc(var(--animate-well) + 27rem);
+  }
+  .animate-well {
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-height: 60svh;
+    padding: 12px;
+  }
+  /* One column: the panel's parts join the section's flow; the action row rides the bottom edge
+     with the dock's material while the section is on screen. */
+  .animate-panel {
+    display: contents;
+  }
+  .animate-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-inline: -16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    box-shadow: inset 0 1px 0 var(--edge-hi);
+  }
+  .animate-actions > :first-child {
+    flex-basis: 100%;
+  }
+}
+@media (width >= 48rem) and (width < 64rem) {
+  .animate-slot {
+    --animate-well: min(calc(100vw - 3rem), 60svh);
+  }
+  .animate-actions {
+    margin-inline: -24px;
+    padding-inline: 24px;
+  }
+}
+/* The phone dock steps aside while the section's action row owns the bottom edge (ExportBar
+   `data-away`); the exit runs at 2/3 of the return, like every overlay. */
+/* biome-ignore lint/style/noDescendingSpecificity: transition only; the sheet rule above sets opacity */
+.export-dock {
+  transition:
+    translate 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+.export-dock[data-away] {
+  translate: 0 100%;
+  transition-duration: 147ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .export-dock[data-away] {
+    translate: none;
+    opacity: 0;
+  }
+}
+/* ── /animate ── */

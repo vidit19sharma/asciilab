@@ -1,4 +1,5 @@
 import { type JSX, useEffect } from "react";
+import { DeferredAnimate } from "../animate/DeferredAnimate.tsx";
 import { BannerControls } from "../components/BannerControls.tsx";
 import { ExportBar } from "../components/ExportBar.tsx";
 import { OutputPane } from "../components/OutputPane.tsx";
@@ -36,6 +37,7 @@ export function TextWorkspace(): JSX.Element {
         <ExportBar />
       </div>
       <BannerControls />
+      <DeferredAnimate />
     </div>
   );
 }
