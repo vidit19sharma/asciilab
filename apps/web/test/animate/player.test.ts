@@ -1,0 +1,87 @@
+import { createCellBuffer } from "@asciilab/engine";
+import { expect, test } from "vitest";
+import { fitScale, frameAt, type PlayerTarget, PreviewPlayer } from "../../src/animate/player.ts";
+import { inksFor, monoPalette } from "../../src/export/gif/palette.ts";
+import type { GifJob } from "../../src/export/gif/run.ts";
+
+interface Put {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** A 2D-context stand-in that records every dirty-box put. */
+function fake(): { target: PlayerTarget; puts: Put[]; pixels(): Uint8ClampedArray } {
+  const puts: Put[] = [];
+  let data = new Uint8ClampedArray(0);
+  const target: PlayerTarget = {
+    createImageData(w, h) {
+      data = new Uint8ClampedArray(w * h * 4);
+      return { data };
+    },
+    putImageData(_img, _dx, _dy, x, y, w, h) {
+      puts.push({ x, y, w, h });
+    },
+  };
+  return { target, puts, pixels: () => data };
+}
+
+/** Develop on 4 × 3 cells of "#", 2 × 3 px each (8 × 9 px); every glyph pixel at full ink. */
+function job(): GifJob {
+  const cells = createCellBuffer(4, 3);
+  cells.glyphs.fill(0x23);
+  return {
+    animation: "develop",
+    colorMode: "none",
+    grid: { cols: 4, rows: 3 },
+    plan: { cellW: 2, cellH: 3, fontPx: 3, width: 8, height: 9 },
+    variants: [cells],
+    atlas: new Map([[0x23, new Uint8Array(6).fill(3)]]),
+    inks: inksFor("dark", "dark"),
+  };
+}
+
+test("frameAt counts 80 ms frames, wraps, and a late tick skips ahead", () => {
+  expect([0, 79, 80, 400, 37 * 80].map((ms) => frameAt(ms, 36))).toEqual([0, 0, 1, 5, 1]);
+});
+
+test("the first draw puts the whole frame in the GIF palette's colours", () => {
+  const { target, puts, pixels } = fake();
+  new PreviewPlayer(target, job()).draw(0);
+  expect(puts).toEqual([{ x: 0, y: 0, w: 8, h: 9 }]);
+  const pal = monoPalette(inksFor("dark", "dark"), false);
+  const rgba = (p: number): number[] => [...pixels().subarray(p * 4, p * 4 + 4)];
+  expect(rgba(0)).toEqual([...(pal[3] ?? []), 255]); // Develop frame 0: row 0 inked, level 3
+  expect(rgba(3 * 8)).toEqual([...(pal[0] ?? []), 255]); // row 1 still hidden: the plate
+});
+
+test("a held frame (same FrameSpec) puts nothing", () => {
+  const { target, puts } = fake();
+  const p = new PreviewPlayer(target, job());
+  p.draw(0);
+  p.draw(5); // ceil(3 · 6 / 18) = 1 row, as at frame 0
+  expect([puts.length, p.frame]).toEqual([1, 5]);
+});
+
+test("a change puts only its dirty box", () => {
+  const { target, puts } = fake();
+  const p = new PreviewPlayer(target, job());
+  p.draw(0);
+  p.draw(6); // ceil(3 · 7 / 18) = 2 rows: cell row 1 (pixels y 3–5) appears
+  expect(puts.at(-1)).toEqual({ x: 0, y: 3, w: 8, h: 3 });
+});
+
+test("start draws `from`; tick follows elapsed time and skips repeats", () => {
+  const { target, puts } = fake();
+  const p = new PreviewPlayer(target, job());
+  p.start(1000, 0);
+  p.tick(1000 + 6 * 80);
+  p.tick(1000 + 6 * 80 + 10);
+  expect([p.frame, puts.length]).toEqual([6, 2]);
+});
+
+test("fitScale contains the art and stops enlarging at 2×", () => {
+  expect(fitScale({ w: 400, h: 400 }, { w: 100, h: 50 })).toBe(2);
+  expect(fitScale({ w: 400, h: 400 }, { w: 800, h: 200 })).toBe(0.5);
+});

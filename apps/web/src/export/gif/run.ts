@@ -50,7 +50,8 @@ export function isFromGifWorker(x: unknown): x is FromGifWorker {
   return x.type === "error" && typeof x.message === "string";
 }
 
-function composer(job: GifJob): { palette: Rgb[]; compose(spec: FrameSpec): Uint8Array } {
+/** The palette and the per-frame index planes of a job (export and preview share it). */
+export function composer(job: GifJob): { palette: Rgb[]; compose(spec: FrameSpec): Uint8Array } {
   if (job.colorMode === "none") {
     return {
       palette: monoPalette(job.inks, job.animation === "glow"),
