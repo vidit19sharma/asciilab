@@ -79,6 +79,10 @@ export interface RuntimeState {
   flash: string | null;
   /** Bumped on every copy success; the hero plays `done` once per bump. */
   celebrations: number;
+  /** Bumped by `revealAnimate()`: mounts the Animate section and asks it to scroll into view. */
+  animateRequest: number;
+  /** ≥ 30 % of the Animate section is on screen: the phone export dock steps aside. */
+  animateInView: boolean;
   plainText: boolean;
   measuredAspect: number | null;
   calibratedRamp: string | null;
@@ -131,6 +135,8 @@ const INITIAL_RUNTIME: Readonly<RuntimeState> = Object.freeze({
   notice: null,
   flash: null,
   celebrations: 0,
+  animateRequest: 0,
+  animateInView: false,
   plainText: false,
   measuredAspect: null,
   calibratedRamp: null,
