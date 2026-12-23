@@ -1,6 +1,6 @@
 {
   "name": "@asciilab/engine",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Zero-dependency TypeScript engine for ASCII / ANSI / braille / block art",
   "license": "MIT",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "asciilab",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Convert images and text to ASCII / ANSI / braille / block art from the command line",
   "license": "MIT",
   "keywords": [
